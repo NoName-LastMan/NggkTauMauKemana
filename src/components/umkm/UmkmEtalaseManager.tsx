@@ -1,0 +1,489 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
+import { Copy, DownloadSimple, Plus, Trash, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { Field } from "@/components/ui/Field";
+import { Button } from "@/components/ui/Button";
+import { formatRupiah } from "@/lib/validators";
+
+const emptySubscribe = () => () => {};
+
+interface ProdukData {
+  id: string;
+  nama: string;
+  harga: number;
+  deskripsi: string;
+  foto: string;
+}
+
+interface UmkmProfileData {
+  id: string;
+  slug: string;
+  namaUsaha: string;
+  deskripsi: string;
+  kategoriId: string;
+  lokasiId: string;
+  alamatLengkap: string;
+  jamBuka: string;
+  kontak: string;
+  fotoSampul: string;
+  statusVerifikasi: string;
+  jumlahKunjungan: number;
+}
+
+interface SelectOption {
+  id: string;
+  nama: string;
+}
+
+const IMAGE_PRESETS = [
+  { label: "Foto Kopi & Roti", value: "/images/hero-umkm-kopi.jpg" },
+  { label: "Foto Sambal & Olahan", value: "/images/umkm-kuliner-sambal.jpg" },
+  { label: "Foto Fashion & Tenun", value: "/images/umkm-batik-tenun.jpg" },
+  { label: "Foto Kriya & Rotan", value: "/images/umkm-kriya-fashion.jpg" },
+  { label: "Foto Kemasan Kraft", value: "/images/creator-packaging-design.jpg" },
+];
+
+export function UmkmEtalaseManager({
+  umkm,
+  produkList,
+  categories,
+  locations,
+}: {
+  umkm: UmkmProfileData;
+  produkList: ProdukData[];
+  categories: SelectOption[];
+  locations: SelectOption[];
+}) {
+  const router = useRouter();
+  const qrWrapperRef = React.useRef<HTMLDivElement>(null);
+
+  // Profile state
+  const [namaUsaha, setNamaUsaha] = React.useState(umkm.namaUsaha);
+  const [deskripsi, setDeskripsi] = React.useState(umkm.deskripsi);
+  const [kategoriId, setKategoriId] = React.useState(umkm.kategoriId);
+  const [lokasiId, setLokasiId] = React.useState(umkm.lokasiId);
+  const [alamatLengkap, setAlamatLengkap] = React.useState(umkm.alamatLengkap);
+  const [jamBuka, setJamBuka] = React.useState(umkm.jamBuka);
+  const [kontak, setKontak] = React.useState(umkm.kontak);
+  const [savingProfile, setSavingProfile] = React.useState(false);
+  const [profileMsg, setProfileMsg] = React.useState<string | null>(null);
+  const [profileErr, setProfileErr] = React.useState<string | null>(null);
+
+  // Share & QR state
+  const [copied, setCopied] = React.useState(false);
+  const origin = React.useSyncExternalStore(
+    emptySubscribe,
+    () => window.location.origin,
+    () => ""
+  );
+  const publicUrl = origin ? `${origin}/etalase/${umkm.slug}` : `/etalase/${umkm.slug}`;
+
+  // Product form state
+  const [prodNama, setProdNama] = React.useState("");
+  const [prodHarga, setProdHarga] = React.useState("");
+  const [prodDeskripsi, setProdDeskripsi] = React.useState("");
+  const [prodFoto, setProdFoto] = React.useState(IMAGE_PRESETS[0].value);
+  const [addingProd, setAddingProd] = React.useState(false);
+  const [prodErr, setProdErr] = React.useState<string | null>(null);
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileErr(null);
+    setProfileMsg(null);
+    setSavingProfile(true);
+    try {
+      const res = await fetch("/api/umkm/etalase", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          namaUsaha,
+          deskripsi,
+          kategoriId,
+          lokasiId,
+          alamatLengkap,
+          jamBuka,
+          kontak,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileErr(data.error || "Gagal menyimpan profil etalase.");
+        return;
+      }
+      setProfileMsg("Profil etalase berhasil diperbarui.");
+      router.refresh();
+    } catch {
+      setProfileErr("Terjadi kendala jaringan saat menyimpan profil.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handleAddProduct(e: React.FormEvent) {
+    e.preventDefault();
+    setProdErr(null);
+    const hargaNum = Number(prodHarga);
+    if (prodNama.trim().length < 2 || !Number.isFinite(hargaNum) || hargaNum <= 0) {
+      setProdErr("Isi nama produk dan harga lebih dari Rp 0.");
+      return;
+    }
+
+    setAddingProd(true);
+    try {
+      const res = await fetch("/api/umkm/produk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nama: prodNama,
+          harga: hargaNum,
+          deskripsi: prodDeskripsi || "Produk lokal unggulan buatan usaha kami.",
+          foto: prodFoto,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProdErr(data.error || "Gagal menambahkan produk.");
+        return;
+      }
+      setProdNama("");
+      setProdHarga("");
+      setProdDeskripsi("");
+      router.refresh();
+    } catch {
+      setProdErr("Gagal menghubungi server saat menambah produk.");
+    } finally {
+      setAddingProd(false);
+    }
+  }
+
+  async function handleDeleteProduct(id: string) {
+    await fetch(`/api/umkm/produk?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    router.refresh();
+  }
+
+  async function handleCopyUrl() {
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignore
+    }
+  }
+
+  function handleDownloadQrSvg() {
+    const svg = qrWrapperRef.current?.querySelector("svg");
+    if (!svg) return;
+    const serializer = new XMLSerializer();
+    const svgStr = serializer.serializeToString(svg);
+    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `qr-etalase-${umkm.slug}.svg`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="space-y-10">
+      {/* Top Share & QR Studio */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-6">
+          <div className="space-y-1 border-b border-[var(--color-rule)] pb-4">
+            <h2 className="title-1 text-[var(--color-ink)]">Profil Usaha &amp; Lokasi</h2>
+            <p className="body-6 text-[var(--color-ink-2)]">
+              Informasi ini tampil pada halaman etalase publik agar pembeli dapat menemukan dan
+              menghubungi Anda langsung.
+            </p>
+          </div>
+
+          {profileErr && (
+            <div role="alert" className="p-3.5 rounded-[8px] border border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-error)] body-6 flex items-center gap-2">
+              <WarningCircle size={18} weight="regular" aria-hidden="true" />
+              <span>{profileErr}</span>
+            </div>
+          )}
+
+          {profileMsg && (
+            <div role="status" className="p-3.5 rounded-[8px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-ink)] body-6 flex items-center gap-2">
+              <CheckCircle size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+              <span>{profileMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveProfile} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field id="umkm-nama" label="Nama usaha" required>
+                {(props) => (
+                  <input
+                    {...props}
+                    value={namaUsaha}
+                    onChange={(e) => setNamaUsaha(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+              <Field id="umkm-kontak" label="Nomor WhatsApp atau Telepon" required>
+                {(props) => (
+                  <input
+                    {...props}
+                    type="tel"
+                    value={kontak}
+                    onChange={(e) => setKontak(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Field id="umkm-kategori" label="Kategori usaha" required>
+                {(props) => (
+                  <select
+                    {...props}
+                    value={kategoriId}
+                    onChange={(e) => setKategoriId(e.target.value)}
+                    className="input-field"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nama}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+
+              <Field id="umkm-lokasi" label="Wilayah kecamatan" required>
+                {(props) => (
+                  <select
+                    {...props}
+                    value={lokasiId}
+                    onChange={(e) => setLokasiId(e.target.value)}
+                    className="input-field"
+                  >
+                    {locations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.nama}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+
+              <Field id="umkm-jam" label="Jam buka" required>
+                {(props) => (
+                  <input
+                    {...props}
+                    value={jamBuka}
+                    onChange={(e) => setJamBuka(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+            </div>
+
+            <Field id="umkm-alamat" label="Alamat lengkap gerai" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={alamatLengkap}
+                  onChange={(e) => setAlamatLengkap(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+
+            <Field id="umkm-desc" label="Deskripsi singkat usaha" required>
+              {(props) => (
+                <textarea
+                  {...props}
+                  rows={3}
+                  value={deskripsi}
+                  onChange={(e) => setDeskripsi(e.target.value)}
+                  className="input-field py-2.5 min-h-[88px]"
+                />
+              )}
+            </Field>
+
+            <div className="flex justify-end">
+              <Button type="submit" variant="primary" loading={savingProfile}>
+                {savingProfile ? "Menyimpan..." : "Simpan Profil Etalase"}
+              </Button>
+            </div>
+          </form>
+        </div>
+
+        {/* QR Code & Visit Stats (FR-13, FR-14, FR-15) */}
+        <aside className="lg:col-span-4 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-2">
+            <h2 className="title-2 text-[var(--color-ink)]">QR Code &amp; Tautan Publik</h2>
+            <p className="caption-2">
+              Cetak kode QR ini di meja kasir atau bagikan tautannya ke media sosial (FR-13, FR-14).
+            </p>
+          </div>
+
+          <div
+            ref={qrWrapperRef}
+            className="mx-auto p-5 rounded-[12px] bg-[var(--color-paper)] border border-[var(--color-rule)]"
+          >
+            <QRCodeSVG
+              value={publicUrl}
+              size={176}
+              bgColor="#FAF8F4"
+              fgColor="#19221A"
+              level="M"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-mono text-[var(--text-xs)] text-[var(--color-ink-2)] break-all bg-[var(--color-paper)] p-2.5 rounded-[8px] border border-[var(--color-rule)]">
+              {publicUrl}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={handleCopyUrl}>
+                <Copy size={15} weight="regular" aria-hidden="true" />
+                <span>{copied ? "Tersalin" : "Salin Tautan"}</span>
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={handleDownloadQrSvg}>
+                <DownloadSimple size={15} weight="regular" aria-hidden="true" />
+                <span>Unduh SVG</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-[var(--color-rule)] flex items-center justify-between">
+            <span className="caption-4">Total kunjungan etalase</span>
+            <span className="title-2 font-mono num text-[var(--color-ink)]">
+              {umkm.jumlahKunjungan}
+            </span>
+          </div>
+        </aside>
+      </section>
+
+      {/* Catalog CRUD (FR-10) */}
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-6">
+        <div className="border-b border-[var(--color-rule)] pb-4">
+          <h2 className="title-1 text-[var(--color-ink)]">Katalog Produk ({produkList.length})</h2>
+          <p className="body-6 text-[var(--color-ink-2)]">
+            Tambahkan menu atau produk beserta harga referensi dan foto agar mudah ditemukan calon
+            pembeli.
+          </p>
+        </div>
+
+        <form onSubmit={handleAddProduct} className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 sm:p-5 space-y-4">
+          <h3 className="title-3 text-[var(--color-ink)]">Tambah Produk Baru</h3>
+          {prodErr && (
+            <p role="alert" className="body-6 text-[var(--color-error)]">
+              {prodErr}
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field id="prod-nama" label="Nama produk" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={prodNama}
+                  onChange={(e) => setProdNama(e.target.value)}
+                  placeholder="Contoh: Es Kopi Susu Aren"
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="prod-harga" label="Harga referensi (Rp)" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="number"
+                  min={100}
+                  value={prodHarga}
+                  onChange={(e) => setProdHarga(e.target.value)}
+                  placeholder="18000"
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="prod-foto" label="Pilih foto produk">
+              {(props) => (
+                <select
+                  {...props}
+                  value={prodFoto}
+                  onChange={(e) => setProdFoto(e.target.value)}
+                  className="input-field"
+                >
+                  {IMAGE_PRESETS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </div>
+          <Field id="prod-desc" label="Deskripsi singkat">
+            {(props) => (
+              <input
+                {...props}
+                value={prodDeskripsi}
+                onChange={(e) => setProdDeskripsi(e.target.value)}
+                placeholder="Bahan, ukuran porsi, atau keunggulan produk"
+                className="input-field"
+              />
+            )}
+          </Field>
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" loading={addingProd}>
+              <Plus size={16} weight="regular" aria-hidden="true" />
+              <span>{addingProd ? "Menambahkan..." : "Tambahkan ke Etalase"}</span>
+            </Button>
+          </div>
+        </form>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {produkList.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper)] flex flex-col"
+            >
+              <div className="relative aspect-[4/3] bg-[var(--color-paper-2)]">
+                <Image
+                  src={item.foto}
+                  alt={item.nama}
+                  fill
+                  sizes="(min-width: 1024px) 30vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 className="title-3 text-[var(--color-ink)]">{item.nama}</h3>
+                  <p className="caption-2 mt-0.5 line-clamp-2">{item.deskripsi}</p>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--color-rule)]">
+                  <span className="body-4 font-mono num text-[var(--color-ink)]">
+                    {formatRupiah(item.harga)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteProduct(item.id)}
+                    aria-label={`Hapus produk ${item.nama}`}
+                    className="btn btn--danger btn--sm hit-target"
+                  >
+                    <Trash size={15} weight="regular" aria-hidden="true" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+

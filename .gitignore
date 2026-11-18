@@ -1,7 +1,10 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ==============================================================================
+# Pasar Lokal Pintar - .gitignore
+# Stack: Next.js 16 + TypeScript + Tailwind CSS v4 + Prisma 7 + Vitest
+# ==============================================================================
 
-# dependencies
-/node_modules
+# --- Dependencies & Package Managers ---
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -9,33 +12,88 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+.pnpm-store/
 
-# testing
-/coverage
-
-# next.js
+# --- Next.js & Production Builds ---
 /.next/
 /out/
+/build/
+/dist/
+/.turbo/
+/.swc/
 
-# production
-/build
+# --- TypeScript & Generated Types ---
+*.tsbuildinfo
+next-env.d.ts
 
-# misc
-.DS_Store
+# --- Environment Variables & Secrets (tetap simpan .env.example di Git) ---
+.env
+.env.*
+!.env.example
 *.pem
+*.key
+*.crt
 
-# debug
+# --- Prisma 7 & Local Database Artifacts ---
+/src/generated/prisma/
+/.prisma/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- Testing, Coverage, & Performance Reports ---
+/coverage/
+/.vitest/
+/test-results/
+/playwright-report/
+/blob-report/
+.eslintcache
+.lighthouseci/
+lighthouse-*.json
+lighthouse-*.html
+
+# --- Deployment Platforms ---
+.vercel
+.netlify
+
+# --- Logs, Caches & Temp Files ---
+/logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+.cache/
+/tmp/
+/temp/
+*.tmp
+*.bak
 
-# env files (can opt-in for committing if needed)
-.env*
+# --- Operating Systems (Windows, macOS, Linux) ---
+.DS_Store
+AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*~
 
-# vercel
-.vercel
+# --- IDEs & Code Editors ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# --- Local Tooling & Audit Cache ---
+.hallmark/
+.claude/
+.windsurf/

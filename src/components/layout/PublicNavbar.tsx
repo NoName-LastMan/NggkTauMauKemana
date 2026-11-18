@@ -1,0 +1,211 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { Storefront } from "@phosphor-icons/react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/Button";
+
+interface PublicNavbarProps {
+  currentUser?: {
+    nama: string;
+    peran: "UMKM" | "KREATOR" | "ADMIN";
+  } | null;
+}
+
+const NAV_LINKS = [
+  { href: "/etalase", label: "Etalase UMKM" },
+  { href: "/dampak", label: "Dampak Lokal" },
+];
+
+export function PublicNavbar({ currentUser }: PublicNavbarProps) {
+  const pathname = usePathname();
+  const [menuPath, setMenuPath] = React.useState<string | null>(null);
+  const mobileOpen = menuPath === pathname;
+
+  const workspaceHref =
+    currentUser?.peran === "ADMIN"
+      ? "/admin"
+      : currentUser?.peran === "KREATOR"
+      ? "/kreator"
+      : "/umkm";
+
+  return (
+    <header className="sticky top-0 z-[var(--z-sticky-nav)] pt-3 px-4 sm:px-6 pointer-events-none">
+      <div className="container-page px-0">
+        <nav
+          aria-label="Navigasi utama"
+          className="pointer-events-auto flex items-center justify-between gap-4 min-h-[60px] px-4 sm:px-5 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)]"
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 text-[var(--color-ink)] no-underline font-semibold tracking-tight py-2"
+            aria-label="Pasar Lokal Pintar Beranda"
+          >
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--color-accent)] text-[var(--color-accent-ink)] shrink-0">
+              <Storefront size={18} weight="regular" aria-hidden="true" />
+            </span>
+            <span className="title-3 font-semibold text-[var(--color-ink)]">
+              Pasar Lokal Pintar
+            </span>
+          </Link>
+
+          <div className="hidden md:flex items-center gap-2">
+            {NAV_LINKS.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex items-center min-h-[44px] px-3 rounded-[var(--radius-input)] body-5 no-underline transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)]",
+                    active
+                      ? "bg-[var(--color-paper-2)] text-[var(--color-ink)]"
+                      : "text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-ink)]"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:flex items-center gap-2">
+            {currentUser ? (
+              <Button href={workspaceHref} variant="primary" size="md">
+                Buka Ruang Kerja
+              </Button>
+            ) : (
+              <>
+                <Button href="/masuk" variant="quiet" size="md">
+                  Masuk
+                </Button>
+                <Button href="/daftar" variant="primary" size="md">
+                  Daftar Usaha
+                </Button>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink)] cursor-pointer"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-public-nav"
+            aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            onClick={() => setMenuPath((prev) => (prev === pathname ? null : pathname))}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <motion.line
+                x1="3"
+                x2="17"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                animate={mobileOpen ? { y1: 10, y2: 10, rotate: 45 } : { y1: 6, y2: 6, rotate: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                style={{ originX: "10px", originY: "10px" }}
+              />
+              <motion.line
+                x1="3"
+                x2="17"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                animate={mobileOpen ? { opacity: 0, y1: 10, y2: 10 } : { opacity: 1, y1: 10, y2: 10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              />
+              <motion.line
+                x1="3"
+                x2="17"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                animate={mobileOpen ? { y1: 10, y2: 10, rotate: -45 } : { y1: 14, y2: 14, rotate: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                style={{ originX: "10px", originY: "10px" }}
+              />
+            </svg>
+          </button>
+        </nav>
+      </div>
+
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            id="mobile-public-nav"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-auto md:hidden fixed inset-0 top-[84px] z-[var(--z-sticky-nav)] bg-[var(--color-paper)] border-t border-[var(--color-rule)] p-6 flex flex-col justify-between overflow-y-auto"
+          >
+            <div className="flex flex-col gap-2">
+              {[...NAV_LINKS, ...(currentUser ? [] : [{ href: "/masuk", label: "Masuk Akun" }])].map(
+                (item, idx) => (
+                  <motion.div
+                    key={item.href}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.35,
+                      delay: Math.min(idx * 0.06, 0.36),
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={() => setMenuPath(null)}
+                      className="flex items-center min-h-[48px] px-4 rounded-[var(--radius-input)] title-2 text-[var(--color-ink)] no-underline hover:bg-[var(--color-paper-2)]"
+                    >
+                      {item.label}
+                    </Link>
+                  </motion.div>
+                )
+              )}
+            </div>
+
+            <div className="pt-6 border-t border-[var(--color-rule)] flex flex-col gap-3">
+              {currentUser ? (
+                <Button href={workspaceHref} variant="primary" size="lg" className="w-full">
+                  Buka Ruang Kerja ({currentUser.nama})
+                </Button>
+              ) : (
+                <Button href="/daftar" variant="primary" size="lg" className="w-full">
+                  Daftar Usaha atau Kreator
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}
+
+export function PublicNavbarSkeleton() {
+  return (
+    <header className="sticky top-0 z-[var(--z-sticky-nav)] pt-3 px-4 sm:px-6 pointer-events-none">
+      <div className="container-page px-0">
+        <div
+          aria-hidden="true"
+          className="pointer-events-auto flex items-center justify-between gap-4 min-h-[60px] px-4 sm:px-5 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)]"
+        >
+          <span className="inline-flex items-center gap-2.5 py-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--color-accent)] text-[var(--color-accent-ink)] shrink-0">
+              <Storefront size={18} weight="regular" />
+            </span>
+            <span className="title-3 font-semibold text-[var(--color-ink)]">
+              Pasar Lokal Pintar
+            </span>
+          </span>
+          <div className="h-9 w-32 rounded-[var(--radius-input)] bg-[var(--color-paper-2)]" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
