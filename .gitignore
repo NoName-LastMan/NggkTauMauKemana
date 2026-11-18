@@ -4,6 +4,7 @@
 # ==============================================================================
 
 # --- Dependencies & Package Managers ---
+node_modules
 node_modules/
 /.pnp
 .pnp.*
@@ -15,16 +16,17 @@ node_modules/
 .pnpm-store/
 
 # --- Next.js & Production Builds ---
-/.next/
-/out/
-/build/
-/dist/
-/.turbo/
-/.swc/
+.next/
+out/
+build/
+dist/
+.turbo/
+.swc/
 
 # --- TypeScript & Generated Types ---
 *.tsbuildinfo
 next-env.d.ts
+**/next-env.d.ts
 
 # --- Environment Variables & Secrets (tetap simpan .env.example di Git) ---
 .env
@@ -97,3 +99,8 @@ $RECYCLE.BIN/
 .hallmark/
 .claude/
 .windsurf/
+
+# --- Backend Go Binaries ---
+backend/server
+backend/*.exe
+

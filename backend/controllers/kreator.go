@@ -1,0 +1,160 @@
+package controllers
+
+import (
+	"strings"
+	"time"
+
+	"backend/config"
+	"backend/models"
+	"backend/utils"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
+)
+
+func GetKreatorDashboard(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+
+	var kreator models.Kreator
+	if err := config.DB.Preload("Kategori").Preload("Lokasi").Preload("Portofolio").Where("penggunaId = ?", userID).First(&kreator).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Profil kreator tidak ditemukan.")
+	}
+
+	var activeBriefs []models.PermintaanJasa
+	config.DB.Preload("Umkm").
+		Where("kreatorTerpilihId = ? OR kategoriJasa = ?", kreator.ID, kreator.Kategori.Nama).
+		Order("dibuatPada DESC").
+		Limit(10).
+		Find(&activeBriefs)
+
+	var history []models.HistoriKerja
+	config.DB.Preload("Umkm").
+		Where("kreatorId = ?", kreator.ID).
+		Order("dicatatPada DESC").
+		Find(&history)
+
+	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
+		"kreator":      kreator,
+		"activeBriefs": activeBriefs,
+		"history":      history,
+	}, "Dashboard kreator berhasil dimuat.")
+}
+
+type UpdateKreatorRequest struct {
+	NamaStudio        string `json:"namaStudio"`
+	Bio               string `json:"bio"`
+	HargaMulai        int    `json:"hargaMulai"`
+	EstimasiHari      int    `json:"estimasiHari"`
+	KapasitasTersedia bool   `json:"kapasitasTersedia"`
+	Kontak            string `json:"kontak"`
+}
+
+func UpdateProfilKreator(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+
+	var req UpdateKreatorRequest
+	if err := c.BodyParser(&req); err != nil {
+		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
+	}
+
+	var kreator models.Kreator
+	if err := config.DB.Where("penggunaId = ?", userID).First(&kreator).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data kreator tidak ditemukan.")
+	}
+
+	updates := map[string]interface{}{}
+	if strings.TrimSpace(req.NamaStudio) != "" {
+		updates["namaStudio"] = strings.TrimSpace(req.NamaStudio)
+	}
+	if strings.TrimSpace(req.Bio) != "" {
+		updates["bio"] = strings.TrimSpace(req.Bio)
+	}
+	if req.HargaMulai > 0 {
+		updates["hargaMulai"] = req.HargaMulai
+	}
+	if req.EstimasiHari > 0 {
+		updates["estimasiHari"] = req.EstimasiHari
+	}
+	updates["kapasitasTersedia"] = req.KapasitasTersedia
+	if strings.TrimSpace(req.Kontak) != "" {
+		updates["kontak"] = strings.TrimSpace(req.Kontak)
+	}
+
+	if err := config.DB.Model(&kreator).Updates(updates).Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memperbarui profil kreator.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, kreator, "Profil kreator berhasil diperbarui.")
+}
+
+type CreatePortofolioRequest struct {
+	Judul     string `json:"judul"`
+	Ringkasan string `json:"ringkasan"`
+	Gambar    string `json:"gambar"`
+	Tahun     int    `json:"tahun"`
+}
+
+func CreatePortofolio(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+
+	var req CreatePortofolioRequest
+	if err := c.BodyParser(&req); err != nil {
+		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
+	}
+
+	if strings.TrimSpace(req.Judul) == "" {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Judul portofolio wajib diisi.")
+	}
+	if req.Tahun <= 0 {
+		req.Tahun = time.Now().Year()
+	}
+
+	var kreator models.Kreator
+	if err := config.DB.Where("penggunaId = ?", userID).First(&kreator).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data kreator tidak ditemukan.")
+	}
+
+	porto := models.Portofolio{
+		ID:        "pto_" + uuid.New().String()[:12],
+		KreatorID: kreator.ID,
+		Judul:     strings.TrimSpace(req.Judul),
+		Ringkasan: strings.TrimSpace(req.Ringkasan),
+		Gambar:    strings.TrimSpace(req.Gambar),
+		Tahun:     req.Tahun,
+	}
+
+	if err := config.DB.Create(&porto).Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal menambahkan karya portofolio.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusCreated, porto, "Portofolio berhasil ditambahkan.")
+}
+
+func GetKreatorList(c *fiber.Ctx) error {
+	kategoriSlug := c.Query("kategori")
+	lokasiID := c.Query("lokasi")
+
+	dbQuery := config.DB.Model(&models.Kreator{}).
+		Preload("Kategori").
+		Preload("Lokasi").
+		Preload("Portofolio").
+		Where("statusVerifikasi = ?", "TERVERIFIKASI")
+
+	if kategoriSlug != "" && kategoriSlug != "semua" {
+		var kat models.Kategori
+		if err := config.DB.Where("slug = ?", kategoriSlug).First(&kat).Error; err == nil {
+			dbQuery = dbQuery.Where("kategoriId = ?", kat.ID)
+		}
+	}
+
+	if lokasiID != "" && lokasiID != "semua" {
+		dbQuery = dbQuery.Where("lokasiId = ?", lokasiID)
+	}
+
+	var kreators []models.Kreator
+	if err := dbQuery.Find(&kreators).Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memuat daftar kreator.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, kreators, "Daftar kreator berhasil dimuat.")
+}

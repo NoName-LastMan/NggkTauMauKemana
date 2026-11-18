@@ -1,0 +1,120 @@
+import { Suspense } from "react";
+import { requireAuth } from "@/lib/auth/guards";
+import { getAuthToken } from "@/lib/auth/session";
+import { getAdminDashboard } from "@/lib/api-client";
+import { AppShell } from "@/components/layout/AppShell";
+import {
+  AdminPanelClient,
+  type AdminKategoriItem,
+  type AdminKreatorItem,
+  type AdminLokasiItem,
+  type AdminProdukItem,
+  type AdminUmkmItem,
+} from "@/components/admin/AdminPanelClient";
+import { SkeletonRows } from "@/components/ui/StateViews";
+
+async function AdminPanelContent() {
+  const session = await requireAuth(["ADMIN"]);
+  const token = (await getAuthToken()) || "";
+
+  const data = await getAdminDashboard(token).catch(() => ({
+    umkms: [],
+    kreators: [],
+    produk: [],
+    kategoris: [],
+    lokasis: [],
+  }));
+
+  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u: any) => ({
+    id: u.id,
+    slug: u.slug,
+    namaUsaha: u.namaUsaha,
+    namaPemilik: u.pengguna?.nama || u.namaUsaha,
+    email: u.pengguna?.email || "-",
+    deskripsi: u.deskripsi,
+    kategoriNama: u.kategori?.nama || "-",
+    lokasiNama: u.lokasi?.nama || "-",
+    kontak: u.kontak,
+    fotoSampul: u.fotoSampul,
+    statusVerifikasi: u.statusVerifikasi,
+    catatanAdmin: u.catatanAdmin,
+    jumlahProduk: u.produk?.length || 0,
+  }));
+
+  const kreatorList: AdminKreatorItem[] = (data.kreators || []).map((k: any) => ({
+    id: k.id,
+    namaStudio: k.namaStudio,
+    namaPemilik: k.pengguna?.nama || k.namaStudio,
+    email: k.pengguna?.email || "-",
+    bio: k.bio,
+    kategoriNama: k.kategori?.nama || "-",
+    lokasiNama: k.lokasi?.nama || "-",
+    hargaMulai: k.hargaMulai,
+    estimasiHari: k.estimasiHari,
+    kontak: k.kontak,
+    statusVerifikasi: k.statusVerifikasi,
+    catatanAdmin: k.catatanAdmin,
+    jumlahPortofolio: k.portofolio?.length || 0,
+  }));
+
+  const produkList: AdminProdukItem[] = (data.produk || []).map((p: any) => ({
+    id: p.id,
+    nama: p.nama,
+    harga: p.harga,
+    tersedia: p.tersedia,
+    umkmNama: p.umkm?.namaUsaha || "-",
+    umkmSlug: p.umkm?.slug || "",
+    umkmStatus: p.umkm?.statusVerifikasi || "TERVERIFIKASI",
+  }));
+
+  const kategoriList: AdminKategoriItem[] = (data.kategoris || []).map((k: any) => ({
+    id: k.id,
+    nama: k.nama,
+    slug: k.slug,
+    untuk: k.untuk === "KREATOR" ? "KREATOR" : "UMKM",
+    terpakaiCount: 0,
+  }));
+
+  const lokasiList: AdminLokasiItem[] = (data.lokasis || []).map((l: any) => ({
+    id: l.id,
+    nama: l.nama,
+    kota: l.kota,
+    terpakaiCount: 0,
+  }));
+
+  return (
+    <AppShell user={session}>
+      <div className="space-y-6">
+        <div className="border-b border-[var(--color-rule)] pb-5 space-y-1.5">
+          <h1 className="heading-3 text-[var(--color-ink)]">Panel Kurasi & Master Admin</h1>
+          <p className="body-6 text-[var(--color-ink-2)] max-w-[65ch]">
+            Verifikasi pendaftaran UMKM serta kreator jasa, moderasi produk publik, dan kelola
+            referensi kategori maupun wilayah kecamatan.
+          </p>
+        </div>
+
+        <AdminPanelClient
+          umkmList={umkmList}
+          kreatorList={kreatorList}
+          produkList={produkList}
+          kategoriList={kategoriList}
+          lokasiList={lokasiList}
+        />
+      </div>
+    </AppShell>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container-page py-12">
+          <SkeletonRows rows={6} />
+        </div>
+      }
+    >
+      <AdminPanelContent />
+    </Suspense>
+  );
+}
