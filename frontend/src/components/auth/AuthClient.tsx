@@ -4,9 +4,16 @@ import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Storefront, Palette, ShieldCheck, WarningCircle } from "@phosphor-icons/react";
+import {
+  Storefront,
+  Palette,
+  ShieldCheck,
+  WarningCircle,
+  Lightning,
+} from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { clientApiFetch } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 
 interface AuthOption {
@@ -21,24 +28,36 @@ interface AuthClientProps {
   locations: AuthOption[];
 }
 
+interface LoginResponseData {
+  token: string;
+  user: {
+    id: string;
+    nama: string;
+    email: string;
+    peran: "UMKM" | "KREATOR" | "ADMIN";
+    umkm?: { statusVerifikasi?: string } | null;
+    kreator?: { statusVerifikasi?: string } | null;
+  };
+}
+
 const DEMO_ACCOUNTS = [
   {
-    label: "Pak Andi (UMKM)",
+    label: "Pak Andi · UMKM",
     email: "andi@kopisenja.id",
     icon: Storefront,
-    hint: "Kelola etalase, pilih kreator SAW, dan kelola supplier",
+    hint: "Etalase kopi, bursa kreator SAW, supplier & stok",
   },
   {
-    label: "Mbak Rina (Kreator)",
+    label: "Mbak Rina · Kreator",
     email: "rina@studiokarsa.id",
     icon: Palette,
-    hint: "Kelola portofolio dan tanggapi permintaan jasa UMKM",
+    hint: "Portofolio foto produk & permintaan masuk UMKM",
   },
   {
-    label: "Ibu Ratna (Admin)",
+    label: "Ibu Ratna · Admin",
     email: "admin@pasarlokal.id",
     icon: ShieldCheck,
-    hint: "Verifikasi UMKM dan kreator sebelum tampil publik",
+    hint: "Kurasi verifikasi mitra, moderasi & data master",
   },
 ];
 
@@ -63,6 +82,7 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
   const [regErrors, setRegErrors] = React.useState<Record<string, string>>({});
 
   const [submitting, setSubmitting] = React.useState(false);
+  const [quickBusyEmail, setQuickBusyEmail] = React.useState<string | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
 
   const filteredCategories = React.useMemo(
@@ -93,6 +113,31 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
     });
   }
 
+  function resolveDestination(user: LoginResponseData["user"] | undefined) {
+    if (user?.peran === "ADMIN") return "/admin";
+    if (user?.peran === "UMKM") {
+      return user.umkm?.statusVerifikasi === "TERVERIFIKASI" ? "/umkm" : "/menunggu-verifikasi";
+    }
+    if (user?.peran === "KREATOR") {
+      return user.kreator?.statusVerifikasi === "TERVERIFIKASI" ? "/kreator" : "/menunggu-verifikasi";
+    }
+    return "/";
+  }
+
+  async function executeLogin(targetEmail: string, targetPassword: string) {
+    setServerError(null);
+    const { data } = await clientApiFetch<LoginResponseData>(
+      "/api/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email: targetEmail, password: targetPassword }),
+      },
+      "Email atau kata sandi tidak sesuai."
+    );
+    router.push(resolveDestination(data?.user));
+    router.refresh();
+  }
+
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     setServerError(null);
@@ -102,31 +147,26 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.success === false) {
-        setServerError(data.error?.message || data.error || data.message || "Gagal masuk ke akun.");
-        return;
-      }
-      const user = data.data?.user;
-      let dest = "/";
-      if (user?.peran === "ADMIN") {
-        dest = "/admin";
-      } else if (user?.peran === "UMKM") {
-        dest = user.umkm?.statusVerifikasi === "TERVERIFIKASI" ? "/umkm" : "/menunggu-verifikasi";
-      } else if (user?.peran === "KREATOR") {
-        dest = user.kreator?.statusVerifikasi === "TERVERIFIKASI" ? "/kreator" : "/menunggu-verifikasi";
-      }
-      router.push(dest);
-      router.refresh();
-    } catch {
-      setServerError("Koneksi gagal. Periksa jaringan lalu coba lagi.");
+      await executeLogin(loginEmail, loginPassword);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Koneksi gagal. Periksa jaringan lalu coba lagi.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleInstantDemoLogin(demoEmail: string) {
+    setMode("masuk");
+    setLoginEmail(demoEmail);
+    setLoginPassword("LokalPintar2026!");
+    setLoginErrors({});
+    setQuickBusyEmail(demoEmail);
+    try {
+      await executeLogin(demoEmail, "LokalPintar2026!");
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Gagal masuk menggunakan akun demo.");
+    } finally {
+      setQuickBusyEmail(null);
     }
   }
 
@@ -149,29 +189,27 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nama,
-          email,
-          password,
-          peran,
-          namaUsahaAtauStudio,
-          kategori: activeKategori,
-          area,
-          kontak,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.success === false) {
-        setServerError(data.error?.message || data.error || data.message || "Pendaftaran gagal.");
-        return;
-      }
+      await clientApiFetch(
+        "/api/auth/register",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nama,
+            email,
+            password,
+            peran,
+            namaUsahaAtauStudio,
+            kategori: activeKategori,
+            area,
+            kontak,
+          }),
+        },
+        "Pendaftaran gagal disimpan."
+      );
       router.push("/menunggu-verifikasi");
       router.refresh();
-    } catch {
-      setServerError("Koneksi gagal saat mendaftar. Coba lagi.");
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Koneksi gagal saat mendaftar.");
     } finally {
       setSubmitting(false);
     }
@@ -179,61 +217,93 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-      {/* Left: Visual Context Panel */}
+      {/* Left: Editorial Context & 1-Click Judge Role Switcher */}
       <div className="lg:col-span-5 flex flex-col gap-6">
-        <div className="relative aspect-[4/3] rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
-          <Image
-            src={mode === "masuk" ? "/images/creator-studio-session.jpg" : "/images/umkm-kriya-fashion.jpg"}
-            alt="Suasana kerja pelaku UMKM dan kreator lokal Pasar Lokal Pintar"
-            fill
-            priority
-            sizes="(min-width: 1024px) 42vw, 100vw"
-            className="object-cover"
-          />
+        <div className="surface-elevated overflow-hidden">
+          <div className="relative aspect-[16/10] bg-[var(--color-paper-2)]">
+            <Image
+              src={mode === "masuk" ? "/images/creator-studio-session.jpg" : "/images/umkm-kriya-fashion.jpg"}
+              alt="Suasana kerja pelaku UMKM dan kreator lokal Pasar Lokal Pintar"
+              fill
+              priority
+              sizes="(min-width: 1024px) 42vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="p-5 space-y-2 border-t border-[var(--color-rule)]">
+            <p className="caption-4 text-[var(--color-accent)]">Ruang kerja terpisah peran</p>
+            <p className="font-editorial text-2xl leading-snug text-[var(--color-ink)]">
+              &ldquo;Etalase jujur, seleksi kreator objektif, dan kendali penuh di tangan pemilik
+              usaha.&rdquo;
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-5 space-y-3">
-          <h2 className="title-2 text-[var(--color-ink)]">Akun Demo Siap Uji (3 Peran)</h2>
+        <div className="surface-card p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="title-2 text-[var(--color-ink)]">Akses Cepat Demo (3 Peran)</h2>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4">
+              <Lightning size={13} weight="fill" aria-hidden="true" />
+              <span>1-Klik</span>
+            </span>
+          </div>
           <p className="caption-2">
-            Klik salah satu peran di bawah untuk mengisi formulir masuk secara cepat dengan kata
-            sandi demo <code className="font-mono text-[var(--color-ink)]">LokalPintar2026!</code>.
+            Pilih peran untuk langsung masuk ke ruang kerja demo (sandi{" "}
+            <code className="font-mono text-[var(--color-ink)]">LokalPintar2026!</code>).
           </p>
           <div className="flex flex-col gap-2">
             {DEMO_ACCOUNTS.map((acc) => {
               const Icon = acc.icon;
+              const isBusy = quickBusyEmail === acc.email;
               return (
-                <button
+                <div
                   key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setMode("masuk");
-                    setLoginEmail(acc.email);
-                    setLoginPassword("LokalPintar2026!");
-                    setLoginErrors({});
-                    setServerError(null);
-                  }}
-                  className="text-left p-3 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:bg-[var(--color-accent-subtle)] transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)] flex items-start gap-3 min-h-[44px] cursor-pointer"
+                  className="p-3 rounded-[9px] border border-[var(--color-rule)] bg-[var(--color-paper)] flex items-center justify-between gap-3"
                 >
-                  <Icon
-                    size={20}
-                    weight="regular"
-                    aria-hidden="true"
-                    className="text-[var(--color-accent)] shrink-0 mt-0.5"
-                  />
-                  <div className="min-w-0">
-                    <p className="body-4 text-[var(--color-ink)]">{acc.label}</p>
-                    <p className="caption-4 truncate">{acc.hint}</p>
-                  </div>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("masuk");
+                      setLoginEmail(acc.email);
+                      setLoginPassword("LokalPintar2026!");
+                      setLoginErrors({});
+                      setServerError(null);
+                    }}
+                    className="flex items-start gap-2.5 min-w-0 text-left cursor-pointer"
+                  >
+                    <Icon
+                      size={20}
+                      weight="regular"
+                      aria-hidden="true"
+                      className="text-[var(--color-accent)] shrink-0 mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <p className="body-4 text-[var(--color-ink)] truncate">{acc.label}</p>
+                      <p className="caption-4 truncate">{acc.hint}</p>
+                    </div>
+                  </button>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    loading={isBusy}
+                    disabled={Boolean(quickBusyEmail) || submitting}
+                    onClick={() => handleInstantDemoLogin(acc.email)}
+                    className="shrink-0"
+                  >
+                    {isBusy ? "Masuk..." : "Masuk"}
+                  </Button>
+                </div>
               );
             })}
           </div>
         </div>
       </div>
 
-      {/* Right: Auth Card with Smooth Tab Switcher */}
-      <div className="lg:col-span-7 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 sm:p-8 space-y-6">
-        <div className="flex items-center gap-2 p-1 rounded-[10px] bg-[var(--color-paper-2)] border border-[var(--color-rule)] w-fit">
+      {/* Right: Auth Card with Animated Mode Switcher */}
+      <div className="lg:col-span-7 surface-elevated p-6 sm:p-8 space-y-6">
+        <div className="flex items-center gap-1.5 p-1 rounded-[10px] bg-[var(--color-paper-2)] border border-[var(--color-rule)] w-fit">
           {(["masuk", "daftar"] as const).map((tab) => {
             const active = mode === tab;
             return (
@@ -245,7 +315,7 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
                   setServerError(null);
                 }}
                 className={cn(
-                  "relative min-h-[44px] px-5 rounded-[8px] body-4 cursor-pointer transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)]",
+                  "relative min-h-[42px] px-5 rounded-[8px] body-4 cursor-pointer transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)]",
                   active ? "text-[var(--color-accent-ink)]" : "text-[var(--color-ink-2)]"
                 )}
               >
@@ -264,8 +334,8 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
           })}
         </div>
 
-        <div className="space-y-1">
-          <h1 className="heading-3 text-[var(--color-ink)]">
+        <div className="space-y-1.5">
+          <h1 className="heading-2 text-[var(--color-ink)]">
             {mode === "masuk"
               ? "Masuk ke Pasar Lokal Pintar"
               : "Daftarkan UMKM atau Profil Kreator"}
@@ -273,7 +343,7 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
           <p className="body-6 text-[var(--color-ink-2)]">
             {mode === "masuk"
               ? "Akses ruang kerja sesuai peran untuk mengelola etalase, portofolio, atau keputusan SAW."
-              : "Akun baru akan ditinjau oleh admin terlebih dahulu sebelum etalase atau profil tampil publik."}
+              : "Akun baru ditinjau kurator terlebih dahulu sebelum tampil publik agar ekosistem terpercaya."}
           </p>
         </div>
 
@@ -410,12 +480,7 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
                 )}
               </Field>
 
-              <Field
-                id="reg-kontak"
-                label="Nomor WhatsApp aktif"
-                required
-                error={regErrors.kontak}
-              >
+              <Field id="reg-kontak" label="Nomor WhatsApp aktif" required error={regErrors.kontak}>
                 {(props) => (
                   <input
                     {...props}
@@ -495,4 +560,3 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
     </div>
   );
 }
-

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 
 interface CreatorCandidate {
@@ -75,55 +76,73 @@ export function CreatorBriefWizard({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/umkm/permintaan-jasa", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kategoriJasa,
-          deskripsi,
-          anggaranMaks: Number(anggaranMaks) || 250000,
-          tenggatHari: tenggatNum,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Gagal menyimpan permintaan jasa.");
+      const { data } = await clientApiFetch<{ id: string }>(
+        "/api/umkm/permintaan-jasa",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            kategoriJasa,
+            deskripsi,
+            anggaranMaks: Number(anggaranMaks) || 250000,
+            tenggatHari: tenggatNum,
+          }),
+        },
+        "Gagal menyimpan permintaan jasa."
+      );
+
+      if (!data?.id) {
+        setError("ID permintaan jasa tidak diterima dari server.");
         return;
       }
 
-      // Pass UMKM portfolio fit scores via URL query for immediate SAW evaluation
+      // Simpan skor kecocokan portofolio di localStorage + query URL agar tidak hilang saat dibuka ulang
+      try {
+        window.localStorage.setItem(`plp_fit_${data.id}`, JSON.stringify(portfolioScores));
+      } catch {
+        // abaikan jika storage dibatasi
+      }
       const scoreParam = encodeURIComponent(JSON.stringify(portfolioScores));
       router.push(`/umkm/kreator/rekomendasi/${data.id}?fit=${scoreParam}`);
-    } catch {
-      setError("Koneksi terganggu. Coba beberapa saat lagi.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Koneksi terganggu. Coba beberapa saat lagi.");
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleRecordWorkHistory(reqId: string, selesai: boolean) {
-    await fetch("/api/umkm/permintaan-jasa", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        permintaanId: reqId,
-        selesai,
-        rating: Number(workRating),
-        catatan: workNote || (selesai ? "Pekerjaan diselesaikan sesuai kesepakatan." : "Dibatalkan."),
-      }),
-    });
-    setWorkDoneId(null);
-    router.refresh();
+    setError(null);
+    try {
+      await clientApiFetch(
+        "/api/umkm/permintaan-jasa",
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            permintaanId: reqId,
+            selesai,
+            rating: selesai ? Number(workRating) : 0,
+            catatan:
+              workNote || (selesai ? "Pekerjaan diselesaikan sesuai kesepakatan." : "Dibatalkan."),
+          }),
+        },
+        "Gagal mencatat hasil kerja sama."
+      );
+      setWorkDoneId(null);
+      setWorkNote("");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mencatat hasil kerja sama.");
+    }
   }
 
   return (
     <div className="space-y-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Guided Brief Form */}
-        <section className="lg:col-span-6 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-5">
+        <section className="lg:col-span-6 surface-elevated p-6 space-y-5">
           <div className="border-b border-[var(--color-rule)] pb-4 space-y-1">
             <h2 className="title-1 text-[var(--color-ink)]">
-              Langkah 1: Rincian Kebutuhan Jasa (FR-21)
+              Langkah 1: Rincian Kebutuhan Jasa
             </h2>
             <p className="body-6 text-[var(--color-ink-2)]">
               Jelaskan jenis jasa, target anggaran, dan tenggat hari agar sistem menyaring kandidat
@@ -173,7 +192,7 @@ export function CreatorBriefWizard({
                 id="brief-tenggat"
                 label="Tenggat waktu (hari)"
                 required
-                helperText="Dipakai menyaring ketersediaan kreator (BR-01)."
+                helperText="Dipakai menyaring ketersediaan kreator sebelum penilaian."
               >
                 {(props) => (
                   <input
@@ -217,7 +236,7 @@ export function CreatorBriefWizard({
             </h2>
             <p className="body-6 text-[var(--color-ink-2)]">
               Tinjau contoh karya kreator kategori <strong>{kategoriJasa}</strong>. Kandidat yang
-              tidak tersedia sebelum tenggat otomatis ditandai gugur syarat wajib (BR-01).
+              tidak tersedia sebelum tenggat otomatis disaring keluar.
             </p>
           </div>
 
@@ -227,7 +246,7 @@ export function CreatorBriefWizard({
               return (
                 <div
                   key={k.id}
-                  className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 flex flex-col sm:flex-row gap-4"
+                  className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--surface-elevated)] p-4 flex flex-col sm:flex-row gap-4 shadow-[var(--shadow-card)]"
                 >
                   <div className="relative w-full sm:w-32 aspect-[4/3] shrink-0 rounded-[8px] overflow-hidden bg-[var(--color-paper-2)]">
                     <Image
@@ -249,7 +268,7 @@ export function CreatorBriefWizard({
                             : "caption-4 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-error-subtle)] text-[var(--color-error)]"
                         }
                       >
-                        {eligible ? "Memenuhi syarat" : "Gugur syarat BR-01"}
+                        {eligible ? "Memenuhi syarat" : "Tidak memenuhi syarat"}
                       </span>
                     </div>
 
@@ -352,8 +371,12 @@ export function CreatorBriefWizard({
                       )}
                     </Field>
                   </div>
-                  <div className="w-full sm:w-36">
-                    <Field id={`rate-${req.id}`} label="Rating (1–5)">
+                  <div className="w-full sm:w-44">
+                    <Field
+                      id={`rate-${req.id}`}
+                      label="Rating selesai (1–5)"
+                      helperText="Hanya dihitung jika selesai"
+                    >
                       {(props) => (
                         <select
                           {...props}

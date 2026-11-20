@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { getDampakStats, getPublicKategori, getPublicLokasi } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
@@ -18,6 +19,7 @@ function formatWibStamp(date: Date): string {
 }
 
 async function ImpactContent() {
+  await connection();
   const [
     session,
     stats,
@@ -44,29 +46,32 @@ async function ImpactContent() {
   const umkmAktifList = stats.umkms || [];
   const kreatorAktifList = stats.kreators || [];
 
-  const totalKunjungan = umkmAktifList.reduce((acc: number, u: any) => acc + (u.jumlahKunjungan || 0), 0);
+  const totalKunjungan = umkmAktifList.reduce((acc, u) => acc + (u.jumlahKunjungan || 0), 0);
 
-  const perKategori = (kategoriUmkm || []).map((kat: any) => {
-    const items = umkmAktifList.filter((u: any) => u.kategoriId === kat.id);
+  const perKategori = (kategoriUmkm || []).map((kat) => {
+    const items = umkmAktifList.filter((u) => u.kategoriId === kat.id);
     return {
       id: kat.id,
       nama: kat.nama,
       umkmAktif: items.length,
-      kunjungan: items.reduce((acc: number, u: any) => acc + (u.jumlahKunjungan || 0), 0),
-      produkAktif: items.reduce((acc: number, u: any) => acc + (u.produk?.length || 0), 0),
+      kunjungan: items.reduce((acc, u) => acc + (u.jumlahKunjungan || 0), 0),
+      produkAktif: items.reduce(
+        (acc, u) => acc + (u.produkAktifCount ?? u.produk?.length ?? 0),
+        0
+      ),
     };
   });
 
-  const perLokasi = (lokasiAll || []).map((loc: any) => {
-    const uList = umkmAktifList.filter((u: any) => u.lokasiId === loc.id);
-    const kList = kreatorAktifList.filter((k: any) => k.lokasiId === loc.id);
+  const perLokasi = (lokasiAll || []).map((loc) => {
+    const uList = umkmAktifList.filter((u) => u.lokasiId === loc.id);
+    const kList = kreatorAktifList.filter((k) => k.lokasiId === loc.id);
     return {
       id: loc.id,
       nama: loc.nama,
       kota: loc.kota,
       umkmAktif: uList.length,
       kreatorAktif: kList.length,
-      kunjungan: uList.reduce((acc: number, u: any) => acc + (u.jumlahKunjungan || 0), 0),
+      kunjungan: uList.reduce((acc, u) => acc + (u.jumlahKunjungan || 0), 0),
     };
   });
 

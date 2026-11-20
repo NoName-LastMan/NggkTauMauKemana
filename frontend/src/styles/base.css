@@ -1,5 +1,5 @@
 /* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "kertas hangat Nusantara dengan hijau pandan"
- * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif langsung di beranda · axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+ * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif + head-to-head diff + command palette · axes: light/editorial-serif-grotesk/chromatic-green · posture: committed · contrast: pass · fold: pass · v3.0.0 */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: calc(var(--banner-height) + var(--space-md)); }
@@ -65,12 +65,28 @@ button, input, select, textarea { font: inherit; }
   top: var(--space-md);
 }
 
-/* Named text styles from landing-page-design & figma-designer */
-.heading-1 { font-size: var(--text-display); line-height: 1.04; font-weight: 600; letter-spacing: var(--tracking-display); }
-.heading-2 { font-size: var(--text-section); line-height: 1.08; font-weight: 600; letter-spacing: var(--tracking-display); }
-.heading-3 { font-size: var(--text-4xl); line-height: 1.12; font-weight: 600; letter-spacing: -0.015em; }
-.heading-4 { font-size: var(--text-3xl); line-height: 1.2; font-weight: 600; }
-.heading-5 { font-size: var(--text-2xl); line-height: 1.3; font-weight: 600; }
+/* Editorial serif display accent + named text styles */
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+}
+.heading-1 {
+  font-family: var(--font-editorial);
+  font-size: var(--text-display);
+  line-height: 1.02;
+  font-weight: 400;
+  letter-spacing: -0.018em;
+}
+.heading-2 {
+  font-family: var(--font-editorial);
+  font-size: var(--text-section);
+  line-height: 1.06;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.heading-3 { font-size: var(--text-4xl); line-height: 1.12; font-weight: 600; letter-spacing: -0.018em; }
+.heading-4 { font-size: var(--text-3xl); line-height: 1.2; font-weight: 600; letter-spacing: -0.012em; }
+.heading-5 { font-size: var(--text-2xl); line-height: 1.28; font-weight: 600; letter-spacing: -0.01em; }
 .heading-6 { font-size: var(--text-xl); line-height: 1.35; font-weight: 600; }
 .title-1 { font-size: var(--text-xl); line-height: 1.4; font-weight: 500; }
 .title-2 { font-size: var(--text-lg); line-height: 1.45; font-weight: 500; }
@@ -78,19 +94,64 @@ button, input, select, textarea { font: inherit; }
 .title-4 { font-size: var(--text-sm); line-height: 1.4; font-weight: 500; }
 .body-1 { font-size: var(--text-md); line-height: 1.55; font-weight: 600; }
 .body-2 { font-size: var(--text-md); line-height: 1.55; font-weight: 500; }
-.body-3 { font-size: var(--text-md); line-height: 1.55; font-weight: 400; }
+.body-3 { font-size: var(--text-md); line-height: 1.58; font-weight: 400; }
 .body-4 { font-size: var(--text-sm); line-height: 1.45; font-weight: 600; }
 .body-5 { font-size: var(--text-sm); line-height: 1.45; font-weight: 500; }
-.body-6 { font-size: var(--text-sm); line-height: 1.45; font-weight: 400; }
+.body-6 { font-size: var(--text-sm); line-height: 1.48; font-weight: 400; }
 .caption-1 { font-size: var(--text-sm); line-height: 1.4; font-weight: 500; color: var(--color-muted); }
-.caption-2 { font-size: var(--text-sm); line-height: 1.4; font-weight: 400; color: var(--color-muted); }
+.caption-2 { font-size: var(--text-sm); line-height: 1.42; font-weight: 400; color: var(--color-muted); }
 .caption-4 { font-size: var(--text-xs); line-height: 1.35; font-weight: 500; color: var(--color-muted); }
+
+/* 3-Tier Tonal Surface Helpers */
+.surface-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.surface-elevated {
+  background: var(--surface-elevated);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-elevated);
+}
+.surface-interactive {
+  background: var(--surface-elevated);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+@media (hover: hover) {
+  .surface-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-elevated);
+    border-color: var(--color-rule-2);
+  }
+}
+
+/* Subtle cotton-paper SVG grain for editorial bands */
+.paper-grain {
+  position: relative;
+}
+.paper-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
 
 /* Touch target expansion for compact dense controls */
 .hit-target { position: relative; }
 .hit-target::before { content: ""; position: absolute; inset: -6px; }
 
-/* 8-state interactive controls (interaction-and-states.md & landing-page-design B9) */
+/* 8-state interactive controls */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -109,6 +170,7 @@ button, input, select, textarea { font: inherit; }
   transition: background-color var(--dur-short) var(--ease-out),
     border-color var(--dur-short) var(--ease-out),
     color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
     transform var(--dur-micro) var(--ease-out);
 }
 .btn:active:not(:disabled):not([aria-disabled="true"]) {
@@ -127,15 +189,17 @@ button, input, select, textarea { font: inherit; }
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-ink);
+  box-shadow: var(--shadow-btn-primary);
 }
 @media (hover: hover) {
   .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--color-accent-hover);
     border-color: var(--color-accent-hover);
+    box-shadow: var(--shadow-btn-primary-hover);
   }
 }
 .btn--secondary {
-  background: var(--color-paper);
+  background: var(--surface-elevated);
   border-color: var(--color-rule-2);
   color: var(--color-ink);
 }
@@ -156,7 +220,7 @@ button, input, select, textarea { font: inherit; }
   }
 }
 .btn--danger {
-  background: var(--color-paper);
+  background: var(--surface-elevated);
   border-color: var(--color-error);
   color: var(--color-error);
 }
@@ -173,33 +237,34 @@ button, input, select, textarea { font: inherit; }
 .btn--lg {
   min-height: 48px;
   padding: var(--space-sm) var(--space-lg);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .input-field {
   width: 100%;
   min-height: 44px;
   padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--color-muted);
+  border: 1px solid var(--color-rule-2);
   border-radius: var(--radius-input);
-  background: var(--color-paper);
+  background: var(--surface-elevated);
   color: var(--color-ink);
   outline: 2px solid transparent;
-  outline-offset: -3px;
+  outline-offset: -2px;
   transition: background-color var(--dur-short) var(--ease-out),
-    border-color var(--dur-short) var(--ease-out);
+    border-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
 }
 .input-field::placeholder {
   color: var(--color-muted);
 }
 @media (hover: hover) {
   .input-field:hover:not(:disabled) {
-    background: var(--color-paper-2);
+    border-color: var(--color-ink-2);
   }
 }
 .input-field:focus-visible {
   outline-color: var(--color-focus);
-  border-color: var(--color-ink-2);
+  border-color: var(--color-accent);
 }
 .input-field:disabled {
   opacity: 0.55;
@@ -209,15 +274,78 @@ button, input, select, textarea { font: inherit; }
   border-color: var(--color-error);
 }
 
+/* Custom Tactile Range Slider (replaces native OS grey track/thumb) */
+.tactile-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+}
+.tactile-range:focus-visible {
+  outline: none;
+}
+.tactile-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) 0%,
+    var(--color-accent) var(--slider-pct, 50%),
+    var(--color-paper-3) var(--slider-pct, 50%),
+    var(--color-paper-3) 100%
+  );
+  border: 1px solid var(--color-rule);
+}
+.tactile-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: calc(-1 * var(--space-xs));
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 2.5px solid var(--color-accent);
+  box-shadow: var(--shadow-slider-thumb);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.tactile-range:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+.tactile-range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.tactile-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-paper-3);
+  border: 1px solid var(--color-rule);
+}
+.tactile-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+.tactile-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 2.5px solid var(--color-accent);
+  box-shadow: var(--shadow-slider-thumb);
+}
+
 /* Native dialog smooth modal */
 dialog.plp-dialog {
   margin: auto;
   padding: 0;
-  width: min(92vw, 36rem);
-  max-height: min(85dvh, 44rem);
+  width: min(92vw, 38rem);
+  max-height: min(86dvh, 46rem);
   border: 1px solid var(--color-rule-2);
   border-radius: var(--radius-card);
-  background: var(--color-paper);
+  background: var(--surface-elevated);
   color: var(--color-ink);
   box-shadow: none;
 }
@@ -229,7 +357,7 @@ dialog.plp-dialog::backdrop {
     animation: dialog-in var(--dur-long) var(--ease-out);
   }
   @keyframes dialog-in {
-    from { opacity: 0; transform: scale(0.96) translateY(6px); }
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
   }
 }
@@ -279,10 +407,11 @@ dialog.plp-dialog::backdrop {
   }
 }
 
-/* Print / PDF report layout for Dampak Lokal & Riwayat */
+/* Print / PDF report layout for Dampak Lokal, Riwayat, Poster QR & MoU */
 @media print {
   header,
   footer,
+  aside,
   .no-print,
   .reading-spine {
     display: none !important;
@@ -294,5 +423,22 @@ dialog.plp-dialog::backdrop {
   .container-page {
     max-width: 100%;
     padding-inline: 0;
+  }
+  body[data-print-target="sheet"] * {
+    visibility: hidden;
+  }
+  body[data-print-target="sheet"] .printable-sheet,
+  body[data-print-target="sheet"] .printable-sheet * {
+    visibility: visible;
+  }
+  body[data-print-target="sheet"] .printable-sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: var(--space-lg);
+    background: var(--surface-elevated);
+    box-shadow: none;
   }
 }

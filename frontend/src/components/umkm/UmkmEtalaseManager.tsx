@@ -4,10 +4,23 @@ import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, DownloadSimple, Plus, Trash, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import {
+  Copy,
+  DownloadSimple,
+  Plus,
+  Trash,
+  CheckCircle,
+  WarningCircle,
+  Printer,
+  QrCode,
+} from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { DialogModal } from "@/components/ui/DialogModal";
+import { ImageUploadInput } from "@/components/ui/ImageUploadInput";
+import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
+import { cn } from "@/lib/cn";
 
 const emptySubscribe = () => () => {};
 
@@ -60,6 +73,13 @@ export function UmkmEtalaseManager({
 }) {
   const router = useRouter();
   const qrWrapperRef = React.useRef<HTMLDivElement>(null);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // Profile state
   const [namaUsaha, setNamaUsaha] = React.useState(umkm.namaUsaha);
@@ -69,18 +89,32 @@ export function UmkmEtalaseManager({
   const [alamatLengkap, setAlamatLengkap] = React.useState(umkm.alamatLengkap);
   const [jamBuka, setJamBuka] = React.useState(umkm.jamBuka);
   const [kontak, setKontak] = React.useState(umkm.kontak);
+  const [fotoSampul, setFotoSampul] = React.useState(umkm.fotoSampul || IMAGE_PRESETS[0].value);
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [profileMsg, setProfileMsg] = React.useState<string | null>(null);
   const [profileErr, setProfileErr] = React.useState<string | null>(null);
 
-  // Share & QR state
+  // Share & QR Poster Studio state
   const [copied, setCopied] = React.useState(false);
+  const [posterOpen, setPosterOpen] = React.useState(false);
+  const [posterStyle, setPosterStyle] = React.useState<"pandan" | "monokrom" | "stiker">("pandan");
   const origin = React.useSyncExternalStore(
     emptySubscribe,
     () => window.location.origin,
     () => ""
   );
   const publicUrl = origin ? `${origin}/etalase/${umkm.slug}` : `/etalase/${umkm.slug}`;
+
+  function handlePrintPoster() {
+    if (typeof window === "undefined") return;
+    document.body.dataset.printTarget = "sheet";
+    const cleanup = () => {
+      delete document.body.dataset.printTarget;
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+  }
 
   // Product form state
   const [prodNama, setProdNama] = React.useState("");
@@ -96,28 +130,29 @@ export function UmkmEtalaseManager({
     setProfileMsg(null);
     setSavingProfile(true);
     try {
-      const res = await fetch("/api/umkm/etalase", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          namaUsaha,
-          deskripsi,
-          kategoriId,
-          lokasiId,
-          alamatLengkap,
-          jamBuka,
-          kontak,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setProfileErr(data.error || "Gagal menyimpan profil etalase.");
-        return;
-      }
+      await clientApiFetch(
+        "/api/umkm/etalase",
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            namaUsaha,
+            deskripsi,
+            kategoriId,
+            lokasiId,
+            alamatLengkap,
+            jamBuka,
+            kontak,
+            fotoSampul,
+          }),
+        },
+        "Gagal menyimpan profil etalase."
+      );
       setProfileMsg("Profil etalase berhasil diperbarui.");
       router.refresh();
-    } catch {
-      setProfileErr("Terjadi kendala jaringan saat menyimpan profil.");
+    } catch (err) {
+      setProfileErr(
+        err instanceof Error ? err.message : "Terjadi kendala jaringan saat menyimpan profil."
+      );
     } finally {
       setSavingProfile(false);
     }
@@ -134,42 +169,52 @@ export function UmkmEtalaseManager({
 
     setAddingProd(true);
     try {
-      const res = await fetch("/api/umkm/produk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nama: prodNama,
-          harga: hargaNum,
-          deskripsi: prodDeskripsi || "Produk lokal unggulan buatan usaha kami.",
-          foto: prodFoto,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setProdErr(data.error || "Gagal menambahkan produk.");
-        return;
-      }
+      await clientApiFetch(
+        "/api/umkm/produk",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nama: prodNama,
+            harga: hargaNum,
+            deskripsi: prodDeskripsi || "Produk lokal unggulan buatan usaha kami.",
+            foto: prodFoto,
+          }),
+        },
+        "Gagal menambahkan produk."
+      );
       setProdNama("");
       setProdHarga("");
       setProdDeskripsi("");
       router.refresh();
-    } catch {
-      setProdErr("Gagal menghubungi server saat menambah produk.");
+    } catch (err) {
+      setProdErr(
+        err instanceof Error ? err.message : "Gagal menghubungi server saat menambah produk."
+      );
     } finally {
       setAddingProd(false);
     }
   }
 
   async function handleDeleteProduct(id: string) {
-    await fetch(`/api/umkm/produk?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    router.refresh();
+    setProdErr(null);
+    try {
+      await clientApiFetch(
+        `/api/umkm/produk/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "Gagal menghapus produk."
+      );
+      router.refresh();
+    } catch (err) {
+      setProdErr(err instanceof Error ? err.message : "Gagal menghapus produk.");
+    }
   }
 
   async function handleCopyUrl() {
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       // ignore
     }
@@ -288,16 +333,25 @@ export function UmkmEtalaseManager({
               </Field>
             </div>
 
-            <Field id="umkm-alamat" label="Alamat lengkap gerai" required>
-              {(props) => (
-                <input
-                  {...props}
-                  value={alamatLengkap}
-                  onChange={(e) => setAlamatLengkap(e.target.value)}
-                  className="input-field"
-                />
-              )}
-            </Field>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field id="umkm-alamat" label="Alamat lengkap gerai" required>
+                {(props) => (
+                  <input
+                    {...props}
+                    value={alamatLengkap}
+                    onChange={(e) => setAlamatLengkap(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+              <ImageUploadInput
+                id="umkm-sampul"
+                label="Foto sampul gerai"
+                value={fotoSampul}
+                onChange={setFotoSampul}
+                presets={IMAGE_PRESETS}
+              />
+            </div>
 
             <Field id="umkm-desc" label="Deskripsi singkat usaha" required>
               {(props) => (
@@ -324,7 +378,7 @@ export function UmkmEtalaseManager({
           <div className="space-y-2">
             <h2 className="title-2 text-[var(--color-ink)]">QR Code &amp; Tautan Publik</h2>
             <p className="caption-2">
-              Cetak kode QR ini di meja kasir atau bagikan tautannya ke media sosial (FR-13, FR-14).
+              Cetak kode QR ini di meja kasir atau bagikan tautannya ke media sosial dan WhatsApp.
             </p>
           </div>
 
@@ -333,7 +387,7 @@ export function UmkmEtalaseManager({
             className="mx-auto p-5 rounded-[12px] bg-[var(--color-paper)] border border-[var(--color-rule)]"
           >
             <QRCodeSVG
-              value={publicUrl}
+              value={`${publicUrl}?src=qr`}
               size={176}
               bgColor="#FAF8F4"
               fgColor="#19221A"
@@ -355,6 +409,16 @@ export function UmkmEtalaseManager({
                 <span>Unduh SVG</span>
               </Button>
             </div>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              className="w-full"
+              onClick={() => setPosterOpen(true)}
+            >
+              <QrCode size={15} weight="regular" aria-hidden="true" />
+              <span>Studio Poster Meja Kasir QR</span>
+            </Button>
           </div>
 
           <div className="pt-4 border-t border-[var(--color-rule)] flex items-center justify-between">
@@ -383,7 +447,7 @@ export function UmkmEtalaseManager({
               {prodErr}
             </p>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field id="prod-nama" label="Nama produk" required>
               {(props) => (
                 <input
@@ -408,23 +472,14 @@ export function UmkmEtalaseManager({
                 />
               )}
             </Field>
-            <Field id="prod-foto" label="Pilih foto produk">
-              {(props) => (
-                <select
-                  {...props}
-                  value={prodFoto}
-                  onChange={(e) => setProdFoto(e.target.value)}
-                  className="input-field"
-                >
-                  {IMAGE_PRESETS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
           </div>
+          <ImageUploadInput
+            id="prod-foto"
+            label="Foto produk (pilih contoh atau unggah dari perangkat)"
+            value={prodFoto}
+            onChange={setProdFoto}
+            presets={IMAGE_PRESETS}
+          />
           <Field id="prod-desc" label="Deskripsi singkat">
             {(props) => (
               <input
@@ -483,6 +538,96 @@ export function UmkmEtalaseManager({
           ))}
         </div>
       </section>
+
+      {/* Printable QR Table Tent & Packaging Sticker Studio */}
+      <DialogModal
+        open={posterOpen}
+        onClose={() => setPosterOpen(false)}
+        title="Studio Poster Meja Kasir QR"
+        description="Pilih gaya cetak, lalu cetak atau simpan PDF siap tempel di meja kasir maupun kemasan produk."
+      >
+        <div className="space-y-5">
+          <div className="flex flex-wrap gap-2 no-print" role="group" aria-label="Pilih gaya poster QR">
+            {[
+              { id: "pandan" as const, label: "Kertas Pandan Klasik" },
+              { id: "monokrom" as const, label: "Minimalis Hemat Tinta" },
+              { id: "stiker" as const, label: "Stiker Kemasan Kotak" },
+            ].map((style) => (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => setPosterStyle(style.id)}
+                className={cn(
+                  "min-h-[36px] px-3.5 rounded-[var(--radius-pill)] border caption-4 cursor-pointer transition-colors",
+                  posterStyle === style.id
+                    ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                    : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
+                )}
+              >
+                {style.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className={cn(
+              "printable-sheet mx-auto text-center rounded-[12px] border p-6 space-y-4",
+              posterStyle === "pandan" &&
+                "max-w-[360px] border-[var(--color-accent)] bg-[var(--color-paper)]",
+              posterStyle === "monokrom" &&
+                "max-w-[360px] border-[var(--color-ink)] bg-[var(--surface-elevated)]",
+              posterStyle === "stiker" &&
+                "max-w-[270px] border-[var(--color-ink)] bg-[var(--color-paper)] p-5 space-y-3"
+            )}
+          >
+            <div
+              className={cn(
+                "rounded-[8px] px-3 py-2",
+                posterStyle === "pandan" &&
+                  "bg-[var(--color-accent)] text-[var(--color-accent-ink)]",
+                posterStyle !== "pandan" &&
+                  "border border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink)]"
+              )}
+            >
+              <p className="caption-4 text-current">Etalase Resmi Pasar Lokal Pintar</p>
+              <p className="title-2 font-editorial text-current mt-0.5">{namaUsaha}</p>
+            </div>
+
+            <div className="inline-flex flex-col items-center p-4 rounded-[10px] border border-[var(--color-rule)] bg-[var(--surface-elevated)]">
+              <QRCodeSVG
+                value={`${publicUrl}?src=qr`}
+                size={posterStyle === "stiker" ? 148 : 188}
+                bgColor="#FAF8F4"
+                fgColor="#19221A"
+                level="M"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <p className="body-4 text-[var(--color-ink)]">
+                Pindai untuk Lihat Menu &amp; Pesan via WhatsApp
+              </p>
+              <p className="caption-4">
+                Jam buka: {jamBuka} / Kontak: {kontak}
+              </p>
+              <p className="font-mono text-[11px] text-[var(--color-ink-2)] break-all pt-1">
+                {publicUrl}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-2.5 no-print">
+            <Button type="button" variant="secondary" size="sm" onClick={handleDownloadQrSvg}>
+              <DownloadSimple size={15} weight="regular" aria-hidden="true" />
+              <span>Unduh QR SVG</span>
+            </Button>
+            <Button type="button" variant="primary" size="sm" onClick={handlePrintPoster}>
+              <Printer size={15} weight="regular" aria-hidden="true" />
+              <span>Cetak / Simpan PDF Poster</span>
+            </Button>
+          </div>
+        </div>
+      </DialogModal>
     </div>
   );
 }

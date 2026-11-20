@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import {
   CheckCircle,
   Clock,
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { EmptyState } from "@/components/ui/StateViews";
+import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
 
@@ -162,24 +165,25 @@ export function AdminPanelClient({
     setFeedback(null);
     setBusyKey(`${target}-${id}`);
     try {
-      const res = await fetch("/api/admin/verifikasi", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target, id, status, catatanAdmin }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: "err", text: json.error || "Gagal memperbarui status verifikasi." });
-        return false;
-      }
+      await clientApiFetch(
+        "/api/admin/verifikasi",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ target, id, status, catatanAdmin }),
+        },
+        "Gagal memperbarui status verifikasi."
+      );
       setFeedback({
         type: "ok",
         text: `Status ${target === "UMKM" ? "UMKM" : "Kreator"} berhasil diperbarui menjadi ${status}.`,
       });
       router.refresh();
       return true;
-    } catch {
-      setFeedback({ type: "err", text: "Gangguan koneksi saat memperbarui kurasi." });
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Gangguan koneksi saat memperbarui kurasi.",
+      });
       return false;
     } finally {
       setBusyKey(null);
@@ -205,23 +209,24 @@ export function AdminPanelClient({
     setFeedback(null);
     setBusyKey(`PRODUK-${id}`);
     try {
-      const res = await fetch("/api/admin/verifikasi", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target: "PRODUK", id, aksi, tersedia }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: "err", text: json.error || "Gagal memproses moderasi produk." });
-        return;
-      }
+      await clientApiFetch(
+        "/api/admin/verifikasi",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ target: "PRODUK", id, aksi, tersedia }),
+        },
+        "Gagal memproses moderasi produk."
+      );
       setFeedback({
         type: "ok",
         text: aksi === "HAPUS" ? "Produk dihapus dari katalog." : "Visibilitas produk diperbarui.",
       });
       router.refresh();
-    } catch {
-      setFeedback({ type: "err", text: "Gangguan koneksi saat moderasi produk." });
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Gangguan koneksi saat moderasi produk.",
+      });
     } finally {
       setBusyKey(null);
     }
@@ -233,19 +238,22 @@ export function AdminPanelClient({
     setFeedback(null);
     setBusyKey("NEW-KATEGORI");
     try {
-      const res = await fetch("/api/admin/master", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "KATEGORI", nama: katNama.trim(), untuk: katUntuk }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: "err", text: json.error || "Gagal menambah kategori." });
-        return;
-      }
+      await clientApiFetch(
+        "/api/admin/master",
+        {
+          method: "POST",
+          body: JSON.stringify({ type: "KATEGORI", nama: katNama.trim(), untuk: katUntuk }),
+        },
+        "Gagal menambah kategori."
+      );
       setKatNama("");
       setFeedback({ type: "ok", text: "Kategori baru berhasil ditambahkan." });
       router.refresh();
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Gagal menambah kategori.",
+      });
     } finally {
       setBusyKey(null);
     }
@@ -257,19 +265,22 @@ export function AdminPanelClient({
     setFeedback(null);
     setBusyKey("NEW-LOKASI");
     try {
-      const res = await fetch("/api/admin/master", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "LOKASI", nama: lokNama.trim(), kota: lokKota.trim() }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: "err", text: json.error || "Gagal menambah wilayah." });
-        return;
-      }
+      await clientApiFetch(
+        "/api/admin/master",
+        {
+          method: "POST",
+          body: JSON.stringify({ type: "LOKASI", nama: lokNama.trim(), kota: lokKota.trim() }),
+        },
+        "Gagal menambah wilayah."
+      );
       setLokNama("");
       setFeedback({ type: "ok", text: "Wilayah lokasi baru berhasil ditambahkan." });
       router.refresh();
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Gagal menambah wilayah.",
+      });
     } finally {
       setBusyKey(null);
     }
@@ -279,16 +290,18 @@ export function AdminPanelClient({
     setFeedback(null);
     setBusyKey(`DEL-${type}-${id}`);
     try {
-      const res = await fetch(`/api/admin/master?type=${type}&id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: "err", text: json.error || "Data master belum bisa dihapus." });
-        return;
-      }
+      await clientApiFetch(
+        `/api/admin/master?type=${type}&id=${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "Data master belum bisa dihapus."
+      );
       setFeedback({ type: "ok", text: "Data master berhasil dihapus." });
       router.refresh();
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Data master belum bisa dihapus.",
+      });
     } finally {
       setBusyKey(null);
     }
@@ -312,7 +325,7 @@ export function AdminPanelClient({
       <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 flex items-start gap-3">
         <ShieldCheck size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <p className="body-4 text-[var(--color-ink)]">Tata Kelola Platform Tanpa Intervensi Bisnis (BR-08)</p>
+          <p className="body-4 text-[var(--color-ink)]">Tata Kelola Platform Tanpa Intervensi Bisnis</p>
           <p className="caption-2">
             Admin mengkurasi keaslian mitra, menjaga kelayakan etalase, dan memelihara data wilayah.
             Keputusan pemilihan kreator maupun supplier tetap sepenuhnya berada di tangan UMKM.
@@ -375,7 +388,7 @@ export function AdminPanelClient({
         </div>
       ) : null}
 
-      {/* Main Navigation Tabs */}
+      {/* Main Navigation Tabs (Animated layoutId highlight) */}
       <div
         role="tablist"
         aria-label="Bagian panel admin"
@@ -397,13 +410,20 @@ export function AdminPanelClient({
               aria-selected={selected}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "min-h-[44px] px-4 py-2 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
+                "relative min-h-[44px] px-4 py-2 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
                 selected
-                  ? "bg-[var(--color-ink)] text-[var(--color-paper)] border-[var(--color-ink)]"
-                  : "bg-[var(--color-paper)] text-[var(--color-ink-2)] border-[var(--color-rule)] hover:bg-[var(--color-paper-2)]"
+                  ? "text-[var(--color-paper)] border-[var(--color-ink)]"
+                  : "bg-[var(--surface-elevated)] text-[var(--color-ink-2)] border-[var(--color-rule)] hover:bg-[var(--color-paper-2)]"
               )}
             >
-              {tab.label}
+              {selected && (
+                <motion.span
+                  layoutId="admin-active-tab"
+                  transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 rounded-[var(--radius-input)] bg-[var(--color-ink)]"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}
@@ -460,18 +480,31 @@ export function AdminPanelClient({
                   return (
                     <article
                       key={u.id}
-                      className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-4"
+                      className="surface-elevated p-5 space-y-4"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="title-1 text-[var(--color-ink)]">{u.namaUsaha}</h3>
-                            <StatusBadge status={u.statusVerifikasi} />
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div className="flex items-start gap-4 min-w-0">
+                          {u.fotoSampul ? (
+                            <div className="relative h-16 w-20 shrink-0 rounded-[8px] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
+                              <Image
+                                src={u.fotoSampul}
+                                alt={`Sampul ${u.namaUsaha}`}
+                                fill
+                                sizes="80px"
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : null}
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="title-1 text-[var(--color-ink)]">{u.namaUsaha}</h3>
+                              <StatusBadge status={u.statusVerifikasi} />
+                            </div>
+                            <p className="caption-2">
+                              Pemilik: <strong className="text-[var(--color-ink)]">{u.namaPemilik}</strong> ({u.email})
+                              {" "}/ {u.kategoriNama} / {u.lokasiNama} / <span className="num">{u.jumlahProduk} produk</span>
+                            </p>
                           </div>
-                          <p className="caption-2">
-                            Pemilik: <strong className="text-[var(--color-ink)]">{u.namaPemilik}</strong> ({u.email})
-                            | {u.kategoriNama} | {u.lokasiNama} | <span className="num">{u.jumlahProduk} produk</span>
-                          </p>
                         </div>
 
                         {u.statusVerifikasi === "TERVERIFIKASI" ? (

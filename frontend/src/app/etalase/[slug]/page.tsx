@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
-import { getEtalaseDetail } from "@/lib/api-client";
+import { getEtalaseDetail, type ApiUmkm } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { EtalaseDetailClient } from "@/components/etalase/EtalaseDetailClient";
@@ -13,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  let umkm: any = null;
+  let umkm: ApiUmkm | null = null;
   try {
     umkm = await getEtalaseDetail(slug);
   } catch {
@@ -65,7 +65,7 @@ async function EtalaseDetailLoader({ params }: { params: Promise<{ slug: string 
               kontak: umkm.kontak,
               fotoSampul: umkm.fotoSampul,
               jumlahKunjungan: umkm.jumlahKunjungan,
-              produk: (umkm.produk || []).map((p: any) => ({
+              produk: (umkm.produk || []).map((p) => ({
                 id: p.id,
                 nama: p.nama,
                 harga: p.harga,

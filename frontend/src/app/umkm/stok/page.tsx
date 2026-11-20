@@ -9,7 +9,7 @@ import { StockEstimatorClient } from "@/components/operations/StockEstimatorClie
 import { SkeletonRows } from "@/components/ui/StateViews";
 
 async function StockContent() {
-  const { session, umkm } = await requireUmkmWorkspace();
+  const { session } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
   const rows = await getUmkmStok(token).catch(() => []);
 
@@ -32,7 +32,7 @@ async function StockContent() {
         </div>
 
         <StockEstimatorClient
-          history={rows.map((r: any) => ({
+          history={rows.map((r) => ({
             ...r,
             dibuatPada: typeof r.dibuatPada === "string" ? r.dibuatPada : new Date(r.dibuatPada).toISOString(),
           }))}

@@ -1,6 +1,8 @@
 package routes
 
 import (
+	"time"
+
 	"backend/controllers"
 	"backend/middleware"
 
@@ -12,10 +14,11 @@ func SetupRoutes(app *fiber.App) {
 
 	// 1. Auth Routes
 	auth := api.Group("/auth")
-	auth.Post("/login", controllers.Login)
-	auth.Post("/register", controllers.Register)
+	auth.Post("/login", middleware.RateLimit(20, time.Minute), controllers.Login)
+	auth.Post("/register", middleware.RateLimit(10, time.Minute), controllers.Register)
 	auth.Post("/logout", controllers.Logout)
 	auth.Get("/me", middleware.AuthRequired(), controllers.Me)
+	auth.Post("/ajukan-ulang", middleware.AuthRequired(), middleware.RequireRoles("UMKM", "KREATOR"), controllers.ResubmitVerification)
 
 	// 2. Master Data & Public Routes
 	master := api.Group("/master")
@@ -28,13 +31,21 @@ func SetupRoutes(app *fiber.App) {
 	etalase := api.Group("/etalase")
 	etalase.Get("/", controllers.GetEtalaseList)
 	etalase.Get("/:slug", controllers.GetEtalaseDetail)
-	etalase.Post("/:slug/kunjungan", controllers.RecordVisit)
+	etalase.Post("/:slug/kunjungan", middleware.RateLimit(60, time.Minute), controllers.RecordVisit)
 
-	// 4. Kreator Public
+	// 4. Kreator Public & Verified Media Upload
 	api.Get("/kreator/list", controllers.GetKreatorList)
+	api.Post(
+		"/upload",
+		middleware.AuthRequired(),
+		middleware.RequireRoles("UMKM", "KREATOR"),
+		middleware.RequireVerified(),
+		middleware.RateLimit(20, time.Minute),
+		controllers.UploadImage,
+	)
 
-	// 5. UMKM Area (Pilar 1, 2, 3)
-	umkm := api.Group("/umkm", middleware.AuthRequired(), middleware.RequireRoles("UMKM"))
+	// 5. UMKM Area (Pilar 1, 2, 3 - wajib TERVERIFIKASI)
+	umkm := api.Group("/umkm", middleware.AuthRequired(), middleware.RequireRoles("UMKM"), middleware.RequireVerified())
 	umkm.Get("/dashboard", controllers.GetUmkmDashboard)
 	umkm.Patch("/etalase", controllers.UpdateProfilEtalase)
 
@@ -47,6 +58,7 @@ func SetupRoutes(app *fiber.App) {
 	// UMKM Supplier (Pilar 3)
 	umkm.Get("/supplier", controllers.GetSuppliers)
 	umkm.Post("/supplier", controllers.CreateSupplier)
+	umkm.Patch("/supplier", controllers.UpdateSupplier)
 	umkm.Patch("/supplier/:id", controllers.UpdateSupplier)
 	umkm.Delete("/supplier/:id", controllers.DeleteSupplier)
 	umkm.Delete("/supplier", controllers.DeleteSupplier) // query param support
@@ -65,13 +77,16 @@ func SetupRoutes(app *fiber.App) {
 	umkm.Get("/riwayat", controllers.GetRiwayatKeputusan)
 
 	// Juga expose /api/v1/saw/commit untuk kompatibilitas
-	api.Post("/saw/commit", middleware.AuthRequired(), middleware.RequireRoles("UMKM"), controllers.CommitDecision)
+	api.Post("/saw/commit", middleware.AuthRequired(), middleware.RequireRoles("UMKM"), middleware.RequireVerified(), controllers.CommitDecision)
 
-	// 6. Kreator Area (Pilar 2 - Ekonomi Kreatif)
-	kreator := api.Group("/kreator", middleware.AuthRequired(), middleware.RequireRoles("KREATOR"))
+	// 6. Kreator Area (Pilar 2 - Ekonomi Kreatif - wajib TERVERIFIKASI)
+	kreator := api.Group("/kreator", middleware.AuthRequired(), middleware.RequireRoles("KREATOR"), middleware.RequireVerified())
 	kreator.Get("/dashboard", controllers.GetKreatorDashboard)
 	kreator.Put("/profil", controllers.UpdateProfilKreator)
+	kreator.Patch("/profil", controllers.UpdateProfilKreator)
+	kreator.Post("/profil", controllers.CreatePortofolio)
 	kreator.Post("/portofolio", controllers.CreatePortofolio)
+	kreator.Delete("/portofolio/:id", controllers.DeletePortofolio)
 
 	// 7. Admin Area
 	admin := api.Group("/admin", middleware.AuthRequired(), middleware.RequireRoles("ADMIN"))

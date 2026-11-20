@@ -6,12 +6,12 @@ export function CategoryBentoGrid() {
   return (
     <section
       aria-labelledby="bento-heading"
-      className="py-20 lg:py-28 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)]"
+      className="py-20 lg:py-28 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)] paper-grain"
     >
-      <div className="container-page flex flex-col gap-10">
+      <div className="container-page relative z-10 flex flex-col gap-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <h2 id="bento-heading" className="heading-2 text-[var(--color-ink)] max-w-[24ch]">
-            Ragam usaha lokal dan jasa kreatif dalam satu ekosistem
+          <h2 id="bento-heading" className="heading-2 text-[var(--color-ink)] max-w-[22ch]">
+            Usaha lokal dan jasa kreatif dalam satu ruang
           </h2>
           <p className="body-5 text-[var(--color-ink-2)] max-w-[38ch]">
             Terfokus pada usaha kuliner, minuman, wastra, kriya, serta kreator pendukung UMKM di
@@ -21,8 +21,8 @@ export function CategoryBentoGrid() {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           {/* Lead 8-column visual bento cell */}
-          <article className="md:col-span-8 rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper)] flex flex-col">
-            <div className="relative aspect-[16/9] min-h-[260px]">
+          <article className="md:col-span-8 surface-interactive overflow-hidden flex flex-col">
+            <div className="relative aspect-[16/9] min-h-[260px] overflow-hidden bg-[var(--color-paper-3)]">
               <Image
                 src="/images/umkm-batik-tenun.jpg"
                 alt="Bengkel busana linen dan kain tenun pewarna alam lokal di samping rak kayu dan alat tenun"
@@ -33,46 +33,75 @@ export function CategoryBentoGrid() {
             </div>
             <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <h3 className="title-1 text-[var(--color-ink)]">Fashion, Wastra, dan Kriya Lokal</h3>
+                <h3 className="title-1 text-[var(--color-ink)]">Fashion, Wastra, dan Tenun Lokal</h3>
                 <p className="body-6 text-[var(--color-ink-2)]">
-                  Pengrajin kain tenun, tas kanvas, kulit jahit tangan, dan rotan tampil dengan foto
-                  detail bahan.
+                  Pengrajin kain tenun, busana linen, dan pewarna alam tampil dengan foto detail
+                  tekstur bahan.
                 </p>
               </div>
               <Link
                 href="/etalase?kategori=fashion-wastra"
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[var(--radius-input)] border border-[var(--color-rule-2)] bg-[var(--color-paper)] text-[var(--color-ink)] body-4 no-underline shrink-0 hover:bg-[var(--color-paper-2)] transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)]"
+                className="btn btn--secondary btn--sm shrink-0"
               >
                 <span>Lihat Kategori</span>
-                <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
+                <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
               </Link>
             </div>
           </article>
 
-          {/* 4-column typographic bento cell */}
-          <article className="md:col-span-4 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-ink)] text-[var(--color-paper)] p-6 flex flex-col justify-between gap-6">
+          {/* 4-column Dark Editorial Pipeline Diagram Card */}
+          <article className="md:col-span-4 rounded-[var(--radius-card)] border border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)] p-6 flex flex-col justify-between gap-6 shadow-[var(--shadow-elevated)]">
             <div className="space-y-3">
-              <h3 className="heading-4 text-[var(--color-paper)]">
+              <h3 className="heading-4 font-editorial text-[var(--color-paper)]">
                 Disaring dulu, baru dihitung
               </h3>
               <p className="body-6 text-[var(--color-paper-2)]">
-                Alternatif yang tidak memenuhi syarat wajib seperti kategori jasa atau kapasitas
-                waktu sebelum tenggat langsung dikeluarkan di awal, bukan diberi skor rendah.
+                Kandidat yang tidak memenuhi kategori jasa atau kapasitas tenggat langsung
+                dikeluarkan di tahap awal, bukan disamarkan dengan skor rendah.
               </p>
             </div>
-            <div className="pt-4 border-t border-[var(--color-ink-2)] flex items-center justify-between">
-              <span className="font-mono text-[var(--text-sm)] text-[var(--color-paper-2)]">
-                Aturan Bisnis BR-01
-              </span>
-              <span className="font-mono text-[var(--text-lg)] font-semibold text-[var(--color-accent-ink)]">
-                100% Transparan
-              </span>
+
+            {/* Precision 3-stage SVG decision flow */}
+            <div className="rounded-[10px] border border-[var(--color-ink-2)] bg-[var(--color-ink-2)] p-4">
+              <svg
+                viewBox="0 0 280 98"
+                className="w-full h-auto text-[var(--color-paper)]"
+                role="img"
+                aria-label="Diagram alur 3 langkah: Saring syarat wajib, normalisasi SAW, lalu keputusan pemilik usaha"
+              >
+                <g fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.2">
+                  <line x1="20" y1="22" x2="20" y2="76" strokeDasharray="3 3" />
+                </g>
+                <circle cx="20" cy="20" r="6" fill="var(--color-accent)" />
+                <text x="36" y="18" fill="currentColor" fontSize="11" fontWeight="600">
+                  01. Saring Syarat Wajib
+                </text>
+                <text x="36" y="31" fill="currentColor" fillOpacity="0.72" fontSize="9.5">
+                  Kategori cocok dan tersedia sebelum tenggat
+                </text>
+
+                <circle cx="20" cy="50" r="6" fill="var(--color-amber)" />
+                <text x="36" y="48" fill="currentColor" fontSize="11" fontWeight="600">
+                  02. Normalisasi dan Bobot SAW
+                </text>
+                <text x="36" y="61" fill="currentColor" fillOpacity="0.72" fontSize="9.5">
+                  Cost (min/x) dan Benefit (x/max) terbuka
+                </text>
+
+                <circle cx="20" cy="80" r="6" fill="var(--color-paper)" />
+                <text x="36" y="78" fill="currentColor" fontSize="11" fontWeight="600">
+                  03. Keputusan Tetap di Pemilik
+                </text>
+                <text x="36" y="91" fill="currentColor" fillOpacity="0.72" fontSize="9.5">
+                  Tercatat rapi lengkap dengan alasan
+                </text>
+              </svg>
             </div>
           </article>
 
           {/* Bottom 4 + 4 + 4 mixed cells */}
-          <article className="md:col-span-4 rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper)] flex flex-col">
-            <div className="relative aspect-[4/3]">
+          <article className="md:col-span-4 surface-interactive overflow-hidden flex flex-col">
+            <div className="relative aspect-[4/3] overflow-hidden bg-[var(--color-paper-3)]">
               <Image
                 src="/images/umkm-kuliner-sambal.jpg"
                 alt="Toples kaca sambal rumahan dan kacang bawang daun jeruk di meja terang"
@@ -81,57 +110,88 @@ export function CategoryBentoGrid() {
                 className="object-cover"
               />
             </div>
-            <div className="p-5 space-y-1.5">
-              <h3 className="title-2 text-[var(--color-ink)]">Kuliner &amp; Olahan Rumahan</h3>
-              <p className="body-6 text-[var(--color-ink-2)]">
-                Dari sambal botolan, roti pagi, hingga camilan kemasan siap dibagikan ke warga.
-              </p>
+            <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <h3 className="title-2 text-[var(--color-ink)]">Kuliner &amp; Olahan Rumahan</h3>
+                <p className="body-6 text-[var(--color-ink-2)]">
+                  Dari sambal botolan, roti pagi, hingga camilan kemasan siap dibagikan ke warga.
+                </p>
+              </div>
+              <Link
+                href="/etalase?kategori=kuliner"
+                className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
+              >
+                <span>Jelajahi kuliner</span>
+                <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
+              </Link>
             </div>
           </article>
 
-          <article className="md:col-span-4 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <h3 className="title-1 text-[var(--color-ink)]">Jasa Kreator Spesifik UMKM</h3>
-              <p className="body-6 text-[var(--color-ink-2)]">
-                Ruang lingkup sengaja difokuskan pada tiga kebutuhan mendesak usaha kecil: desain
-                logo atau kemasan, foto produk, dan konten promosi.
-              </p>
+          <article className="md:col-span-4 surface-interactive overflow-hidden flex flex-col">
+            <div className="relative aspect-[4/3] overflow-hidden bg-[var(--color-paper-3)]">
+              <Image
+                src="/images/umkm-kriya-fashion.jpg"
+                alt="Kerajinan tas kanvas, kulit jahit tangan, dan anyaman rotan karya pengrajin lokal"
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-cover"
+              />
             </div>
-            <dl className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--color-rule)]">
-              <div>
-                <dt className="caption-4">Logo</dt>
-                <dd className="body-4 text-[var(--color-ink)]">Kemasan</dd>
+            <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <h3 className="title-2 text-[var(--color-ink)]">Kriya &amp; Kerajinan Tangan</h3>
+                <p className="body-6 text-[var(--color-ink-2)]">
+                  Anyaman rotan, keramik, kulit jahit tangan, dan aksesori lokal siap terhubung ke
+                  pembeli.
+                </p>
               </div>
-              <div>
-                <dt className="caption-4">Foto</dt>
-                <dd className="body-4 text-[var(--color-ink)]">Katalog</dd>
-              </div>
-              <div>
-                <dt className="caption-4">Konten</dt>
-                <dd className="body-4 text-[var(--color-ink)]">Promosi</dd>
-              </div>
-            </dl>
+              <Link
+                href="/etalase?kategori=kriya"
+                className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
+              >
+                <span>Jelajahi kriya</span>
+                <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
+              </Link>
+            </div>
           </article>
 
-          <article className="md:col-span-4 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <h3 className="title-1 text-[var(--color-ink)]">Alasan Tertulis Bila Berbeda</h3>
+          <article className="md:col-span-4 surface-card p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-2.5">
+              <h3 className="title-1 text-[var(--color-ink)]">
+                Alasan Tertulis Bila Berbeda dari Saran
+              </h3>
               <p className="body-6 text-[var(--color-ink-2)]">
                 Rekomendasi sistem bukan perintah mutlak. Pemilik usaha bebas memilih kandidat lain
-                dengan mencatat alasan agar mudah dievaluasi kemudian.
+                sambil mencatat alasan agar riwayat keputusan mudah dievaluasi kemudian.
               </p>
             </div>
-            <Link
-              href="/masuk"
-              className="inline-flex items-center gap-1.5 min-h-[44px] text-[var(--color-accent)] body-4 hover:underline"
-            >
-              <span>Coba Alur Keputusan di Ruang Kerja</span>
-              <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
-            </Link>
+
+            <div className="space-y-3 pt-4 border-t border-[var(--color-rule)]">
+              <dl className="grid grid-cols-3 gap-2">
+                <div>
+                  <dt className="caption-4">Logo</dt>
+                  <dd className="body-5 text-[var(--color-ink)]">Kemasan</dd>
+                </div>
+                <div>
+                  <dt className="caption-4">Foto</dt>
+                  <dd className="body-5 text-[var(--color-ink)]">Katalog</dd>
+                </div>
+                <div>
+                  <dt className="caption-4">Konten</dt>
+                  <dd className="body-5 text-[var(--color-ink)]">Promosi</dd>
+                </div>
+              </dl>
+              <Link
+                href="/masuk"
+                className="inline-flex items-center gap-1.5 min-h-[36px] text-[var(--color-accent)] body-4 hover:underline"
+              >
+                <span>Coba Alur di Ruang Kerja</span>
+                <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
+              </Link>
+            </div>
           </article>
         </div>
       </div>
     </section>
   );
 }
-

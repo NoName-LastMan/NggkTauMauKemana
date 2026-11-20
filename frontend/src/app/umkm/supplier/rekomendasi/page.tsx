@@ -15,22 +15,30 @@ async function RekomendasiSupplierContent() {
   const token = (await getAuthToken()) || "";
   const suppliers = await getUmkmSuppliers(token).catch(() => []);
 
-  const alternatives: SawAlternative<Record<string, string | number>>[] = suppliers.map((s: any) => ({
-    id: s.id,
-    name: s.nama,
-    eligible: s.tersedia,
-    ineligibleReason: s.tersedia ? undefined : "Stok atau jadwal kirim sedang kosong (BR-01)",
-    values: {
-      harga: s.hargaPerUnit,
-      kualitas: s.kualitasSkor,
-      waktu: s.waktuKirimHari,
-    },
-    meta: {
-      Barang: s.bahanUtama,
-      Harga: formatRupiah(s.hargaPerUnit),
-      Kirim: `${s.waktuKirimHari} hari`,
-    },
-  }));
+  const alternatives: SawAlternative<Record<string, string | number>>[] = suppliers.map((s) => {
+    const reasons: string[] = [];
+    if (!s.tersedia) reasons.push("Stok atau jadwal kirim sedang tidak tersedia");
+    if (s.hargaPerUnit <= 0) reasons.push("Harga satuan belum valid");
+    if (s.waktuKirimHari <= 0) reasons.push("Waktu kirim belum diisi minimal 1 hari");
+    if (s.kualitasSkor < 1 || s.kualitasSkor > 5) reasons.push("Skor kualitas di luar rentang 1 sampai 5");
+
+    return {
+      id: s.id,
+      name: s.nama,
+      eligible: reasons.length === 0,
+      ineligibleReason: reasons.length > 0 ? reasons.join("; ") : undefined,
+      values: {
+        harga: Math.max(1, s.hargaPerUnit),
+        kualitas: Math.min(5, Math.max(1, s.kualitasSkor)),
+        waktu: Math.max(1, s.waktuKirimHari),
+      },
+      meta: {
+        Barang: s.bahanUtama,
+        Harga: formatRupiah(s.hargaPerUnit),
+        Kirim: `${s.waktuKirimHari} hari`,
+      },
+    };
+  });
 
   const criteria: SawCriterion[] = [
     {
@@ -81,6 +89,12 @@ async function RekomendasiSupplierContent() {
           jenis="SUPPLIER"
           alternatives={alternatives}
           initialCriteria={criteria}
+          presets={[
+            { label: "Seimbang", weights: { harga: 40, kualitas: 35, waktu: 25 } },
+            { label: "Hemat Harga", weights: { harga: 65, kualitas: 20, waktu: 15 } },
+            { label: "Mutu Bahan", weights: { harga: 20, kualitas: 60, waktu: 20 } },
+            { label: "Kirim Cepat", weights: { harga: 20, kualitas: 25, waktu: 55 } },
+          ]}
           returnPath="/umkm/supplier"
         />
       </div>

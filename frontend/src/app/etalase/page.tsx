@@ -14,7 +14,7 @@ async function DirectoryData() {
     getPublicLokasi().catch(() => []),
   ]);
 
-  const cards: PublicUmkmCard[] = umkms.map((u: any) => ({
+  const cards: PublicUmkmCard[] = umkms.map((u) => ({
     id: u.id,
     slug: u.slug,
     namaUsaha: u.namaUsaha,
@@ -26,7 +26,7 @@ async function DirectoryData() {
     lokasiNama: u.lokasi?.nama || "-",
     lokasiId: u.lokasi?.id || "",
     jumlahProduk: u.produk?.length || 0,
-    hargaMulai: u.produk?.length > 0 ? Math.min(...u.produk.map((p: any) => p.harga)) : null,
+    hargaMulai: u.produk && u.produk.length > 0 ? Math.min(...u.produk.map((p) => p.harga)) : null,
   }));
 
   return (

@@ -14,9 +14,12 @@ import {
   Scales,
   WarningCircle,
   ArrowUpRight,
+  FileCsv,
+  Printer,
 } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/StateViews";
 import { Button } from "@/components/ui/Button";
+import { downloadCsvFile } from "@/lib/csv";
 import { cn } from "@/lib/cn";
 
 export interface DecisionSnapshotBreakdown {
@@ -143,6 +146,33 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
   const totalPenyesuaian = items.filter((item) => item.berbedaDariSaran).length;
   const hasActiveFilter = Boolean(query.trim()) || urlJenis !== "SEMUA" || urlBeda === "ya";
 
+  function handleExportCsv() {
+    const rows = filteredItems.map((item) => [
+      formatDecisionTime(item.waktuIso),
+      item.jenis,
+      item.judul,
+      item.rekomendasiSistem,
+      item.pilihanAkhir,
+      item.berbedaDariSaran ? "Penyesuaian Pemilik" : "Mengikuti #1 SAW",
+      item.bobotDipakai.map((b) => `${b.nama} ${b.persen}%`).join("; "),
+      item.alasan ?? "",
+    ]);
+    downloadCsvFile(
+      "riwayat-keputusan-saw-pasar-lokal-pintar.csv",
+      [
+        "Waktu (WIB)",
+        "Jenis",
+        "Judul Keputusan",
+        "Rekomendasi #1 SAW",
+        "Pilihan Akhir UMKM",
+        "Status Keselarasan",
+        "Bobot Kriteria",
+        "Alasan Pemilik",
+      ],
+      rows
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* KPI Ledger Strip */}
@@ -251,10 +281,24 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
           </div>
         </div>
 
-        <p className="caption-2">
-          Menampilkan <span className="font-semibold num text-[var(--color-ink)]">{filteredItems.length}</span> dari{" "}
-          <span className="font-semibold num text-[var(--color-ink)]">{items.length}</span> catatan keputusan.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="caption-2">
+            Menampilkan <span className="font-semibold num text-[var(--color-ink)]">{filteredItems.length}</span> dari{" "}
+            <span className="font-semibold num text-[var(--color-ink)]">{items.length}</span> catatan keputusan.
+          </p>
+          {filteredItems.length > 0 && (
+            <div className="no-print flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={handleExportCsv}>
+                <FileCsv size={16} weight="regular" aria-hidden="true" />
+                <span>Unduh CSV</span>
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => window.print()}>
+                <Printer size={16} weight="regular" aria-hidden="true" />
+                <span>Cetak / PDF</span>
+              </Button>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Ledger List */}
@@ -292,7 +336,7 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className="relative pl-5 sm:pl-7 space-y-5 before:content-[''] before:absolute before:left-[9px] sm:before:left-[11px] before:top-3 before:bottom-3 before:w-[2px] before:bg-[var(--color-rule)]">
           {filteredItems.map((item) => {
             const isOpen = Boolean(expandedIds[item.id]);
             const detailId = `rincian-${item.id}`;
@@ -306,8 +350,15 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
             return (
               <article
                 key={item.id}
-                className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 sm:p-6 space-y-4"
+                className="relative surface-elevated p-5 sm:p-6 space-y-4"
               >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute -left-[21px] sm:-left-[27px] top-6 h-3.5 w-3.5 rounded-full border-2 border-[var(--color-paper)]",
+                    item.berbedaDariSaran ? "bg-[var(--color-amber)]" : "bg-[var(--color-accent)]"
+                  )}
+                />
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-2 min-w-0">
@@ -423,7 +474,7 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
 
                       {/* Ringkasan Masukan */}
                       <div className="space-y-2">
-                        <h3 className="body-4 text-[var(--color-ink)]">Ringkasan Penyaringan Kandidat (BR-01)</h3>
+                        <h3 className="body-4 text-[var(--color-ink)]">Ringkasan Penyaringan Kandidat</h3>
                         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {item.ringkasanMasukan.map((entry) => (
                             <div

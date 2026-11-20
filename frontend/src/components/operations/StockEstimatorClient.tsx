@@ -2,10 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, Package } from "@phosphor-icons/react";
-import { estimateDailyStock } from "@/lib/saw/engine";
+import { motion, useReducedMotion } from "motion/react";
+import { CheckCircle, CurrencyCircleDollar, Package, WarningCircle } from "@phosphor-icons/react";
+import { estimateDailyStock, estimateStockFinancials } from "@/lib/saw/engine";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { TactileSlider } from "@/components/ui/TactileSlider";
+import { clientApiFetch } from "@/lib/client-api";
+import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
 
 interface SavedStockItem {
@@ -19,49 +23,131 @@ interface SavedStockItem {
   dibuatPada: string;
 }
 
+const STOCK_DRAFT_KEY = "plp:stock-draft";
+const emptyDraftSubscribe = () => () => {};
+
 const SCENARIO_PRESETS = [
-  { label: "Hari Biasa (1.0x)", factor: 1.0 },
-  { label: "Akhir Pekan (1.25x)", factor: 1.25 },
-  { label: "Promo / Libur (1.5x)", factor: 1.5 },
-  { label: "Hari Sepi (0.8x)", factor: 0.8 },
+  { label: "Hujan Deras", factor: 0.75 },
+  { label: "Hari Biasa", factor: 1.0 },
+  { label: "Akhir Pekan", factor: 1.25 },
+  { label: "Gajian Tgl 25-1", factor: 1.35 },
+  { label: "Promo / Libur", factor: 1.5 },
 ];
 
 export function StockEstimatorClient({ history }: { history: SavedStockItem[] }) {
   const router = useRouter();
+  const prefersReduced = useReducedMotion();
   const [namaProduk, setNamaProduk] = React.useState("Es Kopi Susu Gula Aren (porsi)");
   const [rerataPenjualan, setRerataPenjualan] = React.useState(48);
   const [faktorPenyesuaian, setFaktorPenyesuaian] = React.useState(1.25);
   const [stokSaatIni, setStokSaatIni] = React.useState(12);
+  const [hppPerUnit, setHppPerUnit] = React.useState(9000);
+  const [hargaJual, setHargaJual] = React.useState(18000);
   const [selectedOptionLabel, setSelectedOptionLabel] = React.useState("Opsi Rekomendasi (100%)");
   const [saving, setSaving] = React.useState(false);
   const [savedMsg, setSavedMsg] = React.useState<string | null>(null);
+  const [saveErr, setSaveErr] = React.useState<string | null>(null);
+
+  // Simpan draft otomatis ke localStorage agar isian aman walau sinyal terputus
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STOCK_DRAFT_KEY,
+        JSON.stringify({
+          namaProduk,
+          rerataPenjualan,
+          faktorPenyesuaian,
+          stokSaatIni,
+          hppPerUnit,
+          hargaJual,
+        })
+      );
+    } catch {
+      // abaikan jika storage dibatasi
+    }
+  }, [namaProduk, rerataPenjualan, faktorPenyesuaian, stokSaatIni, hppPerUnit, hargaJual]);
+
+  const savedDraftRaw = React.useSyncExternalStore(
+    emptyDraftSubscribe,
+    () => {
+      try {
+        return window.localStorage.getItem(STOCK_DRAFT_KEY) || "";
+      } catch {
+        return "";
+      }
+    },
+    () => ""
+  );
+
+  function handleRestoreDraft() {
+    if (!savedDraftRaw) return;
+    try {
+      const parsed = JSON.parse(savedDraftRaw) as {
+        namaProduk?: string;
+        rerataPenjualan?: number;
+        faktorPenyesuaian?: number;
+        stokSaatIni?: number;
+        hppPerUnit?: number;
+        hargaJual?: number;
+      };
+      if (parsed.namaProduk) setNamaProduk(parsed.namaProduk);
+      if (Number.isFinite(parsed.rerataPenjualan)) setRerataPenjualan(Number(parsed.rerataPenjualan));
+      if (Number.isFinite(parsed.faktorPenyesuaian)) setFaktorPenyesuaian(Number(parsed.faktorPenyesuaian));
+      if (Number.isFinite(parsed.stokSaatIni)) setStokSaatIni(Number(parsed.stokSaatIni));
+      if (Number.isFinite(parsed.hppPerUnit)) setHppPerUnit(Number(parsed.hppPerUnit));
+      if (Number.isFinite(parsed.hargaJual)) setHargaJual(Number(parsed.hargaJual));
+    } catch {
+      // abaikan draft rusak
+    }
+  }
 
   const estimation = estimateDailyStock(
     Math.max(0, rerataPenjualan),
     Math.max(0.1, faktorPenyesuaian),
     Math.max(0, stokSaatIni)
   );
+  const financialOptions = estimateStockFinancials(
+    estimation.options,
+    estimation.estimatedDemand,
+    Math.max(0, stokSaatIni),
+    hppPerUnit,
+    hargaJual
+  );
+  const activeFinancial =
+    financialOptions.find((o) => o.label === selectedOptionLabel) ?? financialOptions[1];
+  const hasFinancialInputs = hppPerUnit > 0 || hargaJual > 0;
+
+  const chartMax = Math.max(
+    10,
+    estimation.estimatedDemand,
+    ...estimation.options.map((o) => stokSaatIni + o.units)
+  );
+  const demandLinePct = Math.min(100, (estimation.estimatedDemand / chartMax) * 100);
 
   async function handleSave() {
     setSaving(true);
     setSavedMsg(null);
+    setSaveErr(null);
     try {
-      const res = await fetch("/api/umkm/stok", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          namaProduk,
-          rerataPenjualan,
-          faktorPenyesuaian,
-          stokSaatIni,
-          perkiraanPermintaan: estimation.estimatedDemand,
-          opsiDipilih: selectedOptionLabel,
-        }),
-      });
-      if (res.ok) {
-        setSavedMsg("Perkiraan stok harian tersimpan ke catatan operasional.");
-        router.refresh();
-      }
+      await clientApiFetch(
+        "/api/umkm/stok",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            namaProduk,
+            rerataPenjualan,
+            faktorPenyesuaian,
+            stokSaatIni,
+            perkiraanPermintaan: estimation.estimatedDemand,
+            opsiDipilih: selectedOptionLabel,
+          }),
+        },
+        "Gagal menyimpan estimasi stok."
+      );
+      setSavedMsg("Perkiraan stok harian tersimpan ke catatan operasional.");
+      router.refresh();
+    } catch (err) {
+      setSaveErr(err instanceof Error ? err.message : "Gagal menghubungi server.");
     } finally {
       setSaving(false);
     }
@@ -70,14 +156,24 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: What-If Controls (FR-42) */}
-        <section className="lg:col-span-5 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-5">
-          <div className="border-b border-[var(--color-rule)] pb-3 space-y-1">
-            <h2 className="title-1 text-[var(--color-ink)]">Parameter Simulasi What-If (FR-42)</h2>
-            <p className="caption-2">
-              Rumus sederhana: Perkiraan Permintaan = Rerata Penjualan Historis × Faktor
-              Penyesuaian.
-            </p>
+        {/* Left: What-If Controls */}
+        <section className="lg:col-span-5 surface-elevated p-6 space-y-5">
+          <div className="border-b border-[var(--color-rule)] pb-3 flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="title-1 text-[var(--color-ink)]">Parameter Simulasi Skenario</h2>
+              <p className="caption-2">
+                Rumus: Perkiraan Permintaan = Rerata Penjualan Historis × Faktor Penyesuaian.
+              </p>
+            </div>
+            {savedDraftRaw && (
+              <button
+                type="button"
+                onClick={handleRestoreDraft}
+                className="btn btn--quiet btn--sm shrink-0"
+              >
+                Muat Draft
+              </button>
+            )}
           </div>
 
           <Field id="stok-produk" label="Nama produk atau bahan harian" required>
@@ -92,7 +188,7 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
           </Field>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field id="stok-rerata" label="Rerata penjualan harian (unit)">
+            <Field id="stok-rerata" label="Rerata penjualan / hari">
               {(props) => (
                 <input
                   {...props}
@@ -105,7 +201,7 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
               )}
             </Field>
 
-            <Field id="stok-sisa" label="Stok tersisa saat ini (unit)">
+            <Field id="stok-sisa" label="Stok tersisa saat ini">
               {(props) => (
                 <input
                   {...props}
@@ -119,45 +215,100 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
             </Field>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label htmlFor="stok-faktor" className="body-5 text-[var(--color-ink)]">
-                Faktor penyesuaian skenario
-              </label>
-              <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-accent)] num">
-                {faktorPenyesuaian.toFixed(2)}x
-              </span>
-            </div>
-            <input
+          <div className="space-y-3">
+            <TactileSlider
               id="stok-faktor"
-              type="range"
+              label="Faktor penyesuaian skenario"
               min={0.5}
               max={2.0}
               step={0.05}
               value={faktorPenyesuaian}
-              onChange={(e) => setFaktorPenyesuaian(Number(e.target.value))}
-              className="w-full min-h-[36px] accent-[var(--color-accent)] cursor-pointer"
+              readout={`${faktorPenyesuaian.toFixed(2)}x`}
+              onChange={(val) => setFaktorPenyesuaian(val)}
             />
-            <div className="flex flex-wrap gap-2 pt-1">
-              {SCENARIO_PRESETS.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => setFaktorPenyesuaian(p.factor)}
-                  className="btn btn--secondary btn--sm"
-                >
-                  {p.label}
-                </button>
-              ))}
+
+            <div className="flex flex-wrap gap-1.5">
+              {SCENARIO_PRESETS.map((p) => {
+                const active = Math.abs(faktorPenyesuaian - p.factor) < 0.01;
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => setFaktorPenyesuaian(p.factor)}
+                    className={cn(
+                      "relative min-h-[34px] px-3 rounded-[var(--radius-pill)] border caption-4 cursor-pointer transition-colors",
+                      active
+                        ? "border-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                        : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="stok-preset-pill"
+                        transition={
+                          prefersReduced
+                            ? { duration: 0 }
+                            : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                        }
+                        className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--color-accent)]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {p.label} ({p.factor}x)
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Optional HPP & Margin Financial Inputs */}
+          <div className="pt-4 border-t border-[var(--color-rule)] space-y-3">
+            <div className="flex items-center gap-2">
+              <CurrencyCircleDollar
+                size={18}
+                weight="regular"
+                aria-hidden="true"
+                className="text-[var(--color-accent)]"
+              />
+              <h3 className="title-3 text-[var(--color-ink)]">Proyeksi Modal &amp; Laba (Opsional)</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field id="stok-hpp" label="Modal / HPP per unit (Rp)">
+                {(props) => (
+                  <input
+                    {...props}
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={hppPerUnit}
+                    onChange={(e) => setHppPerUnit(Math.max(0, Number(e.target.value) || 0))}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+              <Field id="stok-jual" label="Harga jual per unit (Rp)">
+                {(props) => (
+                  <input
+                    {...props}
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={hargaJual}
+                    onChange={(e) => setHargaJual(Math.max(0, Number(e.target.value) || 0))}
+                    className="input-field"
+                  />
+                )}
+              </Field>
             </div>
           </div>
         </section>
 
-        {/* Right: 3 Stock Output Options with Surplus/Shortage Projection (FR-43) */}
+        {/* Right: Interactive Visual Bar Chart + 3 Stock Options */}
         <section className="lg:col-span-7 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-4">
             <div>
-              <h2 className="title-1 text-[var(--color-ink)]">Opsi Stok Disiapkan (FR-43)</h2>
+              <h2 className="title-1 text-[var(--color-ink)]">Perbandingan 3 Opsi Persiapan Stok</h2>
               <p className="caption-2">
                 Proyeksi kebutuhan harian:{" "}
                 <strong className="font-mono num text-[var(--color-ink)]">
@@ -169,15 +320,110 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
             <Package size={24} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
 
+          {/* Interactive SVG Visual Comparison Chart */}
+          <div className="surface-elevated p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 caption-4">
+              <span className="font-medium text-[var(--color-ink)]">
+                Visual Stok Tersedia vs Proyeksi Permintaan ({estimation.estimatedDemand} unit)
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-ink-2)]" />
+                  Sisa
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-accent)]" />
+                  Disiapkan
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-3 w-0.5 bg-[var(--color-amber)]" />
+                  Permintaan
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3 relative">
+              {estimation.options.map((opt) => {
+                const sisaPct = (stokSaatIni / chartMax) * 100;
+                const prepPct = (opt.units / chartMax) * 100;
+                const totalUnits = stokSaatIni + opt.units;
+                return (
+                  <div key={`viz-${opt.id}`} className="space-y-1">
+                    <div className="flex items-center justify-between caption-4">
+                      <span className="text-[var(--color-ink)]">{opt.label}</span>
+                      <span className="font-mono num text-[var(--color-ink-2)]">
+                        Total {totalUnits} unit ({opt.projectedLeftover >= 0 ? `+${opt.projectedLeftover}` : opt.projectedLeftover})
+                      </span>
+                    </div>
+                    <div className="relative h-4 w-full rounded-[5px] bg-[var(--color-paper-2)] border border-[var(--color-rule)] overflow-hidden flex">
+                      <div
+                        style={{ width: `${Math.min(100, sisaPct)}%` }}
+                        className="h-full bg-[var(--color-ink-2)] transition-opacity duration-300"
+                        title={`Stok tersisa: ${stokSaatIni} unit`}
+                      />
+                      <div
+                        style={{ width: `${Math.min(100 - sisaPct, prepPct)}%` }}
+                        className="h-full bg-[var(--color-accent)] transition-opacity duration-300"
+                        title={`Unit disiapkan: ${opt.units} unit`}
+                      />
+                      {/* Demand threshold marker */}
+                      <span
+                        aria-hidden="true"
+                        style={{ left: `${demandLinePct}%` }}
+                        className="absolute top-0 bottom-0 w-[2px] bg-[var(--color-amber)]"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Financial Margin & Downside Risk Summary for Selected Option */}
+          {hasFinancialInputs && activeFinancial && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="surface-elevated p-3.5 space-y-0.5">
+                <p className="caption-4">Modal Belanja Besok</p>
+                <p className="title-2 font-mono num text-[var(--color-ink)]">
+                  {formatRupiah(activeFinancial.modalBelanja)}
+                </p>
+                <p className="caption-4">Untuk +{activeFinancial.units} unit disiapkan</p>
+              </div>
+              <div className="surface-elevated p-3.5 space-y-0.5">
+                <p className="caption-4">Potensi Laba Kotor</p>
+                <p className="title-2 font-mono num text-[var(--color-accent)]">
+                  {formatRupiah(activeFinancial.estimasiLabaKotor)}
+                </p>
+                <p className="caption-4">
+                  Omzet {formatRupiah(activeFinancial.estimasiOmzet)}
+                </p>
+              </div>
+              <div className="surface-elevated p-3.5 space-y-0.5">
+                <p className="caption-4">Risiko Sisa (Jika Sepi -15%)</p>
+                <p className="title-2 font-mono num text-[var(--color-amber)]">
+                  {formatRupiah(activeFinancial.risikoSisaRupiah)}
+                </p>
+                <p className="caption-4">Estimasi nilai bahan tak terjual</p>
+              </div>
+            </div>
+          )}
+
+          {saveErr && (
+            <div role="alert" className="p-3.5 rounded-[8px] border border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-error)] body-6 flex items-center gap-2">
+              <WarningCircle size={18} weight="regular" aria-hidden="true" />
+              <span>{saveErr}</span>
+            </div>
+          )}
+
           {savedMsg && (
             <div role="status" className="p-3.5 rounded-[8px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] body-6 text-[var(--color-ink)] flex items-center gap-2">
-              <CheckCircle size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+              <CheckCircle size={18} weight="fill" aria-hidden="true" className="text-[var(--color-accent)]" />
               <span>{savedMsg}</span>
             </div>
           )}
 
           <div className="space-y-3">
-            {estimation.options.map((opt) => {
+            {financialOptions.map((opt) => {
               const selected = selectedOptionLabel === opt.label;
               return (
                 <label
@@ -185,8 +431,8 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
                   className={cn(
                     "block p-4 rounded-[10px] border cursor-pointer transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)]",
                     selected
-                      ? "border-[var(--color-accent)] bg-[var(--color-paper)]"
-                      : "border-[var(--color-rule)] bg-[var(--color-paper)] hover:bg-[var(--color-paper-2)]"
+                      ? "border-[var(--color-accent)] bg-[var(--surface-elevated)] shadow-[var(--shadow-card)]"
+                      : "border-[var(--color-rule)] bg-[var(--surface-elevated)] hover:border-[var(--color-rule-2)]"
                   )}
                 >
                   <input
@@ -204,16 +450,32 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
                     </span>
                   </div>
                   <p className="body-6 text-[var(--color-ink-2)] mt-1">{opt.note}</p>
-                  <div className="flex flex-wrap gap-4 mt-2 pt-2 border-t border-[var(--color-rule)] caption-4 num">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 pt-2 border-t border-[var(--color-rule)] caption-4 num">
                     <span>
                       Perkiraan sisa/kurang:{" "}
-                      <strong>
+                      <strong className="text-[var(--color-ink)]">
                         {opt.projectedLeftover >= 0
                           ? `Sisa +${opt.projectedLeftover} unit`
                           : `Kurang ${Math.abs(opt.projectedLeftover)} unit`}
                       </strong>
                     </span>
                     <span>Risiko kehabisan: {opt.stockoutRisk}</span>
+                    {hasFinancialInputs && (
+                      <span>
+                        Modal:{" "}
+                        <strong className="font-mono text-[var(--color-ink)]">
+                          {formatRupiah(opt.modalBelanja)}
+                        </strong>
+                      </span>
+                    )}
+                    {hasFinancialInputs && (
+                      <span>
+                        Laba:{" "}
+                        <strong className="font-mono text-[var(--color-accent)]">
+                          {formatRupiah(opt.estimasiLabaKotor)}
+                        </strong>
+                      </span>
+                    )}
                   </div>
                 </label>
               );
@@ -229,7 +491,7 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
       </div>
 
       {/* Saved Stock History */}
-      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-4">
+      <section className="surface-card p-6 space-y-4">
         <h2 className="title-2 text-[var(--color-ink)]">Catatan Estimasi Stok Tersimpan</h2>
         {history.length === 0 ? (
           <p className="body-6 text-[var(--color-muted)]">Belum ada catatan estimasi stok.</p>
@@ -267,4 +529,3 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
     </div>
   );
 }
-

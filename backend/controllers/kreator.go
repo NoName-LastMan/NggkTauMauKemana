@@ -16,21 +16,28 @@ func GetKreatorDashboard(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
 	var kreator models.Kreator
-	if err := config.DB.Preload("Kategori").Preload("Lokasi").Preload("Portofolio").Where("penggunaId = ?", userID).First(&kreator).Error; err != nil {
+	if err := config.DB.
+		Preload("Kategori").
+		Preload("Lokasi").
+		Preload("Portofolio").
+		Where(`"penggunaId" = ?`, userID).
+		First(&kreator).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Profil kreator tidak ditemukan.")
 	}
 
 	var activeBriefs []models.PermintaanJasa
-	config.DB.Preload("Umkm").
-		Where("kreatorTerpilihId = ? OR kategoriJasa = ?", kreator.ID, kreator.Kategori.Nama).
-		Order("dibuatPada DESC").
-		Limit(10).
+	config.DB.
+		Preload("Umkm.Lokasi").
+		Where(`"kreatorTerpilihId" = ?`, kreator.ID).
+		Order(`"dibuatPada" DESC`).
+		Limit(20).
 		Find(&activeBriefs)
 
 	var history []models.HistoriKerja
-	config.DB.Preload("Umkm").
-		Where("kreatorId = ?", kreator.ID).
-		Order("dicatatPada DESC").
+	config.DB.
+		Preload("Umkm").
+		Where(`"kreatorId" = ?`, kreator.ID).
+		Order(`"dicatatPada" DESC`).
 		Find(&history)
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
@@ -43,9 +50,11 @@ func GetKreatorDashboard(c *fiber.Ctx) error {
 type UpdateKreatorRequest struct {
 	NamaStudio        string `json:"namaStudio"`
 	Bio               string `json:"bio"`
+	KategoriID        string `json:"kategoriId"`
+	LokasiID          string `json:"lokasiId"`
 	HargaMulai        int    `json:"hargaMulai"`
 	EstimasiHari      int    `json:"estimasiHari"`
-	KapasitasTersedia bool   `json:"kapasitasTersedia"`
+	KapasitasTersedia *bool  `json:"kapasitasTersedia"`
 	Kontak            string `json:"kontak"`
 }
 
@@ -58,7 +67,7 @@ func UpdateProfilKreator(c *fiber.Ctx) error {
 	}
 
 	var kreator models.Kreator
-	if err := config.DB.Where("penggunaId = ?", userID).First(&kreator).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&kreator).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data kreator tidak ditemukan.")
 	}
 
@@ -69,13 +78,21 @@ func UpdateProfilKreator(c *fiber.Ctx) error {
 	if strings.TrimSpace(req.Bio) != "" {
 		updates["bio"] = strings.TrimSpace(req.Bio)
 	}
+	if req.KategoriID != "" {
+		updates["kategoriId"] = req.KategoriID
+	}
+	if req.LokasiID != "" {
+		updates["lokasiId"] = req.LokasiID
+	}
 	if req.HargaMulai > 0 {
 		updates["hargaMulai"] = req.HargaMulai
 	}
 	if req.EstimasiHari > 0 {
 		updates["estimasiHari"] = req.EstimasiHari
 	}
-	updates["kapasitasTersedia"] = req.KapasitasTersedia
+	if req.KapasitasTersedia != nil {
+		updates["kapasitasTersedia"] = *req.KapasitasTersedia
+	}
 	if strings.TrimSpace(req.Kontak) != "" {
 		updates["kontak"] = strings.TrimSpace(req.Kontak)
 	}
@@ -110,7 +127,7 @@ func CreatePortofolio(c *fiber.Ctx) error {
 	}
 
 	var kreator models.Kreator
-	if err := config.DB.Where("penggunaId = ?", userID).First(&kreator).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&kreator).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data kreator tidak ditemukan.")
 	}
 
@@ -119,7 +136,7 @@ func CreatePortofolio(c *fiber.Ctx) error {
 		KreatorID: kreator.ID,
 		Judul:     strings.TrimSpace(req.Judul),
 		Ringkasan: strings.TrimSpace(req.Ringkasan),
-		Gambar:    strings.TrimSpace(req.Gambar),
+		Gambar:    sanitizeLocalImagePath(req.Gambar, "/images/creator-studio-session.jpg"),
 		Tahun:     req.Tahun,
 	}
 
@@ -130,6 +147,26 @@ func CreatePortofolio(c *fiber.Ctx) error {
 	return utils.SendSuccess(c, fiber.StatusCreated, porto, "Portofolio berhasil ditambahkan.")
 }
 
+func DeletePortofolio(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+	portoID := c.Params("id")
+	if portoID == "" {
+		portoID = c.Query("id")
+	}
+
+	var kreator models.Kreator
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&kreator).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data kreator tidak ditemukan.")
+	}
+
+	res := config.DB.Where(`"id" = ? AND "kreatorId" = ?`, portoID, kreator.ID).Delete(&models.Portofolio{})
+	if res.Error != nil || res.RowsAffected == 0 {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Karya portofolio tidak ditemukan.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, nil, "Karya portofolio berhasil dihapus.")
+}
+
 func GetKreatorList(c *fiber.Ctx) error {
 	kategoriSlug := c.Query("kategori")
 	lokasiID := c.Query("lokasi")
@@ -138,21 +175,21 @@ func GetKreatorList(c *fiber.Ctx) error {
 		Preload("Kategori").
 		Preload("Lokasi").
 		Preload("Portofolio").
-		Where("statusVerifikasi = ?", "TERVERIFIKASI")
+		Where(`"statusVerifikasi" = ?`, "TERVERIFIKASI")
 
 	if kategoriSlug != "" && kategoriSlug != "semua" {
 		var kat models.Kategori
-		if err := config.DB.Where("slug = ?", kategoriSlug).First(&kat).Error; err == nil {
-			dbQuery = dbQuery.Where("kategoriId = ?", kat.ID)
+		if err := config.DB.Where(`"slug" = ?`, kategoriSlug).First(&kat).Error; err == nil {
+			dbQuery = dbQuery.Where(`"kategoriId" = ?`, kat.ID)
 		}
 	}
 
 	if lokasiID != "" && lokasiID != "semua" {
-		dbQuery = dbQuery.Where("lokasiId = ?", lokasiID)
+		dbQuery = dbQuery.Where(`"lokasiId" = ?`, lokasiID)
 	}
 
 	var kreators []models.Kreator
-	if err := dbQuery.Find(&kreators).Error; err != nil {
+	if err := dbQuery.Order(`"ratingHistori" DESC`).Find(&kreators).Error; err != nil {
 		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memuat daftar kreator.")
 	}
 

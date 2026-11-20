@@ -72,7 +72,7 @@ export function normalizeWeights(criteria: SawCriterion[]): {
 
   for (const c of criteria) {
     if (!Number.isFinite(c.weight) || c.weight < 0) {
-      throw new Error(`Bobot kriteria "${c.label}" tidak boleh negatif (BR-02).`);
+      throw new Error(`Bobot kriteria "${c.label}" tidak boleh bernilai negatif.`);
     }
   }
 
@@ -298,5 +298,188 @@ export function estimateDailyStock(
       ),
     ],
   };
+}
+
+export interface SawTippingPoint {
+  criterionId: string;
+  criterionLabel: string;
+  fromPercent: number;
+  toPercent: number;
+  targetWeights: Record<string, number>;
+  newWinnerId: string;
+  newWinnerName: string;
+}
+
+export interface SawSensitivityResult {
+  stabilityPercent: number;
+  status: "STABIL" | "CUKUP_STABIL" | "SENSITIF";
+  scoreGap: number;
+  scenariosTested: number;
+  winnerHeldCount: number;
+  tippingPoint: SawTippingPoint | null;
+}
+
+/**
+ * Mengukur ketahanan peringkat #1 terhadap variasi bobot ±15% dan mencari
+ * titik balik (tipping point) terkecil yang menukar posisi pemenang.
+ */
+export function analyzeSawSensitivity<T = Record<string, unknown>>(
+  alternatives: SawAlternative<T>[],
+  criteria: SawCriterion[]
+): SawSensitivityResult {
+  const base = evaluateSaw(alternatives, criteria);
+  if (base.ranked.length < 2) {
+    return {
+      stabilityPercent: 100,
+      status: "STABIL",
+      scoreGap: base.ranked[0]?.score ?? 0,
+      scenariosTested: 0,
+      winnerHeldCount: 0,
+      tippingPoint: null,
+    };
+  }
+
+  const baseTop = base.ranked[0];
+  const baseRunnerUp = base.ranked[1];
+  const scoreGap = baseTop.score - baseRunnerUp.score;
+  const deltas = [-0.15, -0.1, -0.05, 0.05, 0.1, 0.15];
+
+  let scenariosTested = 0;
+  let winnerHeldCount = 0;
+
+  for (const target of base.normalizedCriteria) {
+    for (const delta of deltas) {
+      const nextWeight = Math.max(0.01, target.normalizedWeight + delta);
+      const perturbed: SawCriterion[] = base.normalizedCriteria.map((c) => ({
+        ...c,
+        weight: c.id === target.id ? nextWeight : c.normalizedWeight,
+      }));
+      const res = evaluateSaw(alternatives, perturbed);
+      scenariosTested++;
+      if (res.ranked[0]?.alternative.id === baseTop.alternative.id) {
+        winnerHeldCount++;
+      }
+    }
+  }
+
+  const stabilityPercent =
+    scenariosTested > 0 ? Math.round((winnerHeldCount / scenariosTested) * 100) : 100;
+  const status: SawSensitivityResult["status"] =
+    stabilityPercent >= 80 ? "STABIL" : stabilityPercent >= 50 ? "CUKUP_STABIL" : "SENSITIF";
+
+  // Cari titik balik terkecil (1 kriteria dinaikkan bobotnya hingga #1 bergeser)
+  let bestTip: SawTippingPoint | null = null;
+  let smallestShift = Infinity;
+
+  for (const target of base.normalizedCriteria) {
+    const topVal =
+      baseTop.breakdown.find((b) => b.criterionId === target.id)?.normalizedValue ?? 0;
+    const anyChallengerHigher = base.ranked
+      .slice(1)
+      .some(
+        (r) =>
+          (r.breakdown.find((b) => b.criterionId === target.id)?.normalizedValue ?? 0) >
+          topVal + 1e-9
+      );
+    if (!anyChallengerHigher) continue;
+
+    const basePct = Math.round(target.normalizedWeight * 100);
+    const otherWeightSum = base.normalizedCriteria.reduce(
+      (sum, c) => (c.id === target.id ? sum : sum + c.normalizedWeight),
+      0
+    );
+
+    for (let nextPct = Math.min(98, basePct + 2); nextPct <= 98; nextPct += 2) {
+      const targetWeights: Record<string, number> = {};
+      const remainPct = 100 - nextPct;
+
+      for (const c of base.normalizedCriteria) {
+        if (c.id === target.id) {
+          targetWeights[c.id] = nextPct;
+        } else if (otherWeightSum > 0) {
+          targetWeights[c.id] = Math.max(
+            0,
+            Math.round((c.normalizedWeight / otherWeightSum) * remainPct)
+          );
+        } else {
+          targetWeights[c.id] = Math.round(
+            remainPct / Math.max(1, base.normalizedCriteria.length - 1)
+          );
+        }
+      }
+
+      const trialCriteria: SawCriterion[] = base.normalizedCriteria.map((c) => ({
+        ...c,
+        weight: targetWeights[c.id] ?? 0,
+      }));
+      const trialEval = evaluateSaw(alternatives, trialCriteria);
+      const trialTop = trialEval.ranked[0];
+
+      if (trialTop && trialTop.alternative.id !== baseTop.alternative.id) {
+        const shift = nextPct - basePct;
+        if (shift < smallestShift) {
+          smallestShift = shift;
+          bestTip = {
+            criterionId: target.id,
+            criterionLabel: target.label,
+            fromPercent: basePct,
+            toPercent: nextPct,
+            targetWeights,
+            newWinnerId: trialTop.alternative.id,
+            newWinnerName: trialTop.alternative.name,
+          };
+        }
+        break;
+      }
+    }
+  }
+
+  return {
+    stabilityPercent,
+    status,
+    scoreGap,
+    scenariosTested,
+    winnerHeldCount,
+    tippingPoint: bestTip,
+  };
+}
+
+export interface StockFinancialOption extends StockScenarioOption {
+  modalBelanja: number;
+  estimasiOmzet: number;
+  estimasiLabaKotor: number;
+  risikoSisaRupiah: number;
+}
+
+/**
+ * Menghitung dampak finansial (Modal HPP, Potensi Laba Kotor, Risiko Nilai Sisa)
+ * untuk tiap skenario estimasi stok harian.
+ */
+export function estimateStockFinancials(
+  options: StockScenarioOption[],
+  estimatedDemand: number,
+  currentStock: number,
+  hppPerUnit: number,
+  sellPricePerUnit: number
+): StockFinancialOption[] {
+  const safeHpp = Number.isFinite(hppPerUnit) && hppPerUnit > 0 ? hppPerUnit : 0;
+  const safePrice =
+    Number.isFinite(sellPricePerUnit) && sellPricePerUnit > 0 ? sellPricePerUnit : 0;
+  const unitMargin = safePrice - safeHpp;
+  const downsideDemand = Math.round(Math.max(0, estimatedDemand) * 0.85);
+
+  return options.map((opt) => {
+    const totalAvailable = Math.max(0, currentStock) + opt.units;
+    const expectedSold = Math.min(totalAvailable, Math.max(0, estimatedDemand));
+    const downsideLeftover = Math.max(0, totalAvailable - downsideDemand);
+
+    return {
+      ...opt,
+      modalBelanja: Math.round(opt.units * safeHpp),
+      estimasiOmzet: Math.round(expectedSold * safePrice),
+      estimasiLabaKotor: Math.round(expectedSold * unitMargin),
+      risikoSisaRupiah: Math.round(downsideLeftover * safeHpp),
+    };
+  });
 }
 

@@ -18,8 +18,8 @@ export default function PrivasiPage() {
         <article className="container-page max-w-3xl space-y-6">
           <h1 className="heading-2 text-[var(--color-ink)]">Kebijakan Privasi</h1>
           <p className="body-3 text-[var(--color-ink-2)]">
-            Pasar Lokal Pintar menerapkan prinsip pengumpulan data minimal sesuai aturan bisnis
-            BR-07 dan kebutuhan privasi NFR-02.
+            Pasar Lokal Pintar menerapkan prinsip pengumpulan data minimal untuk melindungi privasi
+            pelaku usaha, kreator, dan pengunjung.
           </p>
           <div className="space-y-4 border-t border-[var(--color-rule)] pt-6">
             <h2 className="title-1 text-[var(--color-ink)]">Data yang Disimpan</h2>

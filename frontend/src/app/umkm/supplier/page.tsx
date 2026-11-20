@@ -7,7 +7,7 @@ import { SupplierManagerClient } from "@/components/operations/SupplierManagerCl
 import { SkeletonRows } from "@/components/ui/StateViews";
 
 async function SupplierContent() {
-  const { session, umkm } = await requireUmkmWorkspace();
+  const { session } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
   const suppliers = await getUmkmSuppliers(token).catch(() => []);
 

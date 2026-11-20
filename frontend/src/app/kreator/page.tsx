@@ -31,7 +31,7 @@ async function KreatorContent() {
         <KreatorWorkspaceClient
           kreator={kreator}
           portofolio={kreator.portofolio || []}
-          requests={incomingRequests.map((r: any) => ({
+          requests={incomingRequests.map((r) => ({
             id: r.id,
             kategoriJasa: r.kategoriJasa,
             deskripsi: r.deskripsi,

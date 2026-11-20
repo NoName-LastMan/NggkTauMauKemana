@@ -19,15 +19,18 @@ export function DialogModal({
   children,
 }: DialogModalProps) {
   const ref = React.useRef<HTMLDialogElement>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
   const titleId = React.useId();
 
   React.useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
+      previousFocusRef.current?.focus();
     }
   }, [open]);
 

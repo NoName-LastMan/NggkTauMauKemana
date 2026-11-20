@@ -1,6 +1,24 @@
 package utils
 
-import "github.com/gofiber/fiber/v2"
+import (
+	"regexp"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+var nonAlnumRegex = regexp.MustCompile(`[^a-z0-9]+`)
+
+// Slugify menghasilkan slug URL aman dari teks bebas.
+func Slugify(raw, fallback string) string {
+	clean := strings.ToLower(strings.TrimSpace(raw))
+	clean = nonAlnumRegex.ReplaceAllString(clean, "-")
+	clean = strings.Trim(clean, "-")
+	if clean == "" {
+		return fallback
+	}
+	return clean
+}
 
 type SuccessResponse struct {
 	Success bool        `json:"success"`

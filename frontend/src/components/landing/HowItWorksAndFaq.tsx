@@ -1,19 +1,27 @@
-import { CaretDown } from "@phosphor-icons/react/dist/ssr";
+"use client";
+
+import * as React from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CaretDown, ArrowUpRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 
 const STEPS = [
   {
-    title: "Daftar & Verifikasi Admin",
+    num: "01",
+    title: "Daftar & Verifikasi Kurator",
     detail:
-      "UMKM dan kreator lokal mendaftarkan profil usaha atau portofolio. Admin memverifikasi data sebelum tampil publik agar terpercaya.",
+      "UMKM dan kreator lokal mendaftarkan profil usaha atau portofolio. Admin meninjau keaslian data sebelum tampil publik agar terpercaya.",
   },
   {
-    title: "Publikasikan Etalase atau Ajukan Kebutuhan",
+    num: "02",
+    title: "Bagikan Etalase atau Ajukan Kebutuhan",
     detail:
-      "Bagikan tautan dan QR Code etalase kepada pembeli, atau ajukan kebutuhan foto, desain logo, maupun bahan baku supplier.",
+      "Bagikan tautan dan QR Code etalase kepada pembeli sekitar, atau ajukan kebutuhan foto, desain kemasan, maupun bahan baku supplier.",
   },
   {
-    title: "Tinjau Skor SAW lalu Sepakati di Luar Sistem",
+    num: "03",
+    title: "Tinjau Skor SAW lalu Sepakati Langsung",
     detail:
       "Tetapkan kreator atau supplier pilihan dengan alasan tercatat. Negosiasi harga akhir dan pembayaran dilakukan langsung tanpa perantara.",
   },
@@ -46,44 +54,70 @@ const FAQS = [
   },
 ];
 
+const FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
+    },
+  })),
+};
+
 export function HowItWorksAndFaq() {
+  const prefersReduced = useReducedMotion();
+  const [openFaq, setOpenFaq] = React.useState<number | null>(0);
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
+      />
       <section
         aria-labelledby="steps-heading"
-        className="py-20 lg:py-24 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)]"
+        className="py-20 lg:py-24 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)] paper-grain"
       >
-        <div className="container-page flex flex-col gap-10">
+        <div className="container-page relative z-10 flex flex-col gap-10">
           <div className="max-w-[56ch] space-y-2">
             <h2 id="steps-heading" className="heading-2 text-[var(--color-ink)]">
-              Alur kerja ringkas tanpa kerumitan
+              Tiga langkah ringkas tanpa kerumitan
             </h2>
             <p className="body-3 text-[var(--color-ink-2)]">
-              Tiga tahap terstruktur dari pendaftaran terverifikasi hingga keputusan terdokumentasi.
+              Alur terstruktur dari pendaftaran terverifikasi hingga keputusan usaha yang rapi
+              terdokumentasi.
             </p>
           </div>
 
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {STEPS.map((step, index) => (
+            {STEPS.map((step) => (
               <li
-                key={step.title}
-                className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 flex flex-col gap-3"
+                key={step.num}
+                className="surface-elevated p-6 flex flex-col justify-between gap-4"
               >
-                <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-accent)] num">
-                  Langkah {index + 1}
-                </span>
-                <h3 className="title-1 text-[var(--color-ink)]">{step.title}</h3>
-                <p className="body-6 text-[var(--color-ink-2)]">{step.detail}</p>
+                <div className="space-y-3">
+                  <span className="font-editorial text-4xl leading-none text-[var(--color-accent)] block">
+                    {step.num}
+                  </span>
+                  <h3 className="title-1 text-[var(--color-ink)]">{step.title}</h3>
+                  <p className="body-6 text-[var(--color-ink-2)]">{step.detail}</p>
+                </div>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section aria-labelledby="faq-heading" className="py-20 lg:py-24 border-t border-[var(--color-rule)]">
+      <section
+        aria-labelledby="faq-heading"
+        className="py-20 lg:py-24 border-t border-[var(--color-rule)]"
+      >
         <div className="container-page grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-4 space-y-3">
-            <h2 id="faq-heading" className="heading-3 text-[var(--color-ink)]">
+          <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-24">
+            <h2 id="faq-heading" className="heading-2 text-[var(--color-ink)]">
               Pertanyaan yang sering diajukan
             </h2>
             <p className="body-6 text-[var(--color-ink-2)]">
@@ -93,49 +127,83 @@ export function HowItWorksAndFaq() {
           </div>
 
           <div className="lg:col-span-8 divide-y divide-[var(--color-rule)] border-y border-[var(--color-rule)]">
-            {FAQS.map((item) => (
-              <details key={item.q} className="group py-4">
-                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none min-h-[44px] title-3 text-[var(--color-ink)]">
-                  <span>{item.q}</span>
-                  <CaretDown
-                    size={18}
-                    weight="regular"
-                    aria-hidden="true"
-                    className="shrink-0 text-[var(--color-muted)] transition-transform duration-[var(--dur-short)] ease-[var(--ease-out)] group-open:rotate-180"
-                  />
-                </summary>
-                <p className="pt-2 pb-2 body-6 text-[var(--color-ink-2)] max-w-[65ch]">
-                  {item.a}
-                </p>
-              </details>
-            ))}
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} className="py-1">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq((prev) => (prev === idx ? null : idx))}
+                    className="w-full py-4 flex items-center justify-between gap-4 text-left cursor-pointer min-h-[52px] title-3 text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors"
+                  >
+                    <span>{item.q}</span>
+                    <CaretDown
+                      size={18}
+                      weight="regular"
+                      aria-hidden="true"
+                      className={cn(
+                        "shrink-0 text-[var(--color-muted)] motion-safe:transition-transform motion-safe:duration-[var(--dur-short)] motion-safe:ease-[var(--ease-out)]",
+                        isOpen && "rotate-180 text-[var(--color-accent)]"
+                      )}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: prefersReduced ? 0 : -4 }}
+                        transition={
+                          prefersReduced
+                            ? { duration: 0 }
+                            : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                        }
+                      >
+                        <p className="pb-5 body-6 text-[var(--color-ink-2)] max-w-[65ch]">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Final Conversion Band */}
-      <section className="py-16 lg:py-20 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)]">
-        <div className="container-page flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-[54ch]">
-            <h2 className="heading-3 text-[var(--color-ink)]">
-              Siap memperluas pasar UMKM dan terhubung dengan kreator lokal
-            </h2>
-            <p className="body-3 text-[var(--color-ink-2)]">
-              Jelajahi etalase publik yang sudah terverifikasi atau masuk menggunakan akun demo
-              untuk mencoba seluruh modul SAW.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Button href="/etalase" variant="primary" size="lg">
-              Jelajahi Etalase UMKM
-            </Button>
-            <Button href="/masuk" variant="secondary" size="lg">
-              Masuk Ruang Kerja
-            </Button>
+      {/* Deep Pandan-Ink Editorial Final Conversion Band */}
+      <section className="py-16 lg:py-20 px-4 sm:px-6">
+        <div className="container-page px-0">
+          <div className="rounded-[var(--radius-card)] bg-[var(--color-ink)] text-[var(--color-paper)] p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8 shadow-[var(--shadow-float)]">
+            <div className="space-y-2.5 max-w-[54ch]">
+              <h2 className="heading-2 text-[var(--color-paper)]">
+                Siap memperluas pasar UMKM dengan keputusan yang{" "}
+                <span className="text-[var(--color-accent-subtle)]">terukur</span>?
+              </h2>
+              <p className="body-3 text-[var(--color-paper-2)]">
+                Jelajahi etalase publik terverifikasi atau masuk menggunakan akun demo 1-klik untuk
+                mencoba seluruh ruang kerja UMKM, Kreator, dan Admin.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Button href="/etalase" variant="primary" size="lg">
+                <span>Jelajahi Etalase</span>
+                <ArrowUpRight size={18} weight="regular" aria-hidden="true" />
+              </Button>
+              <Button
+                href="/masuk"
+                variant="secondary"
+                size="lg"
+                className="!bg-[var(--color-paper)] !text-[var(--color-ink)] !border-[var(--color-paper)]"
+              >
+                Masuk Ruang Kerja
+              </Button>
+            </div>
           </div>
         </div>
       </section>
     </>
   );
 }
-

@@ -16,26 +16,36 @@ func GetUmkmDashboard(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
 	var umkm models.Umkm
-	if err := config.DB.Preload("Kategori").Preload("Lokasi").Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.
+		Preload("Kategori").
+		Preload("Lokasi").
+		Where(`"penggunaId" = ?`, userID).
+		First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM belum ditemukan untuk akun ini.")
 	}
 
 	var productCount int64
-	config.DB.Model(&models.Produk{}).Where("umkmId = ?", umkm.ID).Count(&productCount)
+	config.DB.Model(&models.Produk{}).Where(`"umkmId" = ?`, umkm.ID).Count(&productCount)
 
 	var supplierCount int64
-	config.DB.Model(&models.Supplier{}).Where("umkmId = ?", umkm.ID).Count(&supplierCount)
+	config.DB.Model(&models.Supplier{}).Where(`"umkmId" = ?`, umkm.ID).Count(&supplierCount)
 
 	var activeBriefs []models.PermintaanJasa
-	config.DB.Preload("KreatorTerpilih").
-		Where("umkmId = ?", umkm.ID).
-		Order("dibuatPada DESC").
-		Limit(5).
+	config.DB.
+		Preload("KreatorTerpilih").
+		Preload("HistoriKerja").
+		Where(`"umkmId" = ?`, umkm.ID).
+		Order(`"dibuatPada" DESC`).
+		Limit(10).
 		Find(&activeBriefs)
 
+	var decisionCount int64
+	config.DB.Model(&models.LogKeputusan{}).Where(`"penggunaId" = ?`, userID).Count(&decisionCount)
+
 	var recentLogs []models.LogKeputusan
-	config.DB.Where("penggunaId = ?", userID).
-		Order("waktu DESC").
+	config.DB.
+		Where(`"penggunaId" = ?`, userID).
+		Order(`"waktu" DESC`).
 		Limit(5).
 		Find(&recentLogs)
 
@@ -43,6 +53,7 @@ func GetUmkmDashboard(c *fiber.Ctx) error {
 		"umkm":          umkm,
 		"productCount":  productCount,
 		"supplierCount": supplierCount,
+		"decisionCount": decisionCount,
 		"activeBriefs":  activeBriefs,
 		"recentLogs":    recentLogs,
 	}, "Dashboard UMKM berhasil dimuat.")
@@ -59,6 +70,14 @@ type UpdateEtalaseRequest struct {
 	LokasiID      string `json:"lokasiId"`
 }
 
+func sanitizeLocalImagePath(raw, fallback string) string {
+	clean := strings.TrimSpace(raw)
+	if (strings.HasPrefix(clean, "/images/") || strings.HasPrefix(clean, "/uploads/")) && !strings.Contains(clean, "..") {
+		return clean
+	}
+	return fallback
+}
+
 func UpdateProfilEtalase(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
@@ -68,7 +87,7 @@ func UpdateProfilEtalase(c *fiber.Ctx) error {
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
@@ -91,7 +110,7 @@ func UpdateProfilEtalase(c *fiber.Ctx) error {
 		updates["kontak"] = strings.TrimSpace(req.Kontak)
 	}
 	if strings.TrimSpace(req.FotoSampul) != "" {
-		updates["fotoSampul"] = strings.TrimSpace(req.FotoSampul)
+		updates["fotoSampul"] = sanitizeLocalImagePath(req.FotoSampul, "/images/hero-umkm-kopi.jpg")
 	}
 	if req.KategoriID != "" {
 		updates["kategoriId"] = req.KategoriID
@@ -118,12 +137,12 @@ func GetProduk(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
 	var produk []models.Produk
-	config.DB.Where("umkmId = ?", umkm.ID).Order("dibuatPada DESC").Find(&produk)
+	config.DB.Where(`"umkmId" = ?`, umkm.ID).Order(`"dibuatPada" DESC`).Find(&produk)
 
 	return utils.SendSuccess(c, fiber.StatusOK, produk, "Daftar produk berhasil dimuat.")
 }
@@ -141,7 +160,7 @@ func CreateProduk(c *fiber.Ctx) error {
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
@@ -151,7 +170,7 @@ func CreateProduk(c *fiber.Ctx) error {
 		Nama:       strings.TrimSpace(req.Nama),
 		Harga:      req.Harga,
 		Deskripsi:  strings.TrimSpace(req.Deskripsi),
-		Foto:       strings.TrimSpace(req.Foto),
+		Foto:       sanitizeLocalImagePath(req.Foto, "/images/hero-umkm-kopi.jpg"),
 		Tersedia:   true,
 		DibuatPada: time.Now(),
 	}
@@ -171,11 +190,11 @@ func DeleteProduk(c *fiber.Ctx) error {
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
-	result := config.DB.Where("id = ? AND umkmId = ?", prodID, umkm.ID).Delete(&models.Produk{})
+	result := config.DB.Where(`"id" = ? AND "umkmId" = ?`, prodID, umkm.ID).Delete(&models.Produk{})
 	if result.Error != nil || result.RowsAffected == 0 {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Produk tidak ditemukan atau tidak dapat dihapus.")
 	}

@@ -77,12 +77,12 @@ function parsePeringkat(raw: unknown): DecisionSnapshotRow[] {
 }
 
 async function HistoryContent() {
-  const { session, umkm } = await requireUmkmWorkspace();
+  const { session } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
 
   const logs = await getUmkmRiwayat(token).catch(() => []);
 
-  const items: DecisionHistoryItem[] = logs.map((log: any) => ({
+  const items: DecisionHistoryItem[] = logs.map((log) => ({
     id: log.id,
     masalahId: log.masalahId,
     judul: log.masalah?.judul || `Keputusan ${log.jenis}`,
@@ -119,7 +119,7 @@ async function HistoryContent() {
           <div className="flex items-center gap-2">
             <Link
               href="/dampak"
-              className="btn btn-secondary btn-sm"
+              className="btn btn--secondary btn--sm"
               title="Lihat ringkasan dampak agregat platform"
             >
               <ChartBar size={16} weight="regular" />

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash, SlidersHorizontal, Package } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 
 interface SupplierItem {
@@ -44,46 +45,63 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
 
     setSaving(true);
     try {
-      const res = await fetch("/api/umkm/supplier", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nama,
-          bahanUtama: bahanUtama || "Bahan baku dan kemasan",
-          hargaPerUnit: harga,
-          kualitasSkor: kualitas,
-          waktuKirimHari: waktu,
-          tersedia,
-          kontak: kontak || "081200000000",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Gagal menyimpan supplier.");
-        return;
-      }
+      await clientApiFetch(
+        "/api/umkm/supplier",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nama,
+            bahanUtama: bahanUtama || "Bahan baku dan kemasan",
+            hargaPerUnit: harga,
+            kualitasSkor: kualitas,
+            waktuKirimHari: waktu,
+            tersedia,
+            kontak: kontak || "081200000000",
+          }),
+        },
+        "Gagal menyimpan supplier."
+      );
       setNama("");
       setBahanUtama("");
       setHargaPerUnit("");
       setKontak("");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan supplier.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleToggleAvailability(id: string, nextVal: boolean) {
-    await fetch("/api/umkm/supplier", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, tersedia: nextVal }),
-    });
-    router.refresh();
+    setError(null);
+    try {
+      await clientApiFetch(
+        `/api/umkm/supplier/${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ id, tersedia: nextVal }),
+        },
+        "Gagal memperbarui ketersediaan supplier."
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memperbarui ketersediaan supplier.");
+    }
   }
 
   async function handleDelete(id: string) {
-    await fetch(`/api/umkm/supplier?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    router.refresh();
+    setError(null);
+    try {
+      await clientApiFetch(
+        `/api/umkm/supplier/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "Gagal menghapus supplier."
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menghapus supplier.");
+    }
   }
 
   return (
@@ -113,9 +131,9 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
       {/* Add Supplier Form */}
       <form
         onSubmit={handleAdd}
-        className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-4"
+        className="surface-elevated p-6 space-y-4"
       >
-        <h2 className="title-2 text-[var(--color-ink)]">Tambah Alternatif Supplier (FR-40)</h2>
+        <h2 className="title-2 text-[var(--color-ink)]">Tambah Alternatif Supplier</h2>
         {error && (
           <p role="alert" className="body-6 text-[var(--color-error)]">
             {error}
@@ -209,7 +227,7 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
               onChange={(e) => setTersedia(e.target.checked)}
               className="h-5 w-5 accent-[var(--color-accent)]"
             />
-            <span>Stok dan jadwal kirim tersedia minggu ini (Syarat wajib BR-01)</span>
+            <span>Stok dan jadwal kirim tersedia minggu ini (syarat wajib penyaringan)</span>
           </label>
 
           <Button type="submit" variant="primary" loading={saving}>
@@ -233,7 +251,7 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
                 <th className="py-3 px-4 font-medium">Harga (Cost)</th>
                 <th className="py-3 px-4 font-medium">Kualitas (Benefit)</th>
                 <th className="py-3 px-4 font-medium">Kirim (Cost)</th>
-                <th className="py-3 px-4 font-medium">Status BR-01</th>
+                <th className="py-3 px-4 font-medium">Ketersediaan</th>
                 <th className="py-3 px-4 font-medium text-right">Aksi</th>
               </tr>
             </thead>

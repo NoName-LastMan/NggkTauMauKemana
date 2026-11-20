@@ -7,7 +7,7 @@ import { CreatorBriefWizard } from "@/components/kreator/CreatorBriefWizard";
 import { SkeletonRows } from "@/components/ui/StateViews";
 
 async function BriefPageLoader() {
-  const { session, umkm } = await requireUmkmWorkspace();
+  const { session } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
 
   const [creatorCategories, creators, dashData] = await Promise.all([
@@ -33,7 +33,7 @@ async function BriefPageLoader() {
 
         <CreatorBriefWizard
           creatorCategories={creatorCategories}
-          creators={creators.map((k: any) => ({
+          creators={creators.map((k) => ({
             id: k.id,
             namaStudio: k.namaStudio,
             kategoriNama: k.kategori?.nama || "-",
@@ -45,7 +45,7 @@ async function BriefPageLoader() {
             contohGambar: k.portofolio?.[0]?.gambar || "/images/hero-umkm-kopi.jpg",
             contohJudul: k.portofolio?.[0]?.judul || "Portofolio Karya",
           }))}
-          existingRequests={existingRequests.map((r: any) => ({
+          existingRequests={existingRequests.map((r) => ({
             id: r.id,
             kategoriJasa: r.kategoriJasa,
             deskripsi: r.deskripsi,
@@ -54,7 +54,10 @@ async function BriefPageLoader() {
             status: r.status,
             kreatorTerpilihId: r.kreatorTerpilihId || null,
             kreatorTerpilihNama: r.kreatorTerpilih?.namaStudio || null,
-            sudahDinilaiKerja: false,
+            sudahDinilaiKerja:
+              (Array.isArray(r.historiKerja) && r.historiKerja.length > 0) ||
+              r.status === "SELESAI" ||
+              r.status === "BATAL",
           }))}
         />
       </div>

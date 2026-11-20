@@ -1,5 +1,5 @@
 /* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "kertas hangat Nusantara dengan hijau pandan"
- * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif langsung di beranda · axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+ * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif + head-to-head diff + command palette · axes: light/editorial-serif-grotesk/chromatic-green · posture: committed · contrast: pass · fold: pass · v3.0.0 */
 @theme static {
   /* Type scale aligned with Tailwind steps & landing-page-design */
   --text-xs: 0.75rem;
@@ -12,19 +12,20 @@
   --text-4xl: 2.25rem;
   --text-5xl: 3rem;
   --text-6xl: 3.75rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3rem);
-  --text-display: clamp(2.5rem, 4.5vw + 0.75rem, 3.75rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3rem);
+  --text-display-s: clamp(2.35rem, 4vw + 0.5rem, 3.25rem);
+  --text-display: clamp(2.75rem, 4.8vw + 0.85rem, 4.25rem);
+  --text-section: clamp(2.15rem, 2.8vw + 1rem, 3.35rem);
   --text-title: clamp(1.125rem, 0.5vw + 1rem, 1.5rem);
   --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.25rem);
 
-  /* Weighted decelerating motion curve (landing-page-design B7 + figma-designer) */
+  /* Weighted decelerating motion curve */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* OKLCH Warm Craft Paper + Deep Pandan Ink + Pandan Emerald Accent */
+  /* OKLCH Warm Craft Paper + 3-Tier Elevation + Deep Pandan Ink + Pandan Emerald Accent */
   --color-paper: oklch(97.5% 0.008 85);
+  --color-paper-elevated: oklch(99.2% 0.004 85);
   --color-paper-2: oklch(94.8% 0.012 85);
   --color-paper-3: oklch(91.2% 0.015 84);
   --color-ink: oklch(19.5% 0.018 145);
@@ -45,25 +46,34 @@
   --color-success-subtle: oklch(94% 0.032 152);
 
   /* Typography */
+  --font-editorial: var(--font-instrument-serif), "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-display: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
   --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
 
-  /* Radii & Shadows */
+  /* Radii & Warm Shadows */
   --radius-card: 12px;
   --radius-input: 8px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px oklch(20% 0.015 145 / 0.05);
-  --color-backdrop: oklch(19.5% 0.018 145 / 0.42);
+  --shadow-elevated: 0 1px 2px oklch(20% 0.015 145 / 0.05), 0 10px 28px -12px oklch(20% 0.02 145 / 0.12);
+  --shadow-float: 0 4px 12px -2px oklch(20% 0.018 145 / 0.08), 0 18px 40px -16px oklch(20% 0.02 145 / 0.16);
+  --shadow-btn-primary: 0 1px 2px oklch(20% 0.04 152 / 0.2);
+  --shadow-btn-primary-hover: 0 4px 12px -4px oklch(30% 0.08 152 / 0.35);
+  --shadow-slider-thumb: 0 2px 6px oklch(20% 0.03 152 / 0.2);
+  --color-backdrop: oklch(19.5% 0.018 145 / 0.45);
   --tracking-display: -0.02em;
 }
 
 :root {
   color-scheme: light;
 
-  /* Figma Color System semantic aliases -> Single Source of Truth */
+  /* 3-tier surface semantic aliases */
+  --surface-canvas: var(--color-paper);
+  --surface-elevated: var(--color-paper-elevated);
+  --surface-recessed: var(--color-paper-2);
   --surface-primary: var(--color-paper);
   --surface-secondary: var(--color-paper-2);
   --surface-tertiary: var(--color-paper-3);
@@ -76,7 +86,7 @@
   --border-primary: var(--color-rule);
   --border-strong: var(--color-rule-2);
 
-  /* Spacing tokens (strict scale) */
+  /* Spacing tokens */
   --space-3xs: 2px;
   --space-2xs: 4px;
   --space-xs: 8px;

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"backend/config"
+	"backend/models"
 	"backend/utils"
 
 	"github.com/gofiber/fiber/v2"
@@ -20,15 +22,22 @@ type JWTClaims struct {
 	jwt.RegisteredClaims
 }
 
-func getSecret() []byte {
-	secret := os.Getenv("SESSION_SECRET")
-	if secret == "" {
-		secret = "pasar-lokal-pintar-dev-session-secret-key-super-secure"
+func getSecret() ([]byte, error) {
+	secret := strings.TrimSpace(os.Getenv("SESSION_SECRET"))
+	if secret != "" {
+		return []byte(secret), nil
 	}
-	return []byte(secret)
+	if os.Getenv("APP_ENV") == "production" || os.Getenv("NODE_ENV") == "production" {
+		return nil, errors.New("SESSION_SECRET wajib disetel di lingkungan production")
+	}
+	return []byte("pasar-lokal-pintar-dev-session-secret-key-super-secure"), nil
 }
 
 func GenerateToken(userID, peran, nama, email string) (string, error) {
+	secret, err := getSecret()
+	if err != nil {
+		return "", err
+	}
 	claims := JWTClaims{
 		UserID: userID,
 		Peran:  peran,
@@ -40,15 +49,19 @@ func GenerateToken(userID, peran, nama, email string) (string, error) {
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(getSecret())
+	return token.SignedString(secret)
 }
 
 func ValidateToken(tokenStr string) (*JWTClaims, error) {
+	secret, err := getSecret()
+	if err != nil {
+		return nil, err
+	}
 	token, err := jwt.ParseWithClaims(tokenStr, &JWTClaims{}, func(t *jwt.Token) (interface{}, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("metode signing tidak valid")
 		}
-		return getSecret(), nil
+		return secret, nil
 	})
 	if err != nil {
 		return nil, err
@@ -104,5 +117,40 @@ func RequireRoles(allowedRoles ...string) fiber.Handler {
 		}
 
 		return utils.SendError(c, fiber.StatusForbidden, "FORBIDDEN", "Anda tidak memiliki izin untuk mengakses resource ini.")
+	}
+}
+
+// RequireVerified memblokir akses operasional UMKM/Kreator yang belum TERVERIFIKASI.
+func RequireVerified() fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		peran, _ := c.Locals("peran").(string)
+		userID, _ := c.Locals("userId").(string)
+
+		if peran == "ADMIN" {
+			return c.Next()
+		}
+
+		var count int64
+		switch peran {
+		case "UMKM":
+			config.DB.Model(&models.Umkm{}).
+				Where(`"penggunaId" = ? AND "statusVerifikasi" = ?`, userID, "TERVERIFIKASI").
+				Count(&count)
+		case "KREATOR":
+			config.DB.Model(&models.Kreator{}).
+				Where(`"penggunaId" = ? AND "statusVerifikasi" = ?`, userID, "TERVERIFIKASI").
+				Count(&count)
+		}
+
+		if count == 0 {
+			return utils.SendError(
+				c,
+				fiber.StatusForbidden,
+				"VERIFICATION_REQUIRED",
+				"Akun Anda belum terverifikasi oleh kurator. Tunggu persetujuan atau ajukan perbaikan terlebih dahulu.",
+			)
+		}
+
+		return c.Next()
 	}
 }

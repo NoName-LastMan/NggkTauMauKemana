@@ -9,6 +9,7 @@ import {
   Clock,
   ArrowUpRight,
   Eye,
+  Sparkle,
 } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
@@ -23,6 +24,7 @@ async function UmkmDashboardContent() {
   const dashData = await getUmkmDashboard(token).catch(() => ({
     productCount: 0,
     supplierCount: 0,
+    decisionCount: 0,
     activeBriefs: [],
     recentLogs: [],
   }));
@@ -31,30 +33,41 @@ async function UmkmDashboardContent() {
   const permintaanList = dashData.activeBriefs || [];
   const supplierCount = dashData.supplierCount || 0;
   const recentLogs = dashData.recentLogs || [];
+  const decisionCount = dashData.decisionCount ?? recentLogs.length;
+
+  const readinessSteps = [
+    { label: "Etalase terverifikasi", done: umkm.statusVerifikasi === "TERVERIFIKASI", href: "/umkm/etalase" },
+    { label: "Katalog produk terisi", done: produkCount > 0, href: "/umkm/etalase" },
+    { label: "Data supplier tercatat", done: supplierCount > 0, href: "/umkm/supplier" },
+    { label: "Keputusan SAW tersimpan", done: decisionCount > 0, href: "/umkm/kreator/permintaan-baru" },
+  ];
+  const doneCount = readinessSteps.filter((s) => s.done).length;
+  const readinessPct = Math.round((doneCount / readinessSteps.length) * 100);
 
   return (
     <AppShell user={session}>
       <div className="space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--color-rule)] pb-6">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="heading-3 text-[var(--color-ink)]">{umkm.namaUsaha}</h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="heading-2 text-[var(--color-ink)]">{umkm.namaUsaha}</h1>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4">
                 {umkm.statusVerifikasi === "TERVERIFIKASI" ? (
                   <>
-                    <CheckCircle size={14} weight="regular" className="text-[var(--color-accent)]" />
-                    <span>Etalase Publik Aktif</span>
+                    <CheckCircle size={14} weight="fill" className="text-[var(--color-accent)]" />
+                    <span className="text-[var(--color-accent)]">Etalase Publik Aktif</span>
                   </>
                 ) : (
                   <>
                     <Clock size={14} weight="regular" className="text-[var(--color-amber)]" />
-                    <span>Menunggu Verifikasi Admin</span>
+                    <span>Menunggu Verifikasi Kurator</span>
                   </>
                 )}
               </span>
             </div>
             <p className="body-6 text-[var(--color-ink-2)]">
-              {umkm.kategori.nama} / {umkm.lokasi.nama} / Buka {umkm.jamBuka}
+              {umkm.kategori?.nama || "UMKM Lokal"} / {umkm.lokasi?.nama || "Wilayah Lokal"} / Buka{" "}
+              {umkm.jamBuka}
             </p>
           </div>
 
@@ -72,35 +85,92 @@ async function UmkmDashboardContent() {
           </div>
         </div>
 
-        {/* Summary Operational Metrics (real DB figures) */}
+        {/* Storefront Digital Readiness Meter */}
+        <section
+          aria-label="Indikator kesiapan digital usaha"
+          className="surface-elevated p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkle size={18} weight="fill" aria-hidden="true" className="text-[var(--color-accent)]" />
+              <h2 className="title-3 text-[var(--color-ink)]">Kesiapan Digital Usaha</h2>
+            </div>
+            <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-accent)] num">
+              {doneCount}/{readinessSteps.length} langkah ({readinessPct}%)
+            </span>
+          </div>
+
+          <div className="h-2.5 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[var(--color-accent)] transition-opacity duration-300"
+              style={{ width: `${readinessPct}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {readinessSteps.map((step) => (
+              <Link
+                key={step.label}
+                href={step.href}
+                className="p-2.5 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-rule-2)] flex items-center gap-2 no-underline transition-colors"
+              >
+                <CheckCircle
+                  size={16}
+                  weight={step.done ? "fill" : "regular"}
+                  aria-hidden="true"
+                  className={step.done ? "text-[var(--color-accent)] shrink-0" : "text-[var(--color-muted)] shrink-0"}
+                />
+                <span className={step.done ? "caption-4 text-[var(--color-ink)]" : "caption-4"}>
+                  {step.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Executive Operational Metrics */}
         <section aria-label="Ringkasan operasional UMKM" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
-            <p className="caption-4">Produk di Etalase</p>
-            <p className="heading-4 font-mono num text-[var(--color-ink)]">{produkCount}</p>
+          <div className="surface-card p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="caption-4">Produk di Etalase</p>
+              <Storefront size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
+            </div>
+            <p className="heading-3 font-mono num text-[var(--color-ink)]">{produkCount}</p>
             <Link href="/umkm/etalase" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Kelola produk &amp; QR
+              Kelola produk &amp; QR →
             </Link>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
-            <p className="caption-4">Kunjungan Etalase (FR-15)</p>
-            <p className="heading-4 font-mono num text-[var(--color-ink)]">{umkm.jumlahKunjungan}</p>
+          <div className="surface-card p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="caption-4">Kunjungan Etalase</p>
+              <Eye size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
+            </div>
+            <p className="heading-3 font-mono num text-[var(--color-ink)]">
+              {(umkm.jumlahKunjungan || 0).toLocaleString("id-ID")}
+            </p>
             <Link href="/umkm/etalase" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Bagikan tautan publik
+              Bagikan tautan publik →
             </Link>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
-            <p className="caption-4">Alternatif Supplier</p>
-            <p className="heading-4 font-mono num text-[var(--color-ink)]">{supplierCount}</p>
+          <div className="surface-card p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="caption-4">Alternatif Supplier</p>
+              <Package size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
+            </div>
+            <p className="heading-3 font-mono num text-[var(--color-ink)]">{supplierCount}</p>
             <Link href="/umkm/supplier/rekomendasi" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Hitung rekomendasi SAW
+              Hitung rekomendasi SAW →
             </Link>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
-            <p className="caption-4">Keputusan Tersimpan</p>
-            <p className="heading-4 font-mono num text-[var(--color-ink)]">{recentLogs.length}</p>
+          <div className="surface-card p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="caption-4">Keputusan Tersimpan</p>
+              <ClockCounterClockwise size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
+            </div>
+            <p className="heading-3 font-mono num text-[var(--color-ink)]">{decisionCount}</p>
             <Link href="/umkm/riwayat" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
               Buka riwayat lengkap
             </Link>
@@ -109,14 +179,14 @@ async function UmkmDashboardContent() {
 
         {/* Active Creator Requests & Latest Decisions */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <section className="lg:col-span-7 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-4">
+          <section className="lg:col-span-7 surface-card p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
               <h2 className="title-2 text-[var(--color-ink)]">Permintaan Jasa Kreator Aktif</h2>
               <Link
                 href="/umkm/kreator/permintaan-baru"
                 className="body-5 text-[var(--color-accent)] hover:underline"
               >
-                Buat permintaan baru
+                Buat baru
               </Link>
             </div>
 
@@ -127,12 +197,12 @@ async function UmkmDashboardContent() {
               </p>
             ) : (
               <ul className="divide-y divide-[var(--color-rule)]">
-                {permintaanList.map((req: any) => (
+                {permintaanList.map((req) => (
                   <li key={req.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="body-4 text-[var(--color-ink)]">{req.kategoriJasa}</span>
-                        <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] caption-4">
+                        <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4">
                           {req.status}
                         </span>
                       </div>
@@ -146,7 +216,7 @@ async function UmkmDashboardContent() {
 
                     <Link
                       href={`/umkm/kreator/rekomendasi/${req.id}`}
-                      className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-[var(--radius-input)] border border-[var(--color-rule-2)] body-5 text-[var(--color-ink)] no-underline hover:bg-[var(--color-paper-2)] shrink-0"
+                      className="btn btn--secondary btn--sm shrink-0"
                     >
                       <span>Buka Hasil SAW</span>
                       <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
@@ -157,7 +227,7 @@ async function UmkmDashboardContent() {
             )}
           </section>
 
-          <section className="lg:col-span-5 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-4">
+          <section className="lg:col-span-5 surface-card p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
               <h2 className="title-2 text-[var(--color-ink)]">Keputusan Terbaru</h2>
               <Link href="/umkm/riwayat" className="body-5 text-[var(--color-accent)] hover:underline">
@@ -171,7 +241,7 @@ async function UmkmDashboardContent() {
               </p>
             ) : (
               <ul className="divide-y divide-[var(--color-rule)]">
-                {recentLogs.map((log: any) => (
+                {recentLogs.map((log) => (
                   <li key={log.id} className="py-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="caption-4 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)]">
@@ -188,28 +258,28 @@ async function UmkmDashboardContent() {
                     <p className="body-4 text-[var(--color-ink)]">{log.pilihanAkhir}</p>
                     <p className="caption-4">
                       {log.berbedaDariSaran
-                        ? `Berbeda dari saran teratas (${log.rekomendasiSistem})`
-                        : "Sesuai rekomendasi teratas SAW"}
+                        ? `Penyesuaian dari saran teratas (${log.rekomendasiSistem})`
+                        : "Selaras rekomendasi teratas SAW"}
                     </p>
                   </li>
                 ))}
               </ul>
             )}
 
-            <div className="pt-2 border-t border-[var(--color-rule)] grid grid-cols-2 gap-2">
+            <div className="pt-3 border-t border-[var(--color-rule)] grid grid-cols-2 gap-2">
               <Button href="/umkm/supplier" variant="secondary" size="sm">
                 <Package size={16} weight="regular" aria-hidden="true" />
-                <span>Kelola Supplier</span>
+                <span>Supplier</span>
               </Button>
               <Button href="/umkm/stok" variant="secondary" size="sm">
                 <ClockCounterClockwise size={16} weight="regular" aria-hidden="true" />
-                <span>Estimasi Stok</span>
+                <span>Simulasi Stok</span>
               </Button>
             </div>
           </section>
         </div>
 
-        {/* Quick shortcut strip */}
+        {/* Quick QR Studio Banner */}
         <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <Storefront size={22} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
@@ -243,4 +313,3 @@ export default function UmkmHomePage() {
     </Suspense>
   );
 }
-

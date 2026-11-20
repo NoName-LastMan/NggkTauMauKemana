@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getPermintaanDetail, getKreatorList } from "@/lib/api-client";
+import { getPermintaanDetail, getKreatorList, type ApiPermintaanJasa } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { SawDecisionStudio } from "@/components/saw/SawDecisionStudio";
 import { SkeletonRows } from "@/components/ui/StateViews";
@@ -26,7 +26,7 @@ async function RekomendasiKreatorContent({
   const fitQuery = sp.fit;
   const token = (await getAuthToken()) || "";
 
-  let permintaan: any;
+  let permintaan: ApiPermintaanJasa | null = null;
   try {
     permintaan = await getPermintaanDetail(id, token);
   } catch {
@@ -45,10 +45,10 @@ async function RekomendasiKreatorContent({
 
   const kreators = await getKreatorList().catch(() => []);
 
-  // BR-01: Mandatory category & capacity/deadline filtering BEFORE scoring
+  // Mandatory category & capacity/deadline filtering BEFORE scoring
   const alternatives: SawAlternative<Record<string, string | number>>[] = kreators
-    .filter((k: any) => k.kategori?.nama === permintaan.kategoriJasa)
-    .map((k: any) => {
+    .filter((k) => k.kategori?.nama === permintaan.kategoriJasa)
+    .map((k) => {
       const reasons: string[] = [];
       if (!k.kapasitasTersedia) reasons.push("Kapasitas sedang penuh");
       if (k.estimasiHari > permintaan.tenggatHari) {
@@ -98,6 +98,19 @@ async function RekomendasiKreatorContent({
     },
   ];
 
+  const candidateContacts: Record<
+    string,
+    { kontak: string; tarifLabel: string; estimasiLabel: string; lokasi: string }
+  > = {};
+  for (const k of kreators) {
+    candidateContacts[k.id] = {
+      kontak: k.kontak,
+      tarifLabel: formatRupiah(k.hargaMulai),
+      estimasiLabel: `${k.estimasiHari} hari`,
+      lokasi: k.lokasi?.nama || "-",
+    };
+  }
+
   return (
     <AppShell user={session}>
       <div className="space-y-6">
@@ -124,6 +137,26 @@ async function RekomendasiKreatorContent({
           referensiId={permintaan.id}
           alternatives={alternatives}
           initialCriteria={criteria}
+          hasExplicitFit={Boolean(fitQuery)}
+          readOnlyReason={
+            permintaan.status === "SELESAI" || permintaan.status === "BATAL"
+              ? `Permintaan jasa ini sudah berstatus ${permintaan.status}. Anda tetap dapat menguji simulasi bobot dan titik balik, namun penetapan kreator baru telah dikunci.`
+              : undefined
+          }
+          agreementContext={{
+            umkmNama: umkm.namaUsaha,
+            briefJudul: permintaan.kategoriJasa,
+            briefDeskripsi: permintaan.deskripsi,
+            tenggatHari: permintaan.tenggatHari,
+            anggaranMaks: permintaan.anggaranMaks,
+          }}
+          candidateContacts={candidateContacts}
+          presets={[
+            { label: "Seimbang", weights: { harga: 40, rating: 35, kesesuaian: 25 } },
+            { label: "Hemat Biaya", weights: { harga: 65, rating: 20, kesesuaian: 15 } },
+            { label: "Kualitas & Rating", weights: { harga: 15, rating: 50, kesesuaian: 35 } },
+            { label: "Fokus Gaya Visual", weights: { harga: 20, rating: 25, kesesuaian: 55 } },
+          ]}
           returnPath="/umkm/kreator/permintaan-baru"
         />
       </div>

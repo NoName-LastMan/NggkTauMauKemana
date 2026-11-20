@@ -25,7 +25,7 @@ async function AdminPanelContent() {
     lokasis: [],
   }));
 
-  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u: any) => ({
+  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u) => ({
     id: u.id,
     slug: u.slug,
     namaUsaha: u.namaUsaha,
@@ -41,7 +41,7 @@ async function AdminPanelContent() {
     jumlahProduk: u.produk?.length || 0,
   }));
 
-  const kreatorList: AdminKreatorItem[] = (data.kreators || []).map((k: any) => ({
+  const kreatorList: AdminKreatorItem[] = (data.kreators || []).map((k) => ({
     id: k.id,
     namaStudio: k.namaStudio,
     namaPemilik: k.pengguna?.nama || k.namaStudio,
@@ -57,7 +57,7 @@ async function AdminPanelContent() {
     jumlahPortofolio: k.portofolio?.length || 0,
   }));
 
-  const produkList: AdminProdukItem[] = (data.produk || []).map((p: any) => ({
+  const produkList: AdminProdukItem[] = (data.produk || []).map((p) => ({
     id: p.id,
     nama: p.nama,
     harga: p.harga,
@@ -67,19 +67,19 @@ async function AdminPanelContent() {
     umkmStatus: p.umkm?.statusVerifikasi || "TERVERIFIKASI",
   }));
 
-  const kategoriList: AdminKategoriItem[] = (data.kategoris || []).map((k: any) => ({
+  const kategoriList: AdminKategoriItem[] = (data.kategoris || []).map((k) => ({
     id: k.id,
     nama: k.nama,
     slug: k.slug,
     untuk: k.untuk === "KREATOR" ? "KREATOR" : "UMKM",
-    terpakaiCount: 0,
+    terpakaiCount: Number(k.terpakaiCount ?? 0),
   }));
 
-  const lokasiList: AdminLokasiItem[] = (data.lokasis || []).map((l: any) => ({
+  const lokasiList: AdminLokasiItem[] = (data.lokasis || []).map((l) => ({
     id: l.id,
     nama: l.nama,
     kota: l.kota,
-    terpakaiCount: 0,
+    terpakaiCount: Number(l.terpakaiCount ?? 0),
   }));
 
   return (

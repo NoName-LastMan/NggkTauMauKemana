@@ -3,9 +3,11 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Plus, CheckCircle, WhatsappLogo, WarningCircle } from "@phosphor-icons/react";
+import { Plus, CheckCircle, WhatsappLogo, WarningCircle, Trash } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { ImageUploadInput } from "@/components/ui/ImageUploadInput";
+import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah, sanitizeContactHref } from "@/lib/validators";
 
 interface KreatorProfile {
@@ -91,29 +93,27 @@ export function KreatorWorkspaceClient({
     setErr(null);
     setSaving(true);
     try {
-      const res = await fetch("/api/kreator/profil", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          namaStudio,
-          bio,
-          kategoriId,
-          lokasiId,
-          hargaMulai: Number(hargaMulai),
-          estimasiHari: Number(estimasiHari),
-          kapasitasTersedia,
-          kontak,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErr(data.error || "Gagal memperbarui profil kreator.");
-        return;
-      }
+      await clientApiFetch(
+        "/api/kreator/profil",
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            namaStudio,
+            bio,
+            kategoriId,
+            lokasiId,
+            hargaMulai: Number(hargaMulai),
+            estimasiHari: Number(estimasiHari),
+            kapasitasTersedia,
+            kontak,
+          }),
+        },
+        "Gagal memperbarui profil kreator."
+      );
       setMsg("Profil kreator dan status ketersediaan berhasil disimpan.");
       router.refresh();
-    } catch {
-      setErr("Gagal menghubungi server.");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal menghubungi server.");
     } finally {
       setSaving(false);
     }
@@ -122,24 +122,45 @@ export function KreatorWorkspaceClient({
   async function handleAddPortfolio(e: React.FormEvent) {
     e.preventDefault();
     if (judulKarya.trim().length < 3) return;
+    setErr(null);
     setAddingKarya(true);
     try {
-      const res = await fetch("/api/kreator/profil", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          judul: judulKarya,
-          ringkasan: ringkasanKarya || "Contoh karya profesional untuk UMKM lokal.",
-          gambar: gambarKarya,
-        }),
-      });
-      if (res.ok) {
-        setJudulKarya("");
-        setRingkasanKarya("");
-        router.refresh();
-      }
+      await clientApiFetch(
+        "/api/kreator/portofolio",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            judul: judulKarya,
+            ringkasan: ringkasanKarya || "Contoh karya profesional untuk UMKM lokal.",
+            gambar: gambarKarya,
+          }),
+        },
+        "Gagal menambahkan karya portofolio."
+      );
+      setJudulKarya("");
+      setRingkasanKarya("");
+      setMsg("Karya portofolio baru berhasil ditambahkan.");
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal menambahkan karya portofolio.");
     } finally {
       setAddingKarya(false);
+    }
+  }
+
+  async function handleDeletePortfolio(id: string) {
+    setErr(null);
+    setMsg(null);
+    try {
+      await clientApiFetch(
+        `/api/kreator/portofolio/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "Gagal menghapus karya portofolio."
+      );
+      setMsg("Karya portofolio berhasil dihapus.");
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal menghapus karya portofolio.");
     }
   }
 
@@ -286,8 +307,8 @@ export function KreatorWorkspaceClient({
                   Kapasitas sedang tersedia untuk menerima pesanan baru
                 </span>
                 <span className="caption-4">
-                  Jika dimatikan, akun Anda otomatis disaring keluar oleh aturan BR-01 pada
-                  permintaan baru tanpa menurunkan skor rating Anda.
+                  Jika dimatikan, akun Anda otomatis dilewati pada penyaringan permintaan baru tanpa
+                  menurunkan skor rating Anda.
                 </span>
               </div>
             </label>
@@ -363,8 +384,8 @@ export function KreatorWorkspaceClient({
           </p>
         </div>
 
-        <form onSubmit={handleAddPortfolio} className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div className="md:col-span-4">
+        <form onSubmit={handleAddPortfolio} className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field id="kr-karya-judul" label="Judul karya" required>
               {(props) => (
                 <input
@@ -376,8 +397,6 @@ export function KreatorWorkspaceClient({
                 />
               )}
             </Field>
-          </div>
-          <div className="md:col-span-4">
             <Field id="kr-karya-ringkas" label="Ringkasan singkat">
               {(props) => (
                 <input
@@ -390,26 +409,17 @@ export function KreatorWorkspaceClient({
               )}
             </Field>
           </div>
-          <div className="md:col-span-2">
-            <Field id="kr-karya-img" label="Contoh foto">
-              {(props) => (
-                <select
-                  {...props}
-                  value={gambarKarya}
-                  onChange={(e) => setGambarKarya(e.target.value)}
-                  className="input-field"
-                >
-                  {PORTFOLIO_IMAGE_PRESETS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
-          <div className="md:col-span-2 pb-5">
-            <Button type="submit" variant="primary" loading={addingKarya} className="w-full">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex-1">
+              <ImageUploadInput
+                id="kr-karya-img"
+                label="Foto karya (pilih contoh atau unggah dari perangkat)"
+                value={gambarKarya}
+                onChange={setGambarKarya}
+                presets={PORTFOLIO_IMAGE_PRESETS}
+              />
+            </div>
+            <Button type="submit" variant="primary" loading={addingKarya} className="shrink-0">
               <Plus size={16} weight="regular" aria-hidden="true" />
               <span>Tambah Karya</span>
             </Button>
@@ -431,9 +441,20 @@ export function KreatorWorkspaceClient({
                   className="object-cover"
                 />
               </div>
-              <div className="p-4 space-y-1">
-                <h3 className="title-3 text-[var(--color-ink)]">{item.judul}</h3>
-                <p className="caption-2">{item.ringkasan}</p>
+              <div className="p-4 flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <h3 className="title-3 text-[var(--color-ink)]">{item.judul}</h3>
+                  <p className="caption-2">{item.ringkasan}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeletePortfolio(item.id)}
+                  aria-label={`Hapus karya ${item.judul}`}
+                  className="btn btn--danger btn--sm hit-target shrink-0"
+                >
+                  <Trash size={15} weight="regular" aria-hidden="true" />
+                  <span>Hapus</span>
+                </button>
               </div>
             </article>
           ))}

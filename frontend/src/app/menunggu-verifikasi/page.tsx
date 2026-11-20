@@ -2,17 +2,18 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Clock, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { getSession, getAuthToken } from "@/lib/auth/session";
-import { getMe } from "@/lib/api-client";
+import { getMe, type ApiMeResponse } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { Button } from "@/components/ui/Button";
+import { ResubmitVerificationForm } from "@/components/auth/ResubmitVerificationForm";
 
 async function VerificationContent() {
   const session = await getSession();
   if (!session) redirect("/masuk");
 
   const token = (await getAuthToken()) || "";
-  let user: any = null;
+  let user: ApiMeResponse | null = null;
   try {
     user = await getMe(token);
   } catch {
@@ -53,13 +54,25 @@ async function VerificationContent() {
         {status === "DITOLAK" ? "Verifikasi Memerlukan Perbaikan" : "Menunggu Verifikasi Admin"}
       </h1>
       <p className="body-3 text-[var(--color-ink-2)]">
-        Sesuai aturan BR-08, etalase UMKM atau profil kreator <strong>{namaEntitas}</strong> hanya
-        tampil publik setelah ditinjau admin agar data tetap terpercaya.
+        Etalase UMKM atau profil kreator <strong>{namaEntitas}</strong> hanya tampil publik setelah
+        ditinjau kurator agar keaslian data tetap terpercaya.
       </p>
       {catatan ? (
         <div className="p-4 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper)] body-6 text-[var(--color-ink)]">
           Catatan admin: {catatan}
         </div>
+      ) : null}
+      {status === "DITOLAK" ? (
+        <ResubmitVerificationForm
+          peran={user.peran === "UMKM" ? "UMKM" : "KREATOR"}
+          initialNama={namaEntitas || ""}
+          initialDeskripsi={
+            user.peran === "UMKM" ? user.umkm?.deskripsi || "" : user.kreator?.bio || ""
+          }
+          initialKontak={
+            user.peran === "UMKM" ? user.umkm?.kontak || "" : user.kreator?.kontak || ""
+          }
+        />
       ) : null}
       <div className="flex flex-wrap gap-3 pt-2">
         <Button href="/etalase" variant="secondary">
@@ -73,11 +86,16 @@ async function VerificationContent() {
   );
 }
 
+async function NavbarWithSession() {
+  const session = await getSession();
+  return <PublicNavbar currentUser={session} />;
+}
+
 export default function MenungguVerifikasiPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Suspense fallback={<PublicNavbarSkeleton />}>
-        <PublicNavbar currentUser={null} />
+        <NavbarWithSession />
       </Suspense>
       <main id="main" className="flex-1 py-16">
         <div className="container-page max-w-2xl">

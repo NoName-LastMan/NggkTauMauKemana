@@ -7,6 +7,210 @@ export interface ApiResponse<T = unknown> {
   meta?: unknown;
 }
 
+export interface ApiPenggunaSummary {
+  id: string;
+  nama: string;
+  email: string;
+  peran: "UMKM" | "KREATOR" | "ADMIN";
+}
+
+export interface ApiKategori {
+  id: string;
+  nama: string;
+  slug: string;
+  untuk: "UMKM" | "KREATOR";
+  terpakaiCount?: number;
+}
+
+export interface ApiLokasi {
+  id: string;
+  nama: string;
+  kota: string;
+  terpakaiCount?: number;
+}
+
+export interface ApiProduk {
+  id: string;
+  umkmId: string;
+  nama: string;
+  harga: number;
+  deskripsi: string;
+  foto: string;
+  tersedia: boolean;
+  dibuatPada?: string;
+  umkm?: {
+    id?: string;
+    namaUsaha: string;
+    slug: string;
+    statusVerifikasi: "MENUNGGU" | "TERVERIFIKASI" | "DITOLAK";
+  };
+}
+
+export interface ApiUmkm {
+  id: string;
+  penggunaId: string;
+  slug: string;
+  namaUsaha: string;
+  deskripsi: string;
+  kategoriId: string;
+  lokasiId: string;
+  alamatLengkap: string;
+  jamBuka: string;
+  kontak: string;
+  fotoSampul: string;
+  statusVerifikasi: "MENUNGGU" | "TERVERIFIKASI" | "DITOLAK";
+  catatanAdmin: string | null;
+  jumlahKunjungan: number;
+  produkAktifCount?: number;
+  pengguna?: ApiPenggunaSummary;
+  kategori?: ApiKategori;
+  lokasi?: ApiLokasi;
+  produk?: ApiProduk[];
+}
+
+export interface ApiPortofolio {
+  id: string;
+  kreatorId: string;
+  judul: string;
+  ringkasan: string;
+  gambar: string;
+  tahun: number;
+}
+
+export interface ApiKreator {
+  id: string;
+  penggunaId: string;
+  namaStudio: string;
+  bio: string;
+  kategoriId: string;
+  lokasiId: string;
+  hargaMulai: number;
+  estimasiHari: number;
+  kapasitasTersedia: boolean;
+  ratingHistori: number;
+  kontak: string;
+  statusVerifikasi: "MENUNGGU" | "TERVERIFIKASI" | "DITOLAK";
+  catatanAdmin: string | null;
+  pengguna?: ApiPenggunaSummary;
+  kategori?: ApiKategori;
+  lokasi?: ApiLokasi;
+  portofolio?: ApiPortofolio[];
+}
+
+export interface ApiHistoriKerja {
+  id: string;
+  permintaanId: string;
+  umkmId: string;
+  kreatorId: string;
+  selesai: boolean;
+  rating: number;
+  catatan: string | null;
+  dicatatPada: string;
+}
+
+export interface ApiPermintaanJasa {
+  id: string;
+  umkmId: string;
+  kategoriJasa: string;
+  deskripsi: string;
+  anggaranMaks: number;
+  tenggatHari: number;
+  status: string;
+  kreatorTerpilihId: string | null;
+  dibuatPada: string;
+  kreatorTerpilih?: ApiKreator;
+  umkm?: ApiUmkm;
+  historiKerja?: ApiHistoriKerja[];
+}
+
+export interface ApiSupplier {
+  id: string;
+  umkmId: string;
+  nama: string;
+  bahanUtama: string;
+  hargaPerUnit: number;
+  kualitasSkor: number;
+  waktuKirimHari: number;
+  tersedia: boolean;
+  kontak: string;
+}
+
+export interface ApiEstimasiStok {
+  id: string;
+  umkmId: string;
+  namaProduk: string;
+  rerataPenjualan: number;
+  faktorPenyesuaian: number;
+  stokSaatIni: number;
+  perkiraanPermintaan: number;
+  opsiDipilih: string;
+  dibuatPada: string;
+}
+
+export interface ApiLogKeputusan {
+  id: string;
+  penggunaId: string;
+  masalahId: string;
+  jenis: "KREATOR" | "SUPPLIER";
+  ringkasanMasukan: unknown;
+  bobotDipakai: unknown;
+  rekomendasiSistem: string;
+  pilihanAkhir: string;
+  berbedaDariSaran: boolean;
+  alasan: string | null;
+  waktu: string;
+  masalah?: {
+    id: string;
+    judul: string;
+    referensiId: string | null;
+    hasil?: {
+      peringkatJson: unknown;
+    };
+  };
+}
+
+export interface ApiDampakStats {
+  totalUmkmVerified: number;
+  totalUmkmPending: number;
+  totalKreatorVerified: number;
+  totalBriefs: number;
+  fulfilledBriefs: number;
+  totalDecisions: number;
+  adheredDecisions: number;
+  totalEstimasiStok: number;
+  umkms: ApiUmkm[];
+  kreators: ApiKreator[];
+}
+
+export interface ApiUmkmDashboard {
+  umkm?: ApiUmkm;
+  productCount: number;
+  supplierCount: number;
+  decisionCount?: number;
+  activeBriefs: ApiPermintaanJasa[];
+  recentLogs: ApiLogKeputusan[];
+}
+
+export interface ApiKreatorDashboard {
+  kreator?: ApiKreator;
+  activeBriefs: ApiPermintaanJasa[];
+  history: ApiHistoriKerja[];
+}
+
+export interface ApiAdminDashboard {
+  umkms: ApiUmkm[];
+  kreators: ApiKreator[];
+  produk: ApiProduk[];
+  kategoris: ApiKategori[];
+  lokasis: ApiLokasi[];
+}
+
+export interface ApiMeResponse extends ApiPenggunaSummary {
+  umkm?: ApiUmkm | null;
+  kreator?: ApiKreator | null;
+  admin?: { id: string; penggunaId: string; jabatan: string } | null;
+}
+
 export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit & { token?: string } = {}
@@ -27,7 +231,7 @@ export async function apiFetch<T>(
   const res = await fetch(url, {
     ...restOptions,
     headers,
-    cache: "no-store", // Selalu fetch data terkini dari backend Go
+    cache: "no-store",
   });
 
   if (!res.ok) {
@@ -49,31 +253,32 @@ export async function apiFetch<T>(
   return json.data;
 }
 
-// Master & Public Fetchers
 export async function getPublicKategori(untuk?: string) {
   const query = untuk ? `?untuk=${encodeURIComponent(untuk)}` : "";
-  return apiFetch<any[]>(`/master/kategori${query}`);
+  return apiFetch<ApiKategori[]>(`/master/kategori${query}`);
 }
 
 export async function getPublicLokasi() {
-  return apiFetch<any[]>("/master/lokasi");
+  return apiFetch<ApiLokasi[]>("/master/lokasi");
 }
 
-export async function getEtalaseList(params: { q?: string; kategori?: string; lokasi?: string } = {}) {
+export async function getEtalaseList(
+  params: { q?: string; kategori?: string; lokasi?: string } = {}
+) {
   const query = new URLSearchParams();
   if (params.q) query.set("q", params.q);
   if (params.kategori) query.set("kategori", params.kategori);
   if (params.lokasi) query.set("lokasi", params.lokasi);
   const qStr = query.toString();
-  return apiFetch<any[]>(`/etalase${qStr ? `?${qStr}` : ""}`);
+  return apiFetch<ApiUmkm[]>(`/etalase${qStr ? `?${qStr}` : ""}`);
 }
 
 export async function getEtalaseDetail(slug: string) {
-  return apiFetch<any>(`/etalase/${encodeURIComponent(slug)}`);
+  return apiFetch<ApiUmkm>(`/etalase/${encodeURIComponent(slug)}`);
 }
 
 export async function getDampakStats() {
-  return apiFetch<any>("/dampak");
+  return apiFetch<ApiDampakStats>("/dampak");
 }
 
 export async function getKreatorList(params: { kategori?: string; lokasi?: string } = {}) {
@@ -81,42 +286,41 @@ export async function getKreatorList(params: { kategori?: string; lokasi?: strin
   if (params.kategori) query.set("kategori", params.kategori);
   if (params.lokasi) query.set("lokasi", params.lokasi);
   const qStr = query.toString();
-  return apiFetch<any[]>(`/kreator/list${qStr ? `?${qStr}` : ""}`);
+  return apiFetch<ApiKreator[]>(`/kreator/list${qStr ? `?${qStr}` : ""}`);
 }
 
-// Protected Fetchers
 export async function getUmkmDashboard(token: string) {
-  return apiFetch<any>("/umkm/dashboard", { token });
+  return apiFetch<ApiUmkmDashboard>("/umkm/dashboard", { token });
 }
 
 export async function getUmkmProduk(token: string) {
-  return apiFetch<any[]>("/umkm/produk", { token });
+  return apiFetch<ApiProduk[]>("/umkm/produk", { token });
 }
 
 export async function getUmkmSuppliers(token: string) {
-  return apiFetch<any[]>("/umkm/supplier", { token });
+  return apiFetch<ApiSupplier[]>("/umkm/supplier", { token });
 }
 
 export async function getUmkmStok(token: string) {
-  return apiFetch<any[]>("/umkm/stok", { token });
+  return apiFetch<ApiEstimasiStok[]>("/umkm/stok", { token });
 }
 
 export async function getUmkmRiwayat(token: string) {
-  return apiFetch<any[]>("/umkm/riwayat", { token });
+  return apiFetch<ApiLogKeputusan[]>("/umkm/riwayat", { token });
 }
 
 export async function getPermintaanDetail(id: string, token: string) {
-  return apiFetch<any>(`/umkm/permintaan-jasa/${encodeURIComponent(id)}`, { token });
+  return apiFetch<ApiPermintaanJasa>(`/umkm/permintaan-jasa/${encodeURIComponent(id)}`, { token });
 }
 
 export async function getKreatorDashboard(token: string) {
-  return apiFetch<any>("/kreator/dashboard", { token });
+  return apiFetch<ApiKreatorDashboard>("/kreator/dashboard", { token });
 }
 
 export async function getAdminDashboard(token: string) {
-  return apiFetch<any>("/admin/dashboard", { token });
+  return apiFetch<ApiAdminDashboard>("/admin/dashboard", { token });
 }
 
 export async function getMe(token: string) {
-  return apiFetch<any>("/auth/me", { token });
+  return apiFetch<ApiMeResponse>("/auth/me", { token });
 }

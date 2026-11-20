@@ -8,9 +8,24 @@
     "build": "npm --prefix frontend run build",
     "frontend:dev": "npm --prefix frontend run dev",
     "frontend:build": "npm --prefix frontend run build",
+    "frontend:test": "npm --prefix frontend test",
+    "frontend:lint": "npm --prefix frontend run lint",
     "backend:dev": "cd backend && go run main.go",
     "backend:build": "cd backend && go build -o server main.go",
+    "backend:test": "cd backend && go test ./...",
     "db:dev": "npx prisma dev -d",
-    "db:studio": "npx prisma studio"
+    "db:generate": "npx prisma generate --config prisma7.config.ts",
+    "db:push": "npx prisma db push --config prisma7.config.ts",
+    "db:seed": "npx tsx prisma/seed.ts",
+    "db:studio": "npx prisma studio --config prisma7.config.ts"
+  },
+  "devDependencies": {
+    "@prisma/adapter-pg": "^7.5.0",
+    "@types/bcryptjs": "^2.4.6",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.2.3",
+    "pg": "^8.16.3",
+    "prisma": "^7.5.0",
+    "tsx": "^4.20.6"
   }
 }

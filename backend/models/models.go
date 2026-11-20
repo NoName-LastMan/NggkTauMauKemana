@@ -71,6 +71,7 @@ type Umkm struct {
 	DibuatPada       time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
 	Diperbarui       time.Time `gorm:"column:diperbarui" json:"diperbarui"`
 
+	Pengguna *Pengguna `gorm:"foreignKey:PenggunaID" json:"pengguna,omitempty"`
 	Kategori *Kategori `gorm:"foreignKey:KategoriID" json:"kategori,omitempty"`
 	Lokasi   *Lokasi   `gorm:"foreignKey:LokasiID" json:"lokasi,omitempty"`
 	Produk   []Produk  `gorm:"foreignKey:UmkmID" json:"produk,omitempty"`
@@ -89,6 +90,8 @@ type Produk struct {
 	Foto       string    `gorm:"column:foto" json:"foto"`
 	Tersedia   bool      `gorm:"column:tersedia" json:"tersedia"`
 	DibuatPada time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
+
+	Umkm *Umkm `gorm:"foreignKey:UmkmID" json:"umkm,omitempty"`
 }
 
 func (Produk) TableName() string {
@@ -122,6 +125,7 @@ type Kreator struct {
 	CatatanAdmin      *string   `gorm:"column:catatanAdmin" json:"catatanAdmin"`
 	DibuatPada        time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
 
+	Pengguna   *Pengguna    `gorm:"foreignKey:PenggunaID" json:"pengguna,omitempty"`
 	Kategori   *Kategori    `gorm:"foreignKey:KategoriID" json:"kategori,omitempty"`
 	Lokasi     *Lokasi      `gorm:"foreignKey:LokasiID" json:"lokasi,omitempty"`
 	Portofolio []Portofolio `gorm:"foreignKey:KreatorID" json:"portofolio,omitempty"`
@@ -155,8 +159,9 @@ type PermintaanJasa struct {
 	KreatorTerpilihID *string   `gorm:"column:kreatorTerpilihId" json:"kreatorTerpilihId"`
 	DibuatPada        time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
 
-	KreatorTerpilih *Kreator `gorm:"foreignKey:KreatorTerpilihID" json:"kreatorTerpilih,omitempty"`
-	Umkm            *Umkm    `gorm:"foreignKey:UmkmID" json:"umkm,omitempty"`
+	KreatorTerpilih *Kreator       `gorm:"foreignKey:KreatorTerpilihID" json:"kreatorTerpilih,omitempty"`
+	Umkm            *Umkm          `gorm:"foreignKey:UmkmID" json:"umkm,omitempty"`
+	HistoriKerja    []HistoriKerja `gorm:"foreignKey:PermintaanID" json:"historiKerja,omitempty"`
 }
 
 func (PermintaanJasa) TableName() string {
@@ -172,6 +177,8 @@ type HistoriKerja struct {
 	Rating       int       `gorm:"column:rating" json:"rating"`
 	Catatan      *string   `gorm:"column:catatan" json:"catatan"`
 	DicatatPada  time.Time `gorm:"column:dicatatPada" json:"dicatatPada"`
+
+	Umkm *Umkm `gorm:"foreignKey:UmkmID" json:"umkm,omitempty"`
 }
 
 func (HistoriKerja) TableName() string {
@@ -217,6 +224,8 @@ type MasalahKeputusan struct {
 	Judul       string    `gorm:"column:judul" json:"judul"`
 	ReferensiID *string   `gorm:"column:referensiId" json:"referensiId"`
 	DibuatPada  time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
+
+	Hasil *HasilKeputusan `gorm:"foreignKey:MasalahID" json:"hasil,omitempty"`
 }
 
 func (MasalahKeputusan) TableName() string {
@@ -224,13 +233,13 @@ func (MasalahKeputusan) TableName() string {
 }
 
 type HasilKeputusan struct {
-	ID                  string    `gorm:"column:id;primaryKey" json:"id"`
-	MasalahID           string    `gorm:"column:masalahId;unique" json:"masalahId"`
-	PeringkatJSON       string    `gorm:"column:peringkatJson;type:jsonb" json:"peringkatJson"`
-	RekomendasiTeratasID string   `gorm:"column:rekomendasiTeratasId" json:"rekomendasiTeratasId"`
-	PilihanAkhirID      string    `gorm:"column:pilihanAkhirId" json:"pilihanAkhirId"`
-	AlasanPilihan       *string   `gorm:"column:alasanPilihan" json:"alasanPilihan"`
-	DitetapkanPada      time.Time `gorm:"column:ditetapkanPada" json:"ditetapkanPada"`
+	ID                   string    `gorm:"column:id;primaryKey" json:"id"`
+	MasalahID            string    `gorm:"column:masalahId;unique" json:"masalahId"`
+	PeringkatJSON        string    `gorm:"column:peringkatJson;type:jsonb" json:"peringkatJson"`
+	RekomendasiTeratasID string    `gorm:"column:rekomendasiTeratasId" json:"rekomendasiTeratasId"`
+	PilihanAkhirID       string    `gorm:"column:pilihanAkhirId" json:"pilihanAkhirId"`
+	AlasanPilihan        *string   `gorm:"column:alasanPilihan" json:"alasanPilihan"`
+	DitetapkanPada       time.Time `gorm:"column:ditetapkanPada" json:"ditetapkanPada"`
 }
 
 func (HasilKeputusan) TableName() string {
@@ -249,6 +258,8 @@ type LogKeputusan struct {
 	BerbedaDariSaran  bool      `gorm:"column:berbedaDariSaran" json:"berbedaDariSaran"`
 	Alasan            *string   `gorm:"column:alasan" json:"alasan"`
 	Waktu             time.Time `gorm:"column:waktu" json:"waktu"`
+
+	Masalah *MasalahKeputusan `gorm:"foreignKey:MasalahID" json:"masalah,omitempty"`
 }
 
 func (LogKeputusan) TableName() string {

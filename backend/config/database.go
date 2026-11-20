@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"os"
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -23,6 +24,12 @@ func ConnectDB() {
 	})
 	if err != nil {
 		log.Fatalf("Gagal terhubung ke database PostgreSQL: %v", err)
+	}
+
+	if sqlDB, err := DB.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(25)
+		sqlDB.SetMaxIdleConns(10)
+		sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	}
 
 	log.Println("Berhasil terhubung ke database PostgreSQL.")

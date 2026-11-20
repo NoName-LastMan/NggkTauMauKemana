@@ -75,7 +75,7 @@ export function Button(props: ButtonProps | LinkButtonProps) {
           className="animate-spin shrink-0"
         />
       )}
-      <span>{children}</span>
+      {children}
     </button>
   );
 }

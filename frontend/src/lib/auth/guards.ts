@@ -22,6 +22,9 @@ export async function requireUmkmWorkspace() {
     if (!me?.umkm) {
       redirect("/daftar");
     }
+    if (me.umkm.statusVerifikasi !== "TERVERIFIKASI") {
+      redirect("/menunggu-verifikasi");
+    }
     return { session, umkm: me.umkm };
   } catch {
     redirect("/masuk");
@@ -35,6 +38,9 @@ export async function requireKreatorWorkspace() {
     const me = await getMe(token);
     if (!me?.kreator) {
       redirect("/daftar");
+    }
+    if (me.kreator.statusVerifikasi !== "TERVERIFIKASI") {
+      redirect("/menunggu-verifikasi");
     }
     return { session, kreator: me.kreator };
   } catch {

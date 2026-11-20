@@ -24,13 +24,13 @@ export default function KetentuanPage() {
           <div className="space-y-4 border-t border-[var(--color-rule)] pt-6">
             <h2 className="title-1 text-[var(--color-ink)]">Tanpa Transaksi di Dalam Sistem</h2>
             <p className="body-6 text-[var(--color-ink-2)]">
-              Sesuai aturan bisnis BR-06, seluruh kesepakatan harga, pemesanan produk, maupun
-              pembayaran jasa kreator dilakukan langsung antar pihak di luar sistem.
+              Seluruh kesepakatan harga, pemesanan produk, maupun pembayaran jasa kreator dilakukan
+              langsung antar pihak di luar sistem tanpa potongan biaya.
             </p>
             <h2 className="title-1 text-[var(--color-ink)]">Keputusan Akhir di Tangan Pemilik</h2>
             <p className="body-6 text-[var(--color-ink-2)]">
-              Skor peringkat Simple Additive Weighting bersifat rekomendasi pendukung (BR-04).
-              Pemilik UMKM tetap memegang kendali penuh atas pilihan akhir yang ditetapkan.
+              Skor peringkat Simple Additive Weighting bersifat rekomendasi pendukung. Pemilik UMKM
+              tetap memegang kendali penuh atas pilihan akhir yang ditetapkan.
             </p>
           </div>
         </article>

@@ -25,12 +25,12 @@ func GetEstimasiStok(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
 	var list []models.EstimasiStok
-	config.DB.Where("umkmId = ?", umkm.ID).Order("dibuatPada DESC").Find(&list)
+	config.DB.Where(`"umkmId" = ?`, umkm.ID).Order(`"dibuatPada" DESC`).Find(&list)
 
 	return utils.SendSuccess(c, fiber.StatusOK, list, "Riwayat estimasi stok berhasil dimuat.")
 }
@@ -46,9 +46,12 @@ func CreateEstimasiStok(c *fiber.Ctx) error {
 	if strings.TrimSpace(req.NamaProduk) == "" {
 		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Nama produk wajib diisi.")
 	}
+	if req.RerataPenjualan < 0 || req.FaktorPenyesuaian <= 0 || req.StokSaatIni < 0 || req.PerkiraanPermintaan < 0 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Parameter penjualan, stok, dan perkiraan permintaan tidak boleh negatif, serta faktor penyesuaian harus > 0.")
+	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 

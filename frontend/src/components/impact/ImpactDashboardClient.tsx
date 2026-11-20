@@ -15,6 +15,9 @@ import {
   ArrowUpRight,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
+import { LocalClusterMap } from "@/components/ui/LocalClusterMap";
+import { BeforeAfterSlider } from "@/components/ui/BeforeAfterSlider";
+import { downloadCsvFile } from "@/lib/csv";
 import { cn } from "@/lib/cn";
 
 export interface ImpactCategoryRow {
@@ -49,16 +52,10 @@ export interface ImpactSummaryData {
   perLokasi: ImpactLocationRow[];
 }
 
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value);
-  if (raw.includes(",") || raw.includes('"') || raw.includes("\n")) {
-    return `"${raw.replace(/"/g, '""')}"`;
-  }
-  return raw;
-}
-
 export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
   const [chartMetric, setChartMetric] = React.useState<"kunjungan" | "umkmAktif">("kunjungan");
+  const [hoveredCatId, setHoveredCatId] = React.useState<string | null>(null);
+
   const maxCategoryValue = Math.max(
     1,
     ...data.perKategori.map((row) => (chartMetric === "kunjungan" ? row.kunjungan : row.umkmAktif))
@@ -79,9 +76,15 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
       ? Math.round((data.keputusanSesuaiSaran / data.totalKeputusanSaw) * 100)
       : 0;
 
+  const adjustedDecisions = Math.max(0, data.totalKeputusanSaw - data.keputusanSesuaiSaran);
+
+  // Donut Ring SVG math (r = 44, circumference = 2 * pi * 44 ≈ 276.46)
+  const donutRadius = 44;
+  const donutCirc = 2 * Math.PI * donutRadius;
+  const alignedStroke = (sawAlignmentRate / 100) * donutCirc;
+
   function handleDownloadCsv() {
-    const lines: string[] = [
-      "Bagian,Nama,UMKM Aktif,Kreator Aktif,Produk Aktif,Kunjungan Etalase",
+    const rows: Array<Array<string | number>> = [
       [
         "Ringkasan Ekosistem",
         "Total Platform",
@@ -89,36 +92,30 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
         data.kreatorAktif,
         data.perKategori.reduce((acc, item) => acc + item.produkAktif, 0),
         data.totalKunjungan,
-      ]
-        .map(escapeCsvCell)
-        .join(","),
-      ...data.perKategori.map((k) =>
-        ["Kategori UMKM", k.nama, k.umkmAktif, 0, k.produkAktif, k.kunjungan]
-          .map(escapeCsvCell)
-          .join(",")
-      ),
-      ...data.perLokasi.map((l) =>
-        ["Area Kecamatan", `${l.nama} (${l.kota})`, l.umkmAktif, l.kreatorAktif, 0, l.kunjungan]
-          .map(escapeCsvCell)
-          .join(",")
-      ),
+      ],
+      ...data.perKategori.map((k) => [
+        "Kategori UMKM",
+        k.nama,
+        k.umkmAktif,
+        0,
+        k.produkAktif,
+        k.kunjungan,
+      ]),
+      ...data.perLokasi.map((l) => [
+        "Area Kecamatan",
+        `${l.nama} (${l.kota})`,
+        l.umkmAktif,
+        l.kreatorAktif,
+        0,
+        l.kunjungan,
+      ]),
     ];
 
-    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "laporan-dampak-pasar-lokal-pintar.csv";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  function handlePrintPdf() {
-    window.print();
+    downloadCsvFile(
+      "laporan-dampak-pasar-lokal-pintar.csv",
+      ["Bagian", "Nama", "UMKM Aktif", "Kreator Aktif", "Produk Aktif", "Kunjungan Etalase"],
+      rows
+    );
   }
 
   return (
@@ -128,8 +125,8 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
         <div className="space-y-0.5">
           <p className="body-4 text-[var(--color-ink)]">Data Aktual Teragregasi Langsung</p>
           <p className="caption-2">
-            Terakhir diperbarui: <span className="num font-medium">{data.diperbaruiLabel}</span> (hanya
-            menghitung mitra terverifikasi)
+            Terakhir diperbarui: <span className="num font-medium">{data.diperbaruiLabel}</span>{" "}
+            (hanya menghitung mitra terverifikasi)
           </p>
         </div>
 
@@ -138,96 +135,153 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
             <FileCsv size={18} weight="regular" aria-hidden="true" />
             <span>Unduh CSV</span>
           </Button>
-          <Button type="button" variant="primary" size="sm" onClick={handlePrintPdf}>
+          <Button type="button" variant="primary" size="sm" onClick={() => window.print()}>
             <Printer size={18} weight="regular" aria-hidden="true" />
             <span>Cetak / PDF</span>
           </Button>
         </div>
       </div>
 
-      {/* Primary KPI Grid (FR-53) */}
-      <section aria-label="Metrik dampak utama ekosistem" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-3">
+      {/* Primary KPI Grid */}
+      <section
+        aria-label="Metrik dampak utama ekosistem"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        <div className="surface-elevated p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="caption-1">UMKM Aktif Terverifikasi</span>
             <Storefront size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
-          <p className="heading-2 num text-[var(--color-ink)]">{data.umkmAktif}</p>
+          <p className="heading-2 font-mono num text-[var(--color-ink)]">{data.umkmAktif}</p>
           <p className="caption-4">
             <span className="num">{data.umkmMenunggu}</span> pengajuan masih menunggu kurasi admin
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-3">
+        <div className="surface-elevated p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="caption-1">Kreator Lokal Aktif</span>
             <Palette size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
-          <p className="heading-2 num text-[var(--color-ink)]">{data.kreatorAktif}</p>
-          <p className="caption-4">Fotografer, desainer kemasan, & konten kreator</p>
+          <p className="heading-2 font-mono num text-[var(--color-ink)]">{data.kreatorAktif}</p>
+          <p className="caption-4">Fotografer, desainer kemasan, &amp; konten kreator</p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-3">
+        <div className="surface-elevated p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="caption-1">Permintaan Jasa Terpenuhi</span>
             <Handshake size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
-          <p className="heading-2 num text-[var(--color-ink)]">
+          <p className="heading-2 font-mono num text-[var(--color-ink)]">
             {data.permintaanTerpenuhi}
             <span className="text-[var(--text-lg)] text-[var(--color-muted)] font-normal">
               /{data.permintaanTotal}
             </span>
           </p>
           <p className="caption-4">
-            Tingkat kecocokan terproses: <span className="num font-semibold">{fulfillmentRate}%</span>
+            Tingkat kecocokan terproses:{" "}
+            <span className="num font-semibold text-[var(--color-accent)]">{fulfillmentRate}%</span>
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-3">
+        <div className="surface-elevated p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="caption-1">Total Kunjungan Etalase</span>
             <Eye size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
-          <p className="heading-2 num text-[var(--color-ink)]">
+          <p className="heading-2 font-mono num text-[var(--color-ink)]">
             {data.totalKunjungan.toLocaleString("id-ID")}
           </p>
-          <p className="caption-4">Kunjungan via direktori & pemindaian QR</p>
+          <p className="caption-4">Kunjungan via direktori &amp; pemindaian QR</p>
         </div>
       </section>
 
-      {/* Secondary Decision Transparency Ribbon */}
+      {/* SAW Decision Transparency Donut Ring + Adoption Summary */}
       <section
-        aria-label="Adopsi keputusan terstruktur"
-        className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-5 grid grid-cols-1 md:grid-cols-3 gap-5"
+        aria-label="Adopsi keputusan terstruktur SAW"
+        className="surface-elevated p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
       >
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 caption-4">
-            <Scales size={15} weight="regular" aria-hidden="true" />
-            <span>Keputusan SAW Tercatat</span>
+        <div className="md:col-span-4 flex items-center gap-5">
+          <svg
+            width="112"
+            height="112"
+            viewBox="0 0 112 112"
+            role="img"
+            aria-label={`Proporsi keselarasan keputusan SAW: ${sawAlignmentRate}% mengikuti peringkat #1`}
+            className="shrink-0"
+          >
+            <circle
+              cx="56"
+              cy="56"
+              r={donutRadius}
+              fill="none"
+              stroke="var(--color-paper-3)"
+              strokeWidth="12"
+            />
+            <circle
+              cx="56"
+              cy="56"
+              r={donutRadius}
+              fill="none"
+              stroke="var(--color-accent)"
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeDasharray={`${alignedStroke} ${donutCirc}`}
+              transform="rotate(-90 56 56)"
+            />
+            <text
+              x="56"
+              y="54"
+              textAnchor="middle"
+              fill="var(--color-ink)"
+              fontSize="20"
+              fontWeight="600"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {sawAlignmentRate}%
+            </text>
+            <text x="56" y="70" textAnchor="middle" fill="var(--color-muted)" fontSize="9.5">
+              Selaras #1
+            </text>
+          </svg>
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 caption-4 text-[var(--color-accent)]">
+              <Scales size={15} weight="regular" aria-hidden="true" />
+              <span>Transparansi SAW</span>
+            </div>
+            <p className="title-2 text-[var(--color-ink)]">Keselarasan Rekomendasi</p>
+            <p className="caption-4">
+              <strong className="num text-[var(--color-ink)]">{data.keputusanSesuaiSaran}</strong>{" "}
+              mengikuti #1 / <strong className="num text-[var(--color-ink)]">{adjustedDecisions}</strong>{" "}
+              penyesuaian pemilik
+            </p>
           </div>
-          <p className="title-1 num text-[var(--color-ink)]">{data.totalKeputusanSaw} keputusan</p>
-          <p className="caption-2">Gabungan seleksi kreator jasa dan supplier bahan baku</p>
         </div>
-        <div className="space-y-1">
-          <p className="caption-4">Keselarasan Saran Teratas</p>
-          <p className="title-1 num text-[var(--color-accent)]">{sawAlignmentRate}%</p>
-          <p className="caption-2">
-            Keputusan yang mengikuti peringkat #1 SAW (sisanya disertai alasan tertulis)
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="caption-4">Simulasi Stok Harian Tersimpan</p>
-          <p className="title-1 num text-[var(--color-ink)]">{data.totalEstimasiStok} perhitungan</p>
-          <p className="caption-2">Membantu UMKM menekan risiko bahan terbuang maupun kehabisan</p>
+
+        <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4 md:border-l md:border-[var(--color-rule)] md:pl-6">
+          <div className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
+            <p className="caption-4">Total Keputusan SAW Tercatat</p>
+            <p className="heading-4 font-mono num text-[var(--color-ink)]">
+              {data.totalKeputusanSaw} <span className="caption-2">keputusan</span>
+            </p>
+            <p className="caption-4">Gabungan seleksi kreator jasa &amp; supplier bahan baku</p>
+          </div>
+          <div className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
+            <p className="caption-4">Simulasi Stok Harian Tersimpan</p>
+            <p className="heading-4 font-mono num text-[var(--color-ink)]">
+              {data.totalEstimasiStok} <span className="caption-2">perhitungan</span>
+            </p>
+            <p className="caption-4">Membantu UMKM menekan risiko kehabisan maupun bahan terbuang</p>
+          </div>
         </div>
       </section>
 
-      {/* Two Custom Inline Data Visualizations (hallmark data-viz.md) */}
+      {/* Two Custom Inline Data Visualizations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Visualization 1: Category Impact Chart */}
+        {/* Visualization 1: Interactive Category Impact Bar Chart */}
         <section
           aria-labelledby="chart-kategori-heading"
-          className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 sm:p-6 space-y-5"
+          className="surface-card p-5 sm:p-6 space-y-5"
         >
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="space-y-1">
@@ -236,7 +290,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
                 <span>Distribusi Kategori UMKM</span>
               </div>
               <h2 id="chart-kategori-heading" className="heading-6 text-[var(--color-ink)]">
-                Sebaran Kunjungan & Usaha per Kategori
+                Sebaran Kunjungan &amp; Usaha per Kategori
               </h2>
             </div>
 
@@ -274,27 +328,43 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
             <svg
               role="img"
               aria-labelledby="svg-kat-title"
-              viewBox={`0 0 560 ${Math.max(120, data.perKategori.length * 54)}`}
+              viewBox={`0 0 560 ${Math.max(120, data.perKategori.length * 56)}`}
               className="w-full h-auto"
             >
               <title id="svg-kat-title">
-                Distribusi {chartMetric === "kunjungan" ? "kunjungan etalase" : "jumlah UMKM aktif"} berdasarkan kategori usaha
+                Distribusi {chartMetric === "kunjungan" ? "kunjungan etalase" : "jumlah UMKM aktif"}{" "}
+                berdasarkan kategori usaha
               </title>
+              {/* Subtle vertical guide gridlines */}
+              {[0.25, 0.5, 0.75, 1].map((step) => (
+                <line
+                  key={step}
+                  x1={step * 476}
+                  y1={4}
+                  x2={step * 476}
+                  y2={Math.max(112, data.perKategori.length * 56 - 6)}
+                  stroke="var(--color-rule)"
+                  strokeDasharray="3 4"
+                  strokeWidth="1"
+                  opacity="0.65"
+                />
+              ))}
               {data.perKategori.map((row, idx) => {
                 const value = chartMetric === "kunjungan" ? row.kunjungan : row.umkmAktif;
                 const pct = Math.max(3, Math.round((value / maxCategoryValue) * 100));
-                const barWidth = Math.round((pct / 100) * 320);
-                const y = idx * 54 + 10;
+                const barWidth = Math.min(476, Math.round((pct / 100) * 476));
+                const y = idx * 56 + 10;
+                const isHovered = hoveredCatId === row.id;
 
                 return (
-                  <g key={row.id} transform={`translate(0, ${y})`}>
-                    <text
-                      x="0"
-                      y="14"
-                      fill="var(--color-ink)"
-                      fontSize="13"
-                      fontWeight="600"
-                    >
+                  <g
+                    key={row.id}
+                    transform={`translate(0, ${y})`}
+                    onMouseEnter={() => setHoveredCatId(row.id)}
+                    onMouseLeave={() => setHoveredCatId(null)}
+                    style={{ cursor: "default" }}
+                  >
+                    <text x="0" y="14" fill="var(--color-ink)" fontSize="13" fontWeight="600">
                       {row.nama}
                     </text>
                     <text
@@ -313,7 +383,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
                     <rect
                       x="0"
                       y="24"
-                      width="480"
+                      width="476"
                       height="14"
                       rx="4"
                       fill="var(--color-paper-2)"
@@ -323,13 +393,13 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
                     <rect
                       x="0"
                       y="24"
-                      width={Math.min(480, Math.round((barWidth / 320) * 480))}
+                      width={barWidth}
                       height="14"
                       rx="4"
-                      fill="var(--color-accent)"
+                      fill={isHovered ? "var(--color-ink)" : "var(--color-accent)"}
                     />
                     <text
-                      x="492"
+                      x="488"
                       y="35"
                       fill="var(--color-muted)"
                       fontSize="12"
@@ -342,7 +412,8 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
               })}
             </svg>
             <figcaption className="caption-4">
-              Sumber: agregasi etalase terverifikasi. Satuan kanan menunjukkan jumlah produk aktif tiap kategori.
+              Sumber: agregasi etalase terverifikasi. Satuan kanan menunjukkan jumlah produk aktif
+              tiap kategori.
             </figcaption>
           </figure>
         </section>
@@ -350,7 +421,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
         {/* Visualization 2: Location Distribution Chart */}
         <section
           aria-labelledby="chart-lokasi-heading"
-          className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 sm:p-6 space-y-5"
+          className="surface-card p-5 sm:p-6 space-y-5"
         >
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 caption-4">
@@ -358,7 +429,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
               <span>Jejaring Area Kecamatan</span>
             </div>
             <h2 id="chart-lokasi-heading" className="heading-6 text-[var(--color-ink)]">
-              Sebaran UMKM & Kreator per Wilayah
+              Sebaran UMKM &amp; Kreator per Wilayah
             </h2>
           </div>
 
@@ -416,11 +487,59 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
         </section>
       </div>
 
+      {/* Interactive District Cluster Map */}
+      <LocalClusterMap
+        clusters={data.perLokasi.map((l) => ({
+          id: l.id,
+          nama: l.nama,
+          kota: l.kota,
+          umkmCount: l.umkmAktif,
+          kreatorCount: l.kreatorAktif,
+          kunjungan: l.kunjungan,
+        }))}
+        hrefBase="/etalase"
+        title="Peta Klaster UMKM & Kreator per Kecamatan"
+        subtitle="Klik wilayah untuk langsung menelusuri etalase UMKM terverifikasi di kecamatan terkait."
+      />
+
+      {/* Visual Transformation Showcase (UMKM x Local Creator Collaboration) */}
+      <section aria-labelledby="transformasi-heading" className="space-y-4">
+        <div className="space-y-1 max-w-[65ch]">
+          <h2 id="transformasi-heading" className="heading-5 text-[var(--color-ink)]">
+            Ilustrasi Dampak Kolaborasi Visual UMKM × Kreator Lokal
+          </h2>
+          <p className="body-6 text-[var(--color-ink-2)]">
+            Geser tuas atau gunakan tombol panah keyboard untuk melihat perbedaan presentasi produk
+            awal dibanding arahan foto studio dan desain kemasan kreator lokal.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <BeforeAfterSlider
+            beforeSrc="/images/umkm-kuliner-sambal.jpg"
+            beforeAlt="Foto dokumentasi awal toples olahan kuliner sebelum penataan kemasan"
+            beforeLabel="Dokumentasi Awal"
+            afterSrc="/images/creator-packaging-design.jpg"
+            afterAlt="Konsep kemasan kraft, label rapi, dan pita tenun rancangan desainer lokal"
+            afterLabel="Arahan Desain Kemasan"
+            title="Peningkatan Identitas Kemasan Olahan Kuliner"
+            caption="Pilar 02: Desain label dan pouch siap pajang membantu UMKM tampil meyakinkan di etalase digital."
+          />
+          <BeforeAfterSlider
+            beforeSrc="/images/umkm-kriya-fashion.jpg"
+            beforeAlt="Tampilan produk kriya dan kulit sebelum pemotretan studio terarah"
+            beforeLabel="Foto Mandiri"
+            afterSrc="/images/creator-studio-session.jpg"
+            afterAlt="Hasil penataan pencahayaan alami dan komposisi katalog oleh fotografer lokal"
+            afterLabel="Sesi Foto Studio Lokal"
+            title="Penataan Foto Katalog Kriya & Wastra"
+            caption="Pilar 01 & 02: Foto katalog yang tajam mempermudah calon pembeli mengenali kualitas bahan secara langsung."
+          />
+        </div>
+      </section>
+
       {/* Structured Data Table */}
-      <section
-        aria-labelledby="tabel-wilayah-heading"
-        className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 sm:p-6 space-y-4"
-      >
+      <section aria-labelledby="tabel-wilayah-heading" className="surface-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 id="tabel-wilayah-heading" className="heading-6 text-[var(--color-ink)]">
@@ -439,7 +558,6 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
           </Link>
         </div>
 
-        {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto rounded-[var(--radius-input)] border border-[var(--color-rule)]">
           <table className="w-full text-left border-collapse">
             <thead className="bg-[var(--color-paper-2)] border-b border-[var(--color-rule)]">
@@ -467,7 +585,6 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
           </table>
         </div>
 
-        {/* Mobile Cards (390px overflow-free) */}
         <div className="md:hidden space-y-2.5">
           {data.perLokasi.map((loc) => (
             <div
@@ -499,4 +616,3 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
     </div>
   );
 }
-

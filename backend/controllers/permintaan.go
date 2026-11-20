@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"math"
 	"strings"
 	"time"
 
@@ -40,14 +41,14 @@ func CreatePermintaanJasa(c *fiber.Ctx) error {
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
 	brief := models.PermintaanJasa{
 		ID:           "pmj_" + uuid.New().String()[:12],
 		UmkmID:       umkm.ID,
-		KategoriJasa: req.KategoriJasa,
+		KategoriJasa: strings.TrimSpace(req.KategoriJasa),
 		Deskripsi:    strings.TrimSpace(req.Deskripsi),
 		AnggaranMaks: req.AnggaranMaks,
 		TenggatHari:  req.TenggatHari,
@@ -65,13 +66,20 @@ func CreatePermintaanJasa(c *fiber.Ctx) error {
 }
 
 func GetPermintaanJasaDetail(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
 	id := c.Params("id")
+
+	var umkm models.Umkm
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
+	}
 
 	var brief models.PermintaanJasa
 	if err := config.DB.
 		Preload("Umkm").
 		Preload("KreatorTerpilih").
-		Where("id = ?", id).
+		Preload("HistoriKerja").
+		Where(`"id" = ? AND "umkmId" = ?`, id, umkm.ID).
 		First(&brief).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Permintaan jasa tidak ditemukan.")
 	}
@@ -87,18 +95,32 @@ func RecordWorkCompletion(c *fiber.Ctx) error {
 		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
 	}
 
+	if req.Selesai && (req.Rating < 1 || req.Rating > 5) {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Rating hasil kerja selesai harus antara 1 sampai 5.")
+	}
+	storedRating := 0
+	if req.Selesai {
+		storedRating = req.Rating
+	}
+
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
 	var brief models.PermintaanJasa
-	if err := config.DB.Where("id = ? AND umkmId = ?", req.PermintaanID, umkm.ID).First(&brief).Error; err != nil {
+	if err := config.DB.Where(`"id" = ? AND "umkmId" = ?`, req.PermintaanID, umkm.ID).First(&brief).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Permintaan jasa tidak ditemukan.")
 	}
 
 	if brief.KreatorTerpilihID == nil {
 		return utils.SendError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Belum ada kreator yang terpilih untuk pekerjaan ini.")
+	}
+
+	var existingCount int64
+	config.DB.Model(&models.HistoriKerja{}).Where(`"permintaanId" = ?`, brief.ID).Count(&existingCount)
+	if existingCount > 0 {
+		return utils.SendError(c, fiber.StatusConflict, "ALREADY_RECORDED", "Hasil kerja sama untuk permintaan ini sudah pernah dicatat.")
 	}
 
 	newStatus := "BATAL"
@@ -118,16 +140,40 @@ func RecordWorkCompletion(c *fiber.Ctx) error {
 			UmkmID:       umkm.ID,
 			KreatorID:    *brief.KreatorTerpilihID,
 			Selesai:      req.Selesai,
-			Rating:       req.Rating,
+			Rating:       storedRating,
 			Catatan:      &catatan,
 			DicatatPada:  time.Now(),
 		}
-		return tx.Create(&history).Error
+		if err := tx.Create(&history).Error; err != nil {
+			return err
+		}
+
+		// Hanya hitung ulang ratingHistori dari pekerjaan yang benar-benar selesai
+		var completedCount int64
+		if err := tx.Model(&models.HistoriKerja{}).
+			Where(`"kreatorId" = ? AND "selesai" = ? AND "rating" > 0`, *brief.KreatorTerpilihID, true).
+			Count(&completedCount).Error; err != nil {
+			return err
+		}
+		if completedCount > 0 {
+			var avgRating float64
+			if err := tx.Model(&models.HistoriKerja{}).
+				Where(`"kreatorId" = ? AND "selesai" = ? AND "rating" > 0`, *brief.KreatorTerpilihID, true).
+				Select(`COALESCE(AVG("rating"), 4.5)`).
+				Scan(&avgRating).Error; err != nil {
+				return err
+			}
+			rounded := math.Round(avgRating*10) / 10
+			return tx.Model(&models.Kreator{}).
+				Where(`"id" = ?`, *brief.KreatorTerpilihID).
+				Update("ratingHistori", rounded).Error
+		}
+		return nil
 	})
 
 	if err != nil {
 		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memperbarui status kerja sama.")
 	}
 
-	return utils.SendSuccess(c, fiber.StatusOK, nil, "Status kerja sama berhasil dicatat.")
+	return utils.SendSuccess(c, fiber.StatusOK, nil, "Status kerja sama dan rating kreator berhasil dicatat.")
 }

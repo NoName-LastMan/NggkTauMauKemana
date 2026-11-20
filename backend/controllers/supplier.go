@@ -12,12 +12,13 @@ import (
 )
 
 type SupplierRequest struct {
+	ID             string  `json:"id"`
 	Nama           string  `json:"nama"`
 	BahanUtama     string  `json:"bahanUtama"`
 	HargaPerUnit   int     `json:"hargaPerUnit"`
 	KualitasSkor   float64 `json:"kualitasSkor"`
 	WaktuKirimHari int     `json:"waktuKirimHari"`
-	Tersedia       bool    `json:"tersedia"`
+	Tersedia       *bool   `json:"tersedia"`
 	Kontak         string  `json:"kontak"`
 }
 
@@ -25,12 +26,12 @@ func GetSuppliers(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
 	var suppliers []models.Supplier
-	config.DB.Where("umkmId = ?", umkm.ID).Find(&suppliers)
+	config.DB.Where(`"umkmId" = ?`, umkm.ID).Find(&suppliers)
 
 	return utils.SendSuccess(c, fiber.StatusOK, suppliers, "Daftar supplier berhasil dimuat.")
 }
@@ -44,12 +45,23 @@ func CreateSupplier(c *fiber.Ctx) error {
 	}
 
 	if strings.TrimSpace(req.Nama) == "" || req.HargaPerUnit <= 0 {
-		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Nama supplier dan harga yang valid wajib diisi.")
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Nama supplier dan harga per unit (> 0) wajib diisi.")
+	}
+	if req.WaktuKirimHari < 1 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Waktu kirim minimal 1 hari agar dapat dinilai pada mesin SAW.")
+	}
+	if req.KualitasSkor < 1 || req.KualitasSkor > 5 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Skor kualitas supplier harus berada di rentang 1 sampai 5.")
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
+	}
+
+	tersedia := true
+	if req.Tersedia != nil {
+		tersedia = *req.Tersedia
 	}
 
 	supplier := models.Supplier{
@@ -60,7 +72,7 @@ func CreateSupplier(c *fiber.Ctx) error {
 		HargaPerUnit:   req.HargaPerUnit,
 		KualitasSkor:   req.KualitasSkor,
 		WaktuKirimHari: req.WaktuKirimHari,
-		Tersedia:       req.Tersedia,
+		Tersedia:       tersedia,
 		Kontak:         strings.TrimSpace(req.Kontak),
 	}
 
@@ -73,16 +85,30 @@ func CreateSupplier(c *fiber.Ctx) error {
 
 func UpdateSupplier(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
-	id := c.Params("id")
-
-	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
-		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
-	}
 
 	var req SupplierRequest
 	if err := c.BodyParser(&req); err != nil {
 		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
+	}
+
+	id := c.Params("id")
+	if id == "" {
+		id = strings.TrimSpace(req.ID)
+	}
+	if id == "" {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "ID supplier wajib diisi.")
+	}
+
+	var umkm models.Umkm
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
+	}
+
+	if req.HargaPerUnit < 0 || req.WaktuKirimHari < 0 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Harga dan waktu kirim tidak boleh bernilai negatif.")
+	}
+	if req.KualitasSkor != 0 && (req.KualitasSkor < 1 || req.KualitasSkor > 5) {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Skor kualitas supplier harus berada di rentang 1 sampai 5.")
 	}
 
 	updates := map[string]interface{}{}
@@ -101,12 +127,14 @@ func UpdateSupplier(c *fiber.Ctx) error {
 	if req.WaktuKirimHari > 0 {
 		updates["waktuKirimHari"] = req.WaktuKirimHari
 	}
-	updates["tersedia"] = req.Tersedia
+	if req.Tersedia != nil {
+		updates["tersedia"] = *req.Tersedia
+	}
 	if strings.TrimSpace(req.Kontak) != "" {
 		updates["kontak"] = strings.TrimSpace(req.Kontak)
 	}
 
-	result := config.DB.Model(&models.Supplier{}).Where("id = ? AND umkmId = ?", id, umkm.ID).Updates(updates)
+	result := config.DB.Model(&models.Supplier{}).Where(`"id" = ? AND "umkmId" = ?`, id, umkm.ID).Updates(updates)
 	if result.Error != nil || result.RowsAffected == 0 {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Supplier tidak ditemukan.")
 	}
@@ -122,11 +150,11 @@ func DeleteSupplier(c *fiber.Ctx) error {
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("penggunaId = ?", userID).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
-	result := config.DB.Where("id = ? AND umkmId = ?", id, umkm.ID).Delete(&models.Supplier{})
+	result := config.DB.Where(`"id" = ? AND "umkmId" = ?`, id, umkm.ID).Delete(&models.Supplier{})
 	if result.Error != nil || result.RowsAffected == 0 {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Supplier tidak ditemukan.")
 	}

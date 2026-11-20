@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { evaluateSaw, estimateDailyStock, type SawAlternative, type SawCriterion } from "./engine";
+import {
+  evaluateSaw,
+  estimateDailyStock,
+  analyzeSawSensitivity,
+  estimateStockFinancials,
+  type SawAlternative,
+  type SawCriterion,
+} from "./engine";
+import { buildAgreementWhatsAppHref, buildCreatorAgreementWhatsApp } from "./agreement";
 
 describe("Mesin Keputusan SAW (PRD Bagian 13 & 16)", () => {
   const creatorCriteria: SawCriterion[] = [
@@ -143,6 +151,71 @@ describe("Mesin Keputusan SAW (PRD Bagian 13 & 16)", () => {
     expect(stock.options).toHaveLength(3);
     expect(stock.options[1].units).toBe(40); // butuh 50, stok ada 10 -> tambah 40
     expect(stock.options[1].projectedLeftover).toBe(0);
+  });
+
+  it("menganalisis sensitivitas SAW dan menemukan titik balik akurat yang menukar pemenang #1", () => {
+    const alternatives: SawAlternative[] = [
+      { id: "k1", name: "Rina Studio", eligible: true, values: { harga: 150_000, rating: 4, kesesuaian: 4 }, meta: {} },
+      { id: "k2", name: "Bima Visual", eligible: true, values: { harga: 200_000, rating: 5, kesesuaian: 5 }, meta: {} },
+    ];
+
+    const sens = analyzeSawSensitivity(alternatives, creatorCriteria);
+    expect(sens.scenariosTested).toBeGreaterThan(0);
+    expect(sens.tippingPoint).not.toBeNull();
+    expect(sens.tippingPoint?.criterionId).toBe("harga");
+    expect(sens.tippingPoint?.newWinnerId).toBe("k1");
+
+    // Terapkan bobot titik balik -> pastikan pemenang benar-benar bergeser ke k1
+    const flippedCriteria = creatorCriteria.map((c) => ({
+      ...c,
+      weight: sens.tippingPoint!.targetWeights[c.id],
+    }));
+    const flipped = evaluateSaw(alternatives, flippedCriteria);
+    expect(flipped.ranked[0].alternative.id).toBe("k1");
+
+    // Kandidat dominan mutlak (menang di semua kriteria) tidak punya titik balik
+    const dominantAlts: SawAlternative[] = [
+      { id: "d1", name: "Unggul Mutlak", eligible: true, values: { harga: 100_000, rating: 5, kesesuaian: 5 }, meta: {} },
+      { id: "d2", name: "Kalah Semua", eligible: true, values: { harga: 250_000, rating: 3, kesesuaian: 3 }, meta: {} },
+    ];
+    const domSens = analyzeSawSensitivity(dominantAlts, creatorCriteria);
+    expect(domSens.stabilityPercent).toBe(100);
+    expect(domSens.status).toBe("STABIL");
+    expect(domSens.tippingPoint).toBeNull();
+  });
+
+  it("menghitung modal HPP, laba kotor, dan risiko sisa bahan untuk skenario stok", () => {
+    const stock = estimateDailyStock(40, 1.0, 10);
+    const fin = estimateStockFinancials(stock.options, stock.estimatedDemand, 10, 9_000, 18_000);
+    const rec = fin.find((o) => o.id === "rekomendasi")!;
+    expect(rec.modalBelanja).toBe(30 * 9_000);
+    expect(rec.estimasiOmzet).toBe(40 * 18_000);
+    expect(rec.estimasiLabaKotor).toBe(40 * 9_000);
+    // Downside demand = 85% * 40 = 34 -> sisa 6 unit * Rp 9.000 = Rp 54.000
+    expect(rec.risikoSisaRupiah).toBe(6 * 9_000);
+  });
+
+  it("menyusun pesan Smart Brief WhatsApp dan tautan aman", () => {
+    const msg = buildCreatorAgreementWhatsApp({
+      umkmNama: "Kedai Kopi Senja",
+      kreatorNama: "Studio Karsa Rina",
+      briefJudul: "Foto Produk Menu Baru",
+      briefDeskripsi: "15 foto katalog resolusi tinggi",
+      tenggatHari: 5,
+      anggaranMaks: 300_000,
+      tarifMulaiLabel: "Rp 180.000",
+      sawRank: 1,
+      sawScore: 0.892,
+      batasRevisi: "2x revisi minor",
+      skemaPembayaran: "DP 50% awal, 50% setelah file final",
+    });
+    expect(msg).toContain("Kedai Kopi Senja");
+    expect(msg).toContain("Studio Karsa Rina");
+    expect(msg).toContain("0% komisi");
+
+    const href = buildAgreementWhatsAppHref("0812-3456-7890", msg);
+    expect(href.startsWith("https://wa.me/6281234567890?text=")).toBe(true);
+    expect(buildAgreementWhatsAppHref("javascript:alert(1)", msg)).toBe("#");
   });
 });
 

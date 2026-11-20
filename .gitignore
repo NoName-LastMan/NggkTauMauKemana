@@ -1,34 +1,38 @@
-# ==============================================================================
-# Pasar Lokal Pintar - .gitignore
-# Stack: Next.js 16 + TypeScript + Tailwind CSS v4 + Prisma 7 + Vitest
-# ==============================================================================
+# Pasar Lokal Pintar (Go Fiber backend/ + Next.js frontend/ + Prisma)
 
-# --- Dependencies & Package Managers ---
-node_modules
+# Dependencies
 node_modules/
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-.pnpm-store/
 
-# --- Next.js & Production Builds ---
+# Next.js, TypeScript & build outputs
 .next/
-out/
-build/
-dist/
+/out/
+/frontend/out/
+/dist/
+/frontend/dist/
+/build/
+/frontend/build/
 .turbo/
 .swc/
-
-# --- TypeScript & Generated Types ---
 *.tsbuildinfo
 next-env.d.ts
-**/next-env.d.ts
 
-# --- Environment Variables & Secrets (tetap simpan .env.example di Git) ---
+# Go backend binaries & artifacts
+backend/server
+backend/main
+backend/bin/
+backend/tmp/
+backend/vendor/
+backend/uploads/
+uploads/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+
+# Secrets & environment (keep .env.example tracked)
 .env
 .env.*
 !.env.example
@@ -36,71 +40,44 @@ next-env.d.ts
 *.key
 *.crt
 
-# --- Prisma 7 & Local Database Artifacts ---
-/src/generated/prisma/
-/.prisma/
+# Prisma & local databases
+**/src/generated/prisma/
+prisma/generated/
+.prisma/
 *.db
 *.db-journal
-*.sqlite
-*.sqlite3
+*.sqlite*
 
-# --- Testing, Coverage, & Performance Reports ---
-/coverage/
-/.vitest/
-/test-results/
-/playwright-report/
-/blob-report/
+# Tests, caches & logs
+coverage/
+.vitest/
 .eslintcache
-.lighthouseci/
-lighthouse-*.json
-lighthouse-*.html
-
-# --- Deployment Platforms ---
-.vercel
-.netlify
-
-# --- Logs, Caches & Temp Files ---
-/logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 .cache/
+logs/
+*.log
 /tmp/
 /temp/
 *.tmp
 *.bak
 
-# --- Operating Systems (Windows, macOS, Linux) ---
+# Deployment
+.vercel/
+
+# OS & editors
 .DS_Store
-AppleDouble
-.LSOverride
 Thumbs.db
-ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
-*.lnk
-*~
-
-# --- IDEs & Code Editors ---
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
 *.swp
 *.swo
+*~
 
-# --- Local Tooling & Audit Cache ---
+# Local AI & analysis tooling
+graphify-out/
 .hallmark/
 .claude/
 .windsurf/
-
-# --- Backend Go Binaries ---
-backend/server
-backend/*.exe
-

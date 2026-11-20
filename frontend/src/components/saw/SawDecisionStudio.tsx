@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   CheckCircle,
   CaretDown,
@@ -10,19 +10,47 @@ import {
   SlidersHorizontal,
   ArrowCounterClockwise,
   WarningCircle,
+  Sparkle,
+  Scales,
+  FileText,
+  WhatsappLogo,
+  Copy,
+  Printer,
 } from "@phosphor-icons/react";
 import {
+  analyzeSawSensitivity,
   evaluateSaw,
   type SawAlternative,
   type SawCriterion,
   type SawRankedAlternative,
 } from "@/lib/saw/engine";
+import {
+  buildAgreementWhatsAppHref,
+  buildCreatorAgreementWhatsApp,
+} from "@/lib/saw/agreement";
 import { Button } from "@/components/ui/Button";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { Field } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/StateViews";
+import { TactileSlider } from "@/components/ui/TactileSlider";
+import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
+
+export interface SawAgreementContext {
+  umkmNama: string;
+  briefJudul: string;
+  briefDeskripsi: string;
+  tenggatHari: number;
+  anggaranMaks: number;
+}
+
+export interface CandidateContactInfo {
+  kontak: string;
+  tarifLabel: string;
+  estimasiLabel: string;
+  lokasi: string;
+}
 
 export interface SawStudioProps {
   masalahJudul: string;
@@ -31,8 +59,14 @@ export interface SawStudioProps {
   alternatives: SawAlternative<Record<string, string | number>>[];
   initialCriteria: SawCriterion[];
   presets?: Array<{ label: string; weights: Record<string, number> }>;
+  agreementContext?: SawAgreementContext;
+  candidateContacts?: Record<string, CandidateContactInfo>;
+  hasExplicitFit?: boolean;
+  readOnlyReason?: string;
   returnPath: string;
 }
+
+const emptyFitSubscribe = () => () => {};
 
 export function SawDecisionStudio({
   masalahJudul,
@@ -41,23 +75,81 @@ export function SawDecisionStudio({
   alternatives,
   initialCriteria,
   presets = [],
+  agreementContext,
+  candidateContacts,
+  hasExplicitFit = false,
+  readOnlyReason,
   returnPath,
 }: SawStudioProps) {
   const router = useRouter();
+  const prefersReduced = useReducedMotion();
+
+  // Pulihkan skor kecocokan portofolio yang tersimpan saat brief dibuka ulang dari Dashboard/Riwayat
+  const storedFitRaw = React.useSyncExternalStore(
+    emptyFitSubscribe,
+    () => {
+      if (jenis !== "KREATOR" || !referensiId || hasExplicitFit) return "";
+      try {
+        return window.localStorage.getItem(`plp_fit_${referensiId}`) || "";
+      } catch {
+        return "";
+      }
+    },
+    () => ""
+  );
+
+  const effectiveAlternatives = React.useMemo(() => {
+    if (!storedFitRaw) return alternatives;
+    try {
+      const savedMap = JSON.parse(storedFitRaw) as Record<string, number>;
+      return alternatives.map((alt) => {
+        const savedScore = Number(savedMap[alt.id]);
+        if (Number.isFinite(savedScore) && savedScore >= 1 && savedScore <= 5) {
+          return {
+            ...alt,
+            values: { ...alt.values, kesesuaian: savedScore },
+          };
+        }
+        return alt;
+      });
+    } catch {
+      return alternatives;
+    }
+  }, [alternatives, storedFitRaw]);
   const [weights, setWeights] = React.useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
     for (const c of initialCriteria) map[c.id] = Math.round(c.weight * 100);
     return map;
   });
+  const [activePresetLabel, setActivePresetLabel] = React.useState<string>("Seimbang");
+  const [savedWeightsBeforeTip, setSavedWeightsBeforeTip] = React.useState<Record<string, number> | null>(null);
 
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const [modalCandidate, setModalCandidate] =
     React.useState<SawRankedAlternative<Record<string, string | number>> | null>(null);
+  const [committedCandidate, setCommittedCandidate] =
+    React.useState<SawRankedAlternative<Record<string, string | number>> | null>(null);
+  const [agreementCandidate, setAgreementCandidate] =
+    React.useState<SawRankedAlternative<Record<string, string | number>> | null>(null);
+  const [batasRevisi, setBatasRevisi] = React.useState("2x revisi minor");
+  const [skemaPembayaran, setSkemaPembayaran] = React.useState("DP 50% awal, 50% setelah file final");
+  const [copiedBrief, setCopiedBrief] = React.useState(false);
+  const copyBriefTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [alasan, setAlasan] = React.useState("");
   const [alasanError, setAlasanError] = React.useState<string | undefined>();
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyBriefTimerRef.current) clearTimeout(copyBriefTimerRef.current);
+      if (typeof document !== "undefined" && document.body.dataset.printTarget === "sheet") {
+        delete document.body.dataset.printTarget;
+      }
+    };
+  }, []);
 
   const liveCriteria: SawCriterion[] = React.useMemo(
     () =>
@@ -69,21 +161,49 @@ export function SawDecisionStudio({
   );
 
   const baselineEval = React.useMemo(
-    () => evaluateSaw(alternatives, initialCriteria),
-    [alternatives, initialCriteria]
+    () => evaluateSaw(effectiveAlternatives, initialCriteria),
+    [effectiveAlternatives, initialCriteria]
   );
 
   const evaluation = React.useMemo(
-    () => evaluateSaw(alternatives, liveCriteria),
-    [alternatives, liveCriteria]
+    () => evaluateSaw(effectiveAlternatives, liveCriteria),
+    [effectiveAlternatives, liveCriteria]
+  );
+
+  const sensitivity = React.useMemo(
+    () => analyzeSawSensitivity(effectiveAlternatives, liveCriteria),
+    [effectiveAlternatives, liveCriteria]
   );
 
   const topCandidate = evaluation.ranked[0] ?? null;
+  const runnerUp = evaluation.ranked[1] ?? null;
   const baselineTopId = baselineEval.ranked[0]?.alternative.id;
   const rankChanged =
     Boolean(topCandidate && baselineTopId) && topCandidate?.alternative.id !== baselineTopId;
 
-  function formatCriterionValue(criterionId: string, val: number, unit?: string): string {
+  // Head-to-head winner insight comparing #1 vs #2 in plain Indonesian
+  const headToHead = React.useMemo(() => {
+    if (!topCandidate || !runnerUp) return null;
+    const scoreGap = topCandidate.score - runnerUp.score;
+    let driverLabel = "";
+    let driverAdvantage = -Infinity;
+    for (const b1 of topCandidate.breakdown) {
+      const b2 = runnerUp.breakdown.find((x) => x.criterionId === b1.criterionId);
+      const diff = b1.contribution - (b2?.contribution ?? 0);
+      if (diff > driverAdvantage) {
+        driverAdvantage = diff;
+        driverLabel = b1.label;
+      }
+    }
+    return {
+      scoreGap,
+      driverLabel,
+      driverAdvantage,
+      tight: scoreGap < 0.035,
+    };
+  }, [topCandidate, runnerUp]);
+
+  function formatCriterionValue(val: number, unit?: string): string {
     if (unit === "Rp") return formatRupiah(val);
     if (unit === "hari") return `${val} hari`;
     return Number.isInteger(val) ? String(val) : val.toFixed(1);
@@ -93,6 +213,65 @@ export function SawDecisionStudio({
     const map: Record<string, number> = {};
     for (const c of initialCriteria) map[c.id] = Math.round(c.weight * 100);
     setWeights(map);
+    setSavedWeightsBeforeTip(null);
+    setActivePresetLabel("Seimbang");
+  }
+
+  function handleTryTippingPoint() {
+    if (!sensitivity.tippingPoint) return;
+    setSavedWeightsBeforeTip({ ...weights });
+    setActivePresetLabel("Titik Balik");
+    setWeights({ ...sensitivity.tippingPoint.targetWeights });
+  }
+
+  function handleRestoreBeforeTip() {
+    if (!savedWeightsBeforeTip) return;
+    setWeights(savedWeightsBeforeTip);
+    setSavedWeightsBeforeTip(null);
+    setActivePresetLabel("Kustom");
+  }
+
+  const activeAgreementMessage = React.useMemo(() => {
+    if (!agreementCandidate || !agreementContext) return "";
+    const contactInfo = candidateContacts?.[agreementCandidate.alternative.id];
+    return buildCreatorAgreementWhatsApp({
+      umkmNama: agreementContext.umkmNama,
+      kreatorNama: agreementCandidate.alternative.name,
+      briefJudul: agreementContext.briefJudul,
+      briefDeskripsi: agreementContext.briefDeskripsi,
+      tenggatHari: agreementContext.tenggatHari,
+      anggaranMaks: agreementContext.anggaranMaks,
+      tarifMulaiLabel:
+        contactInfo?.tarifLabel ||
+        String(agreementCandidate.alternative.meta.Tarif ?? "-"),
+      sawRank: agreementCandidate.rank,
+      sawScore: agreementCandidate.score,
+      batasRevisi: batasRevisi.trim() || "2x revisi minor",
+      skemaPembayaran: skemaPembayaran.trim() || "Sesuai kesepakatan langsung",
+    });
+  }, [agreementCandidate, agreementContext, candidateContacts, batasRevisi, skemaPembayaran]);
+
+  async function handleCopyBrief() {
+    if (!activeAgreementMessage) return;
+    try {
+      await navigator.clipboard.writeText(activeAgreementMessage);
+      setCopiedBrief(true);
+      if (copyBriefTimerRef.current) clearTimeout(copyBriefTimerRef.current);
+      copyBriefTimerRef.current = setTimeout(() => setCopiedBrief(false), 2500);
+    } catch {
+      // ignore clipboard denial
+    }
+  }
+
+  function handlePrintAgreement() {
+    if (typeof window === "undefined") return;
+    document.body.dataset.printTarget = "sheet";
+    const cleanup = () => {
+      delete document.body.dataset.printTarget;
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
   }
 
   async function handleCommitDecision(e: React.FormEvent) {
@@ -102,7 +281,7 @@ export function SawDecisionStudio({
     const isDifferentFromTop = modalCandidate.alternative.id !== topCandidate.alternative.id;
     if (isDifferentFromTop && alasan.trim().length < 10) {
       setAlasanError(
-        "Karena pilihan berbeda dari rekomendasi teratas, tulis alasan minimal 10 karakter (BR-05 / FR-51)."
+        "Karena pilihan berbeda dari rekomendasi teratas, tulis alasan minimal 10 karakter agar terdokumentasi."
       );
       return;
     }
@@ -117,55 +296,59 @@ export function SawDecisionStudio({
         normalizedWeightsMap[c.label] = Number(c.normalizedWeight.toFixed(4));
       }
 
-      const res = await fetch("/api/saw/commit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jenis,
-          judul: masalahJudul,
-          referensiId,
-          pilihanAkhirId: modalCandidate.alternative.id,
-          pilihanAkhirNama: modalCandidate.alternative.name,
-          rekomendasiTeratasId: topCandidate.alternative.id,
-          rekomendasiTeratasNama: topCandidate.alternative.name,
-          alasan: isDifferentFromTop
-            ? alasan.trim()
-            : alasan.trim() || "Mengikuti rekomendasi peringkat teratas mesin SAW.",
-          bobotDipakai: normalizedWeightsMap,
-          ringkasanMasukan: {
-            kandidatLolos: evaluation.ranked.length,
-            kandidatGugur: evaluation.excluded.length,
-            catatanGugur: evaluation.excluded.map((x) => `${x.name}: ${x.ineligibleReason}`).join("; "),
-          },
-          peringkatSnapshot: evaluation.ranked.map((r) => ({
-            id: r.alternative.id,
-            nama: r.alternative.name,
-            peringkat: r.rank,
-            skor: Number(r.score.toFixed(4)),
-            kontribusi: r.breakdown.map((b) => ({
-              kriteria: b.label,
-              nilaiAsli: b.rawValue,
-              normalisasi: Number(b.normalizedValue.toFixed(4)),
-              kontribusi: Number(b.contribution.toFixed(4)),
-            })),
-          })),
-        }),
-      });
+      const peringkatPayload = evaluation.ranked.map((r) => ({
+        id: r.alternative.id,
+        nama: r.alternative.name,
+        peringkat: r.rank,
+        skor: Number(r.score.toFixed(4)),
+        kontribusi: r.breakdown.map((b) => ({
+          kriteria: b.label,
+          nilaiAsli: b.rawValue,
+          normalisasi: Number(b.normalizedValue.toFixed(4)),
+          kontribusi: Number(b.contribution.toFixed(4)),
+        })),
+      }));
 
-      const data = await res.json();
-      if (!res.ok) {
-        setSaveError(data.error || "Keputusan belum tersimpan.");
-        return;
-      }
+      await clientApiFetch(
+        "/api/saw/commit",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            jenis,
+            judul: masalahJudul,
+            referensiId,
+            alternatifTerpilihId: modalCandidate.alternative.id,
+            peringkatTeratasId: topCandidate.alternative.id,
+            pilihanAkhir: modalCandidate.alternative.name,
+            rekomendasiSistem: topCandidate.alternative.name,
+            alasan: isDifferentFromTop
+              ? alasan.trim()
+              : alasan.trim() || "Mengikuti rekomendasi peringkat teratas mesin SAW.",
+            bobotDipakai: normalizedWeightsMap,
+            ringkasanMasukan: {
+              kandidatLolos: evaluation.ranked.length,
+              kandidatGugur: evaluation.excluded.length,
+              catatanGugur: evaluation.excluded
+                .map((x) => `${x.name}: ${x.ineligibleReason}`)
+                .join("; "),
+            },
+            peringkatJson: peringkatPayload,
+          }),
+        },
+        "Keputusan belum tersimpan."
+      );
 
+      setCommittedCandidate(modalCandidate);
       setModalCandidate(null);
       setAlasan("");
       setSavedSuccess(
         `Keputusan "${modalCandidate.alternative.name}" telah dicatat ke riwayat keputusan.`
       );
       router.refresh();
-    } catch {
-      setSaveError("Gangguan jaringan saat menyimpan keputusan. Coba lagi.");
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Gangguan jaringan saat menyimpan keputusan."
+      );
     } finally {
       setSaving(false);
     }
@@ -173,30 +356,58 @@ export function SawDecisionStudio({
 
   return (
     <div className="space-y-6">
+      {readOnlyReason && (
+        <div
+          role="status"
+          className="rounded-[var(--radius-card)] border border-[var(--color-amber)] bg-[var(--color-amber-subtle)] p-4 flex items-start gap-2.5 text-[var(--color-ink)] body-6"
+        >
+          <Info size={18} weight="regular" aria-hidden="true" className="text-[var(--color-amber)] shrink-0 mt-0.5" />
+          <span>{readOnlyReason}</span>
+        </div>
+      )}
+
       {savedSuccess && (
         <div
           role="status"
           className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 text-[var(--color-ink)] body-4">
-            <CheckCircle size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0" />
+            <CheckCircle
+              size={20}
+              weight="fill"
+              aria-hidden="true"
+              className="text-[var(--color-accent)] shrink-0"
+            />
             <span>{savedSuccess}</span>
           </div>
-          <Button href="/umkm/riwayat" variant="secondary" size="sm">
-            Lihat Riwayat Keputusan
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {jenis === "KREATOR" && agreementContext && committedCandidate && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setAgreementCandidate(committedCandidate)}
+              >
+                <FileText size={15} weight="regular" aria-hidden="true" />
+                <span>Buka Brief WA &amp; MoU</span>
+              </Button>
+            )}
+            <Button href="/umkm/riwayat" variant="secondary" size="sm">
+              Lihat Riwayat Keputusan
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* BR-01 / UT-03 Exclusion Transparency Banner */}
+      {/* Mandatory Filter Exclusion Transparency Banner */}
       {evaluation.excluded.length > 0 && (
         <details className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4">
           <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-[36px] body-4 text-[var(--color-ink)]">
             <span className="inline-flex items-center gap-2">
               <Info size={18} weight="regular" aria-hidden="true" className="text-[var(--color-amber)] shrink-0" />
               <span>
-                {evaluation.excluded.length} alternatif disaring keluar sebelum perhitungan SAW
-                (Aturan BR-01)
+                {evaluation.excluded.length} kandidat disaring keluar sebelum penilaian karena
+                belum memenuhi syarat wajib
               </span>
             </span>
             <span className="caption-4 underline">Lihat detail</span>
@@ -224,8 +435,8 @@ export function SawDecisionStudio({
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Sticky Sensitivity Analysis Panel (FR-33, FR-34) */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-5 space-y-5">
+          {/* Left Sticky Sensitivity Analysis Panel */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-8 surface-elevated p-5 space-y-5">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--color-rule)]">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal
@@ -234,7 +445,7 @@ export function SawDecisionStudio({
                   aria-hidden="true"
                   className="text-[var(--color-accent)]"
                 />
-                <h2 className="title-2 text-[var(--color-ink)]">Uji Sensitivitas Bobot</h2>
+                <h2 className="title-2 text-[var(--color-ink)]">Prioritas Bobot SAW</h2>
               </div>
               <button
                 type="button"
@@ -248,51 +459,71 @@ export function SawDecisionStudio({
             </div>
 
             {presets.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {presets.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setWeights(preset.weights)}
-                    className="btn btn--secondary btn--sm"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap gap-1.5">
+                {presets.map((preset) => {
+                  const active = activePresetLabel === preset.label;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setSavedWeightsBeforeTip(null);
+                        setWeights(preset.weights);
+                        setActivePresetLabel(preset.label);
+                      }}
+                      className={cn(
+                        "relative min-h-[34px] px-3 rounded-[var(--radius-pill)] border caption-4 cursor-pointer transition-colors",
+                        active
+                          ? "border-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                          : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="studio-preset-pill"
+                          transition={
+                            prefersReduced
+                              ? { duration: 0 }
+                              : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
+                          }
+                          className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--color-accent)]"
+                        />
+                      )}
+                      <span className="relative z-10">{preset.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             <div className="space-y-4">
               {evaluation.normalizedCriteria.map((c) => (
-                <div key={c.id} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`saw-weight-${c.id}`} className="body-4 text-[var(--color-ink)]">
+                <TactileSlider
+                  key={c.id}
+                  id={`saw-weight-${c.id}`}
+                  label={
+                    <>
                       {c.label}{" "}
                       <span className="caption-4 font-normal">
-                        ({c.direction === "cost" ? "Cost" : "Benefit"})
+                        ({c.direction === "cost" ? "Makin kecil makin baik" : "Makin besar makin baik"})
                       </span>
-                    </label>
-                    <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-accent)] num">
-                      {(c.normalizedWeight * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                  <input
-                    id={`saw-weight-${c.id}`}
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={weights[c.id] ?? 0}
-                    onChange={(e) =>
-                      setWeights((prev) => ({ ...prev, [c.id]: Number(e.target.value) }))
-                    }
-                    className="w-full min-h-[36px] accent-[var(--color-accent)] cursor-pointer"
-                  />
-                  <p className="caption-4">{c.plainDescription}</p>
-                </div>
+                    </>
+                  }
+                  min={0}
+                  max={100}
+                  value={weights[c.id] ?? 0}
+                  readout={`${(c.normalizedWeight * 100).toFixed(0)}%`}
+                  helperText={c.plainDescription}
+                  onChange={(val) => {
+                    setSavedWeightsBeforeTip(null);
+                    setActivePresetLabel("Kustom");
+                    setWeights((prev) => ({ ...prev, [c.id]: val }));
+                  }}
+                />
               ))}
             </div>
 
-            <div className="p-3.5 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper)] space-y-1">
+            <div className="p-3.5 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] space-y-1">
               <div className="flex items-center justify-between caption-4">
                 <span>Total input bobot</span>
                 <span className="font-mono num text-[var(--color-ink)]">
@@ -301,28 +532,113 @@ export function SawDecisionStudio({
               </div>
               <p className="caption-4">
                 {evaluation.weightsAutoNormalized
-                  ? "Total bobot otomatis dinormalkan agar jumlahnya sama dengan 1.00 (FR-34)."
-                  : "Jumlah bobot seimbang (1.00)."}
+                  ? "Total bobot otomatis dinormalkan proporsional ke 100%."
+                  : "Proporsi bobot sudah tepat 100%."}
               </p>
               {rankChanged && topCandidate && (
                 <p className="caption-4 text-[var(--color-amber)] font-semibold pt-1">
-                  Peringkat teratas berubah menjadi {topCandidate.alternative.name} akibat perubahan
-                  bobot.
+                  Peringkat teratas bergeser ke {topCandidate.alternative.name} setelah bobot
+                  diubah.
                 </p>
               )}
             </div>
           </aside>
 
-          {/* Right: Live Ranked Candidates & Traceable Explanation (FR-30..32) */}
+          {/* Right: Head-to-Head Diff + Ranked Candidates */}
           <div className="lg:col-span-8 space-y-4">
+            {/* UI Innovation: Head-to-Head #1 vs #2 Diff + SAW Robustness Meter & Tipping Point */}
+            {headToHead && topCandidate && runnerUp && (
+              <div className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Sparkle
+                    size={18}
+                    weight="fill"
+                    aria-hidden="true"
+                    className="text-[var(--color-accent)] shrink-0 mt-0.5"
+                  />
+                  <div className="space-y-1">
+                    <p className="body-4 text-[var(--color-ink)]">
+                      Mengapa {topCandidate.alternative.name} di peringkat #1?
+                    </p>
+                    <p className="body-6 text-[var(--color-ink-2)]">
+                      Unggul{" "}
+                      <strong className="font-mono num text-[var(--color-ink)]">
+                        +{headToHead.scoreGap.toFixed(4)}
+                      </strong>{" "}
+                      dari peringkat #2 (<strong>{runnerUp.alternative.name}</strong>), dengan
+                      pembeda utama pada kriteria <strong>{headToHead.driverLabel}</strong>.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[var(--color-rule)]">
+                  <div className="flex flex-wrap items-center gap-2 caption-4">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono num text-[var(--color-ink)]">
+                      <Scales
+                        size={14}
+                        weight="regular"
+                        aria-hidden="true"
+                        className="text-[var(--color-accent)]"
+                      />
+                      <span>
+                        Ketahanan: {sensitivity.stabilityPercent}% (
+                        {sensitivity.status === "STABIL"
+                          ? "Stabil"
+                          : sensitivity.status === "CUKUP_STABIL"
+                            ? "Cukup Stabil"
+                            : "Sensitif"}
+                        )
+                      </span>
+                    </span>
+                    {sensitivity.tippingPoint ? (
+                      <span className="text-[var(--color-ink-2)]">
+                        Titik balik: jika <strong>{sensitivity.tippingPoint.criterionLabel}</strong>{" "}
+                        dinaikkan ke{" "}
+                        <strong className="font-mono num">{sensitivity.tippingPoint.toPercent}%</strong>
+                        , peringkat #1 berpindah ke{" "}
+                        <strong>{sensitivity.tippingPoint.newWinnerName}</strong>.
+                      </span>
+                    ) : (
+                      <span className="text-[var(--color-ink-2)]">
+                        Keunggulan dominan pada semua skenario uji bobot (±15%).
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {savedWeightsBeforeTip && (
+                      <Button
+                        type="button"
+                        variant="quiet"
+                        size="sm"
+                        onClick={handleRestoreBeforeTip}
+                      >
+                        Kembalikan Bobot
+                      </Button>
+                    )}
+                    {sensitivity.tippingPoint && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleTryTippingPoint}
+                      >
+                        Uji Titik Balik
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="body-4 text-[var(--color-ink-2)]">
-                Menampilkan <strong className="num text-[var(--color-ink)]">{evaluation.ranked.length}</strong>{" "}
+                Menampilkan{" "}
+                <strong className="num text-[var(--color-ink)]">{evaluation.ranked.length}</strong>{" "}
                 kandidat lolos syarat wajib
               </p>
               <span className="caption-4">
-                Klik &quot;Lihat rincian hitungan&quot; untuk menelusuri nilai normalisasi per
-                kriteria
+                Klik &quot;Lihat rincian hitungan&quot; untuk memeriksa rumus normalisasi
               </span>
             </div>
 
@@ -330,16 +646,27 @@ export function SawDecisionStudio({
               {evaluation.ranked.map((row) => {
                 const isTop = row.rank === 1;
                 const isExpanded = expandedId === row.alternative.id;
-                const segmentOpacities = [1, 0.7, 0.45, 0.25];
+                const segmentColors = [
+                  "var(--color-accent)",
+                  "var(--color-ink-2)",
+                  "var(--color-amber)",
+                  "var(--color-muted)",
+                ];
 
                 return (
                   <motion.article
-                    layout
+                    layout={!prefersReduced}
                     key={row.alternative.id}
-                    transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+                    }
                     className={cn(
-                      "rounded-[var(--radius-card)] border bg-[var(--color-paper)] p-5 space-y-4",
-                      isTop ? "border-[var(--color-accent)]" : "border-[var(--color-rule)]"
+                      "rounded-[var(--radius-card)] border bg-[var(--surface-elevated)] p-5 space-y-4 transition-shadow",
+                      isTop
+                        ? "border-[var(--color-accent)] shadow-[var(--shadow-elevated)]"
+                        : "border-[var(--color-rule)] shadow-[var(--shadow-card)]"
                     )}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -373,7 +700,7 @@ export function SawDecisionStudio({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
                         <div className="text-left sm:text-right">
                           <span className="caption-4 block">Skor Total SAW</span>
                           <span className="heading-5 font-mono text-[var(--color-ink)] num">
@@ -381,22 +708,37 @@ export function SawDecisionStudio({
                           </span>
                         </div>
 
+                        {jenis === "KREATOR" && agreementContext && (
+                          <Button
+                            type="button"
+                            variant="quiet"
+                            size="sm"
+                            className="border border-[var(--color-rule)]"
+                            onClick={() => setAgreementCandidate(row)}
+                          >
+                            <FileText size={15} weight="regular" aria-hidden="true" />
+                            <span>Brief &amp; MoU</span>
+                          </Button>
+                        )}
+
                         <Button
                           variant={isTop ? "primary" : "secondary"}
                           size="md"
+                          disabled={Boolean(readOnlyReason)}
                           onClick={() => {
+                            if (readOnlyReason) return;
                             setModalCandidate(row);
                             setAlasan("");
                             setAlasanError(undefined);
                             setSaveError(null);
                           }}
                         >
-                          Tetapkan Pilihan Ini
+                          {readOnlyReason ? "Pilihan Terkunci" : "Tetapkan Pilihan"}
                         </Button>
                       </div>
                     </div>
 
-                    {/* Stacked Contribution Bar (hallmark data-viz.md: horizontal bar from 0, lightness ramp) */}
+                    {/* Stacked Contribution Bar */}
                     <div className="space-y-2">
                       <div className="h-3 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden flex">
                         {row.breakdown.map((item, idx) => (
@@ -404,8 +746,7 @@ export function SawDecisionStudio({
                             key={item.criterionId}
                             style={{
                               width: `${Math.max(0, item.contribution * 100)}%`,
-                              backgroundColor: "var(--color-accent)",
-                              opacity: segmentOpacities[idx % segmentOpacities.length],
+                              backgroundColor: segmentColors[idx % segmentColors.length],
                             }}
                             className="h-full transition-opacity duration-300 ease-[var(--ease-out)]"
                             title={`${item.label}: +${item.contribution.toFixed(4)}`}
@@ -415,15 +756,21 @@ export function SawDecisionStudio({
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap gap-x-4 gap-y-1 caption-4 num">
-                          {row.breakdown.map((b) => {
+                          {row.breakdown.map((b, idx) => {
                             const crit = initialCriteria.find((c) => c.id === b.criterionId);
                             return (
-                              <span key={b.criterionId}>
-                                {b.label}:{" "}
-                                <strong className="text-[var(--color-ink)]">
-                                  {formatCriterionValue(b.criterionId, b.rawValue, crit?.unit)}
-                                </strong>{" "}
-                                (+{b.contribution.toFixed(3)})
+                              <span key={b.criterionId} className="inline-flex items-center gap-1.5">
+                                <span
+                                  className="h-2 w-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: segmentColors[idx % segmentColors.length] }}
+                                />
+                                <span>
+                                  {b.label}:{" "}
+                                  <strong className="text-[var(--color-ink)]">
+                                    {formatCriterionValue(b.rawValue, crit?.unit)}
+                                  </strong>{" "}
+                                  (+{b.contribution.toFixed(3)})
+                                </span>
                               </span>
                             );
                           })}
@@ -447,7 +794,7 @@ export function SawDecisionStudio({
                             weight="regular"
                             aria-hidden="true"
                             className={cn(
-                              "motion-safe:transition-transform motion-safe:duration-[var(--dur-short)] motion-safe:ease-[var(--ease-out)] motion-reduce:transition-none",
+                              "motion-safe:transition-transform motion-safe:duration-[var(--dur-short)] motion-safe:ease-[var(--ease-out)]",
                               isExpanded && "rotate-180"
                             )}
                           />
@@ -455,52 +802,65 @@ export function SawDecisionStudio({
                       </div>
                     </div>
 
-                    {/* Traceable Normalization Table (FR-32, NFR-05) */}
-                    {isExpanded && (
-                      <div className="pt-3 border-t border-[var(--color-rule)] overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                          <thead>
-                            <tr className="border-b border-[var(--color-rule)] caption-4">
-                              <th className="py-2 pr-4 font-medium">Kriteria</th>
-                              <th className="py-2 pr-4 font-medium">Arah</th>
-                              <th className="py-2 pr-4 font-medium">Nilai Awal</th>
-                              <th className="py-2 pr-4 font-medium">Rumus Normalisasi</th>
-                              <th className="py-2 pr-4 font-medium">Bobot</th>
-                              <th className="py-2 font-medium text-right">Kontribusi</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[var(--color-rule)] body-6">
-                            {row.breakdown.map((b) => {
-                              const crit = initialCriteria.find((c) => c.id === b.criterionId);
-                              return (
-                                <tr key={b.criterionId}>
-                                  <td className="py-2.5 pr-4 font-medium text-[var(--color-ink)]">
-                                    {b.label}
-                                  </td>
-                                  <td className="py-2.5 pr-4 caption-4">
-                                    {b.direction === "cost"
-                                      ? "Cost (min/x)"
-                                      : "Benefit (x/max)"}
-                                  </td>
-                                  <td className="py-2.5 pr-4 font-mono num">
-                                    {formatCriterionValue(b.criterionId, b.rawValue, crit?.unit)}
-                                  </td>
-                                  <td className="py-2.5 pr-4 font-mono num text-[var(--color-ink-2)]">
-                                    {b.formulaText}
-                                  </td>
-                                  <td className="py-2.5 pr-4 font-mono num">
-                                    {b.normalizedWeight.toFixed(2)}
-                                  </td>
-                                  <td className="py-2.5 font-mono num text-right font-semibold text-[var(--color-ink)]">
-                                    {b.contribution.toFixed(4)}
-                                  </td>
+                    {/* Smooth Animated Normalization Drawer */}
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: prefersReduced ? 0 : -4 }}
+                          transition={
+                            prefersReduced
+                              ? { duration: 0 }
+                              : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                          }
+                        >
+                          <div className="pt-3 border-t border-[var(--color-rule)] overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead>
+                                <tr className="border-b border-[var(--color-rule)] caption-4">
+                                  <th className="py-2 pr-4 font-medium">Kriteria</th>
+                                  <th className="py-2 pr-4 font-medium">Sifat</th>
+                                  <th className="py-2 pr-4 font-medium">Nilai Awal</th>
+                                  <th className="py-2 pr-4 font-medium">Normalisasi</th>
+                                  <th className="py-2 pr-4 font-medium">Bobot</th>
+                                  <th className="py-2 font-medium text-right">Kontribusi</th>
                                 </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
+                              </thead>
+                              <tbody className="divide-y divide-[var(--color-rule)] body-6">
+                                {row.breakdown.map((b) => {
+                                  const crit = initialCriteria.find((c) => c.id === b.criterionId);
+                                  return (
+                                    <tr key={b.criterionId}>
+                                      <td className="py-2.5 pr-4 font-medium text-[var(--color-ink)]">
+                                        {b.label}
+                                      </td>
+                                      <td className="py-2.5 pr-4 caption-4">
+                                        {b.direction === "cost"
+                                          ? "Cost (min/x)"
+                                          : "Benefit (x/max)"}
+                                      </td>
+                                      <td className="py-2.5 pr-4 font-mono num">
+                                        {formatCriterionValue(b.rawValue, crit?.unit)}
+                                      </td>
+                                      <td className="py-2.5 pr-4 font-mono num text-[var(--color-ink-2)]">
+                                        {b.formulaText}
+                                      </td>
+                                      <td className="py-2.5 pr-4 font-mono num">
+                                        {b.normalizedWeight.toFixed(2)}
+                                      </td>
+                                      <td className="py-2.5 font-mono num text-right font-semibold text-[var(--color-ink)]">
+                                        {b.contribution.toFixed(4)}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.article>
                 );
               })}
@@ -509,7 +869,7 @@ export function SawDecisionStudio({
         </div>
       )}
 
-      {/* Commit Final Decision Modal (BR-04, BR-05, FR-51) */}
+      {/* Commit Final Decision Modal */}
       <DialogModal
         open={Boolean(modalCandidate)}
         onClose={() => setModalCandidate(null)}
@@ -524,14 +884,14 @@ export function SawDecisionStudio({
           <form onSubmit={handleCommitDecision} className="space-y-4">
             {modalCandidate.alternative.id !== topCandidate.alternative.id ? (
               <div className="p-3.5 rounded-[8px] border border-[var(--color-amber)] bg-[var(--color-amber-subtle)] body-6 text-[var(--color-ink)]">
-                <strong>Catatan Aturan BR-05:</strong> Pilihan Anda berbeda dari rekomendasi teratas
-                sistem (<strong>{topCandidate.alternative.name}</strong>). Wajib sertakan alasan
-                tertulis sebelum menyimpan.
+                <strong>Catatan Penyesuaian Pemilik:</strong> Pilihan Anda berbeda dari rekomendasi
+                teratas sistem (<strong>{topCandidate.alternative.name}</strong>). Sertakan alasan
+                singkat agar riwayat keputusan tetap mudah dievaluasi.
               </div>
             ) : (
               <p className="body-6 text-[var(--color-ink-2)]">
-                Pilihan ini sesuai dengan rekomendasi peringkat teratas mesin SAW. Anda boleh
-                menambahkan catatan opsional untuk arsip keputusan.
+                Pilihan ini selaras dengan rekomendasi peringkat teratas mesin SAW. Anda boleh
+                menambahkan catatan opsional untuk arsip usaha.
               </p>
             )}
 
@@ -540,7 +900,7 @@ export function SawDecisionStudio({
               label="Alasan penetapan keputusan"
               required={modalCandidate.alternative.id !== topCandidate.alternative.id}
               error={alasanError}
-              helperText="Alasan tersimpan ke log riwayat agar dapat dievaluasi kembali."
+              helperText="Tersimpan ke buku riwayat keputusan usaha Anda."
             >
               {(props) => (
                 <textarea
@@ -575,7 +935,136 @@ export function SawDecisionStudio({
           </form>
         )}
       </DialogModal>
+
+      {/* Smart Brief WA & Printable 1-Page MoU Modal (Decent Work SDG 8) */}
+      <DialogModal
+        open={Boolean(agreementCandidate && agreementContext)}
+        onClose={() => setAgreementCandidate(null)}
+        title="Brief WhatsApp & Lembar Kesepakatan Kerja"
+        description="Rangkuman kerja sama transparan antara UMKM dan kreator lokal tanpa komisi platform."
+      >
+        {agreementCandidate && agreementContext && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+              <Field id="mou-revisi" label="Batas revisi disepakati">
+                {(props) => (
+                  <input
+                    {...props}
+                    value={batasRevisi}
+                    onChange={(e) => setBatasRevisi(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+              <Field id="mou-bayar" label="Skema pembayaran langsung">
+                {(props) => (
+                  <input
+                    {...props}
+                    value={skemaPembayaran}
+                    onChange={(e) => setSkemaPembayaran(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+            </div>
+
+            {/* Printable 1-Page MoU Sheet */}
+            <div className="printable-sheet rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3 border-b border-[var(--color-rule)] pb-3">
+                <div>
+                  <p className="caption-4 text-[var(--color-accent)]">
+                    Lembar Kesepakatan Ringkas (MoU 1 Halaman)
+                  </p>
+                  <h3 className="title-1 text-[var(--color-ink)] mt-0.5">
+                    {agreementContext.briefJudul}
+                  </h3>
+                </div>
+                <span className="font-mono text-[var(--text-xs)] px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] num shrink-0">
+                  SAW #{agreementCandidate.rank} ({agreementCandidate.score.toFixed(3)})
+                </span>
+              </div>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 body-6">
+                <div className="p-3 rounded-[8px] bg-[var(--surface-elevated)] border border-[var(--color-rule)]">
+                  <dt className="caption-4">Pihak Pertama (UMKM)</dt>
+                  <dd className="body-4 text-[var(--color-ink)] mt-0.5">
+                    {agreementContext.umkmNama}
+                  </dd>
+                </div>
+                <div className="p-3 rounded-[8px] bg-[var(--surface-elevated)] border border-[var(--color-rule)]">
+                  <dt className="caption-4">Pihak Kedua (Kreator Lokal)</dt>
+                  <dd className="body-4 text-[var(--color-ink)] mt-0.5">
+                    {agreementCandidate.alternative.name}
+                  </dd>
+                  <dd className="caption-4">
+                    {candidateContacts?.[agreementCandidate.alternative.id]?.lokasi || "-"}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="space-y-1.5 body-6 text-[var(--color-ink-2)]">
+                <p>
+                  <strong className="text-[var(--color-ink)]">Ruang Lingkup:</strong>{" "}
+                  {agreementContext.briefDeskripsi}
+                </p>
+                <p>
+                  <strong className="text-[var(--color-ink)]">Tarif &amp; Anggaran:</strong> Tarif
+                  awal {candidateContacts?.[agreementCandidate.alternative.id]?.tarifLabel || "-"}{" "}
+                  (Batas anggaran UMKM {formatRupiah(agreementContext.anggaranMaks)})
+                </p>
+                <p>
+                  <strong className="text-[var(--color-ink)]">Tenggat &amp; Revisi:</strong>{" "}
+                  Maksimal {agreementContext.tenggatHari} hari kerja, {batasRevisi}
+                </p>
+                <p>
+                  <strong className="text-[var(--color-ink)]">Pembayaran Langsung:</strong>{" "}
+                  {skemaPembayaran} (0% komisi platform Pasar Lokal Pintar).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-6 pt-5 border-t border-[var(--color-rule)] text-center caption-4">
+                <div className="space-y-10">
+                  <p>Pemilik UMKM</p>
+                  <p className="border-t border-[var(--color-rule-2)] pt-1.5 text-[var(--color-ink)]">
+                    {agreementContext.umkmNama}
+                  </p>
+                </div>
+                <div className="space-y-10">
+                  <p>Kreator Lokal</p>
+                  <p className="border-t border-[var(--color-rule-2)] pt-1.5 text-[var(--color-ink)]">
+                    {agreementCandidate.alternative.name}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1 no-print">
+              <Button type="button" variant="secondary" size="sm" onClick={handleCopyBrief}>
+                <Copy size={15} weight="regular" aria-hidden="true" />
+                <span>{copiedBrief ? "Teks Brief Tersalin" : "Salin Teks Brief"}</span>
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={handlePrintAgreement}>
+                <Printer size={15} weight="regular" aria-hidden="true" />
+                <span>Cetak / PDF MoU</span>
+              </Button>
+              {candidateContacts?.[agreementCandidate.alternative.id]?.kontak && (
+                <a
+                  href={buildAgreementWhatsAppHref(
+                    candidateContacts[agreementCandidate.alternative.id].kontak,
+                    activeAgreementMessage
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--primary btn--sm"
+                >
+                  <WhatsappLogo size={16} weight="regular" aria-hidden="true" />
+                  <span>Kirim Brief via WhatsApp</span>
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+      </DialogModal>
     </div>
   );
 }
-

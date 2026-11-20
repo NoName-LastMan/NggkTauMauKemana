@@ -31,8 +31,12 @@ func main() {
 	// Middleware
 	app.Use(logger.New())
 	app.Use(recover.New())
+	corsOrigins := os.Getenv("CORS_ORIGINS")
+	if corsOrigins == "" {
+		corsOrigins = "http://localhost:3000, http://127.0.0.1:3000"
+	}
 	app.Use(cors.New(cors.Config{
-		AllowOrigins:     "http://localhost:3000, http://127.0.0.1:3000, http://192.168.18.232:3000",
+		AllowOrigins:     corsOrigins,
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		AllowMethods:     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 		AllowCredentials: true,
@@ -46,6 +50,10 @@ func main() {
 			"version": "1.0.0",
 		})
 	})
+
+	// Sajikan file gambar unggahan terverifikasi
+	_ = os.MkdirAll("./uploads", 0o755)
+	app.Static("/uploads", "./uploads")
 
 	// Daftarkan seluruh rute REST API
 	routes.SetupRoutes(app)

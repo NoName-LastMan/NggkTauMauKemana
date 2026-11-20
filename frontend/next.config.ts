@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
+const backendBaseUrl = (
+  process.env.BACKEND_INTERNAL_URL || "http://localhost:8080"
+).replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   experimental: {
     staticGenerationMaxConcurrency: 1,
     staticGenerationMinPagesPerWorker: 100,
@@ -20,11 +26,15 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/v1/:path*",
-        destination: "http://localhost:8080/api/v1/:path*",
+        destination: `${backendBaseUrl}/api/v1/:path*`,
       },
       {
         source: "/api/:path*",
-        destination: "http://localhost:8080/api/v1/:path*",
+        destination: `${backendBaseUrl}/api/v1/:path*`,
+      },
+      {
+        source: "/uploads/:path*",
+        destination: `${backendBaseUrl}/uploads/:path*`,
       },
     ];
   },

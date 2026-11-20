@@ -20,27 +20,27 @@ func GetEtalaseList(c *fiber.Ctx) error {
 	dbQuery := config.DB.Model(&models.Umkm{}).
 		Preload("Kategori").
 		Preload("Lokasi").
-		Preload("Produk", "tersedia = ?", true).
-		Where("statusVerifikasi = ?", "TERVERIFIKASI")
+		Preload("Produk", `"tersedia" = ?`, true).
+		Where(`"statusVerifikasi" = ?`, "TERVERIFIKASI")
 
 	if query != "" {
 		likePattern := "%" + query + "%"
-		dbQuery = dbQuery.Where("namaUsaha ILIKE ? OR deskripsi ILIKE ?", likePattern, likePattern)
+		dbQuery = dbQuery.Where(`"namaUsaha" ILIKE ? OR "deskripsi" ILIKE ?`, likePattern, likePattern)
 	}
 
 	if kategoriSlug != "" && kategoriSlug != "semua" {
 		var kat models.Kategori
-		if err := config.DB.Where("slug = ?", kategoriSlug).First(&kat).Error; err == nil {
-			dbQuery = dbQuery.Where("kategoriId = ?", kat.ID)
+		if err := config.DB.Where(`"slug" = ?`, kategoriSlug).First(&kat).Error; err == nil {
+			dbQuery = dbQuery.Where(`"kategoriId" = ?`, kat.ID)
 		}
 	}
 
 	if lokasiID != "" && lokasiID != "semua" {
-		dbQuery = dbQuery.Where("lokasiId = ?", lokasiID)
+		dbQuery = dbQuery.Where(`"lokasiId" = ?`, lokasiID)
 	}
 
 	var umkms []models.Umkm
-	if err := dbQuery.Order("jumlahKunjungan DESC, dibuatPada DESC").Find(&umkms).Error; err != nil {
+	if err := dbQuery.Order(`"jumlahKunjungan" DESC, "dibuatPada" DESC`).Find(&umkms).Error; err != nil {
 		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memuat etalase.")
 	}
 
@@ -54,8 +54,8 @@ func GetEtalaseDetail(c *fiber.Ctx) error {
 	if err := config.DB.
 		Preload("Kategori").
 		Preload("Lokasi").
-		Preload("Produk").
-		Where("slug = ?", slug).
+		Preload("Produk", `"tersedia" = ?`, true).
+		Where(`"slug" = ? AND "statusVerifikasi" = ?`, slug, "TERVERIFIKASI").
 		First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Etalase UMKM tidak ditemukan.")
 	}
@@ -71,28 +71,29 @@ func RecordVisit(c *fiber.Ctx) error {
 	slug := c.Params("slug")
 	var req VisitRequest
 	_ = c.BodyParser(&req)
-	if req.Sumber == "" {
+	switch req.Sumber {
+	case "qr", "direktori", "tautan":
+	default:
 		req.Sumber = "tautan"
 	}
 
 	var umkm models.Umkm
-	if err := config.DB.Where("slug = ?", slug).First(&umkm).Error; err != nil {
+	if err := config.DB.Where(`"slug" = ? AND "statusVerifikasi" = ?`, slug, "TERVERIFIKASI").First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "UMKM tidak ditemukan.")
 	}
 
-	now := time.Now()
 	visit := models.KunjunganEtalase{
 		ID:     "vst_" + uuid.New().String()[:12],
 		UmkmID: umkm.ID,
 		Sumber: req.Sumber,
-		Waktu:  now,
+		Waktu:  time.Now(),
 	}
 
 	_ = config.DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&visit).Error; err != nil {
 			return err
 		}
-		return tx.Model(&umkm).UpdateColumn("jumlahKunjungan", gorm.Expr("jumlahKunjungan + 1")).Error
+		return tx.Model(&umkm).UpdateColumn("jumlahKunjungan", gorm.Expr(`"jumlahKunjungan" + 1`)).Error
 	})
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
