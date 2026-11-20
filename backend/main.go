@@ -1,8 +1,12 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"backend/config"
 	"backend/routes"
@@ -26,11 +30,22 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:      "Pasar Lokal Pintar REST API (Golang)",
 		ServerHeader: "Go-Fiber",
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+		BodyLimit:    4 * 1024 * 1024,
 	})
 
 	// Middleware
 	app.Use(logger.New())
 	app.Use(recover.New())
+	app.Use(func(c *fiber.Ctx) error {
+		c.Set("X-Content-Type-Options", "nosniff")
+		c.Set("X-Frame-Options", "DENY")
+		c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		return c.Next()
+	})
 	corsOrigins := os.Getenv("CORS_ORIGINS")
 	if corsOrigins == "" {
 		corsOrigins = "http://localhost:3000, http://127.0.0.1:3000"
@@ -42,8 +57,25 @@ func main() {
 		AllowCredentials: true,
 	}))
 
-	// Health check endpoint
+	// Health check endpoint dengan verifikasi koneksi database
 	app.Get("/health", func(c *fiber.Ctx) error {
+		sqlDB, err := config.DB.DB()
+		if err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"status":  "degraded",
+				"service": "Pasar Lokal Pintar Backend API (Go)",
+				"error":   "database handle unavailable",
+			})
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := sqlDB.PingContext(ctx); err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"status":  "degraded",
+				"service": "Pasar Lokal Pintar Backend API (Go)",
+				"error":   "database unreachable",
+			})
+		}
 		return c.JSON(fiber.Map{
 			"status":  "healthy",
 			"service": "Pasar Lokal Pintar Backend API (Go)",
@@ -63,8 +95,22 @@ func main() {
 		port = "8080"
 	}
 
-	log.Printf("Server REST API Golang berjalan di http://localhost:%s\n", port)
-	if err := app.Listen(":" + port); err != nil {
-		log.Fatalf("Gagal menjalankan server: %v", err)
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		log.Printf("Server REST API Golang berjalan di http://localhost:%s\n", port)
+		if err := app.Listen(":" + port); err != nil {
+			log.Printf("Server berhenti: %v", err)
+		}
+	}()
+
+	<-quit
+	log.Println("Menerima sinyal berhenti, menutup koneksi aktif...")
+	if err := app.ShutdownWithTimeout(10 * time.Second); err != nil {
+		log.Printf("Gagal menutup server dengan bersih: %v", err)
+	}
+	if sqlDB, err := config.DB.DB(); err == nil {
+		_ = sqlDB.Close()
 	}
 }

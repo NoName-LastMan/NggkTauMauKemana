@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, WarningCircle, Sparkle } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { clientApiFetch } from "@/lib/client-api";
@@ -34,6 +34,45 @@ interface ExistingRequest {
   kreatorTerpilihNama: string | null;
   sudahDinilaiKerja: boolean;
 }
+
+const BRIEF_TEMPLATES = [
+  {
+    id: "foto-menu",
+    label: "Foto 10 Menu Etalase",
+    kategori: "Foto Produk",
+    anggaran: "220000",
+    tenggat: "4",
+    deskripsi:
+      "Foto 10 menu produk unggulan dengan pencahayaan alami dan sudut rapi, hasil file siap unggah ke etalase digital serta katalog WhatsApp.",
+  },
+  {
+    id: "label-kemasan",
+    label: "Desain Label & Kemasan",
+    kategori: "Desain Logo & Kemasan",
+    anggaran: "275000",
+    tenggat: "5",
+    deskripsi:
+      "Perancangan stiker label dan kemasan pouch siap cetak (format PDF dan PNG) agar produk tampil meyakinkan di etalase maupun rak titip jual.",
+  },
+  {
+    id: "logo-menu",
+    label: "Logo & Papan Menu Gerai",
+    kategori: "Desain Logo & Kemasan",
+    anggaran: "200000",
+    tenggat: "4",
+    deskripsi:
+      "Pembuatan logo ringkas, palet warna usaha, serta desain papan menu meja kasir yang mudah dibaca oleh pembeli sekitar.",
+  },
+  {
+    id: "video-promo",
+    label: "3 Video Pendek Promosi",
+    kategori: "Konten Promosi",
+    anggaran: "210000",
+    tenggat: "4",
+    deskripsi:
+      "Produksi 3 video vertikal berdurasi 30 detik menyoroti proses pembuatan harian dan keunggulan produk lengkap dengan draf takarir promosi.",
+  },
+] as const;
 
 export function CreatorBriefWizard({
   creatorCategories,
@@ -65,6 +104,19 @@ export function CreatorBriefWizard({
 
   const tenggatNum = Math.max(1, Number(tenggatHari) || 5);
   const matchingCreators = creators.filter((c) => c.kategoriNama === kategoriJasa);
+
+  function applyBriefTemplate(tpl: (typeof BRIEF_TEMPLATES)[number]) {
+    const matchedCat =
+      creatorCategories.find((c) => c.nama.toLowerCase() === tpl.kategori.toLowerCase())?.nama ??
+      creatorCategories.find((c) =>
+        c.nama.toLowerCase().includes(tpl.kategori.toLowerCase().split(" ")[0])
+      )?.nama;
+    if (matchedCat) setKategoriJasa(matchedCat);
+    setAnggaranMaks(tpl.anggaran);
+    setTenggatHari(tpl.tenggat);
+    setDeskripsi(tpl.deskripsi);
+    setError(null);
+  }
 
   async function handleSubmitBrief(e: React.FormEvent) {
     e.preventDefault();
@@ -156,6 +208,26 @@ export function CreatorBriefWizard({
               <span>{error}</span>
             </div>
           )}
+
+          {/* 1-Click Guided Brief Templates */}
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 caption-4 text-[var(--color-accent)]">
+              <Sparkle size={14} weight="fill" aria-hidden="true" />
+              <span>Template brief cepat (isi otomatis, bebas disunting)</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {BRIEF_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => applyBriefTemplate(tpl)}
+                  className="min-h-[34px] px-3 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] caption-4 text-[var(--color-ink)] cursor-pointer transition-colors"
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <form onSubmit={handleSubmitBrief} className="space-y-4">
             <Field id="brief-kat" label="Kategori jasa kreatif" required>

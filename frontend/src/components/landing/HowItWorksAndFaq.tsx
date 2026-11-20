@@ -2,28 +2,47 @@
 
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CaretDown, ArrowUpRight } from "@phosphor-icons/react";
+import { CaretDown, ArrowUpRight, ShieldCheck } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
 const STEPS = [
   {
     num: "01",
-    title: "Daftar & Verifikasi Kurator",
+    title: "Daftar dan verifikasi kurator",
     detail:
       "UMKM dan kreator lokal mendaftarkan profil usaha atau portofolio. Admin meninjau keaslian data sebelum tampil publik agar terpercaya.",
   },
   {
     num: "02",
-    title: "Bagikan Etalase atau Ajukan Kebutuhan",
+    title: "Bagikan etalase atau ajukan kebutuhan",
     detail:
       "Bagikan tautan dan QR Code etalase kepada pembeli sekitar, atau ajukan kebutuhan foto, desain kemasan, maupun bahan baku supplier.",
   },
   {
     num: "03",
-    title: "Tinjau Skor SAW lalu Sepakati Langsung",
+    title: "Tinjau skor SAW lalu sepakati langsung",
     detail:
       "Tetapkan kreator atau supplier pilihan dengan alasan tercatat. Negosiasi harga akhir dan pembayaran dilakukan langsung tanpa perantara.",
+  },
+];
+
+const RISK_GUARANTEES = [
+  {
+    title: "Rp 0 potongan komisi",
+    detail: "Pesanan dan negosiasi harga langsung terhubung ke WhatsApp pemilik usaha.",
+  },
+  {
+    title: "Tanpa escrow atau checkout",
+    detail: "Tidak ada penyimpanan dana atau kartu pembayaran di dalam platform.",
+  },
+  {
+    title: "Kurasi verifikasi admin",
+    detail: "Hanya UMKM dan kreator terverifikasi yang tayang di direktori publik.",
+  },
+  {
+    title: "Kendali penuh pemilik",
+    detail: "Skor SAW membantu analisis, keputusan akhir selalu berada di tangan Anda.",
   },
 ];
 
@@ -173,9 +192,29 @@ export function HowItWorksAndFaq() {
         </div>
       </section>
 
-      {/* Deep Pandan-Ink Editorial Final Conversion Band */}
-      <section className="py-16 lg:py-20 px-4 sm:px-6">
-        <div className="container-page px-0">
+      {/* Risk Reversal Strip (A2 #11) + Deep Pandan-Ink Editorial Final Conversion Band */}
+      <section aria-label="Jaminan tanpa risiko dan ajakan akhir" className="py-16 lg:py-20 px-4 sm:px-6">
+        <div className="container-page px-0 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {RISK_GUARANTEES.map((item) => (
+              <div
+                key={item.title}
+                className="rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 flex items-start gap-2.5"
+              >
+                <ShieldCheck
+                  size={18}
+                  weight="fill"
+                  aria-hidden="true"
+                  className="text-[var(--color-accent)] shrink-0 mt-0.5"
+                />
+                <div className="space-y-0.5">
+                  <p className="body-4 text-[var(--color-ink)]">{item.title}</p>
+                  <p className="caption-4">{item.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
           <div className="rounded-[var(--radius-card)] bg-[var(--color-ink)] text-[var(--color-paper)] p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8 shadow-[var(--shadow-float)]">
             <div className="space-y-2.5 max-w-[54ch]">
               <h2 className="heading-2 text-[var(--color-paper)]">
@@ -183,22 +222,22 @@ export function HowItWorksAndFaq() {
                 <span className="text-[var(--color-accent-subtle)]">terukur</span>?
               </h2>
               <p className="body-3 text-[var(--color-paper-2)]">
-                Jelajahi etalase publik terverifikasi atau masuk menggunakan akun demo 1-klik untuk
-                mencoba seluruh ruang kerja UMKM, Kreator, dan Admin.
+                Jelajahi etalase publik terverifikasi atau masuk menggunakan akun demo satu klik
+                untuk mencoba seluruh ruang kerja UMKM, Kreator, dan Admin.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Button href="/etalase" variant="primary" size="lg">
-                <span>Jelajahi Etalase</span>
+                <span>Jelajahi Etalase UMKM</span>
                 <ArrowUpRight size={18} weight="regular" aria-hidden="true" />
               </Button>
               <Button
                 href="/masuk"
                 variant="secondary"
-                size="lg"
+                size="md"
                 className="!bg-[var(--color-paper)] !text-[var(--color-ink)] !border-[var(--color-paper)]"
               >
-                Masuk Ruang Kerja
+                Masuk ruang kerja
               </Button>
             </div>
           </div>

@@ -89,12 +89,14 @@ func RecordVisit(c *fiber.Ctx) error {
 		Waktu:  time.Now(),
 	}
 
-	_ = config.DB.Transaction(func(tx *gorm.DB) error {
+	if err := config.DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&visit).Error; err != nil {
 			return err
 		}
 		return tx.Model(&umkm).UpdateColumn("jumlahKunjungan", gorm.Expr(`"jumlahKunjungan" + 1`)).Error
-	})
+	}); err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal mencatat kunjungan etalase.")
+	}
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
 		"jumlahKunjungan": umkm.JumlahKunjungan + 1,

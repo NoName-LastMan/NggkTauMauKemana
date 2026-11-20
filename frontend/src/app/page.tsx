@@ -58,8 +58,8 @@ export default function HomePage() {
           <HeroWithRealMetrics />
         </Suspense>
 
-        <TaglineReveal />
         <StickyPillarDiptych />
+        <TaglineReveal />
         <CategoryBentoGrid />
         <LandingSawPlayground />
         <HowItWorksAndFaq />

@@ -16,10 +16,23 @@ import {
   ArrowUpRight,
   FileCsv,
   Printer,
+  Heartbeat,
+  SlidersHorizontal,
+  Star,
+  NotePencil,
 } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/StateViews";
 import { Button } from "@/components/ui/Button";
+import { DialogModal } from "@/components/ui/DialogModal";
+import { Field } from "@/components/ui/Field";
+import { clientApiFetch } from "@/lib/client-api";
 import { downloadCsvFile } from "@/lib/csv";
+import {
+  analyzeDecisionHealth,
+  buildCalibrationQuery,
+  type DecisionOutcome,
+  type OutcomeStatus,
+} from "@/lib/saw/health";
 import { cn } from "@/lib/cn";
 
 export interface DecisionSnapshotBreakdown {
@@ -50,7 +63,15 @@ export interface DecisionHistoryItem {
   bobotDipakai: Array<{ nama: string; persen: number }>;
   ringkasanMasukan: Array<{ label: string; value: string }>;
   peringkat: DecisionSnapshotRow[];
+  outcome?: DecisionOutcome | null;
 }
+
+const OUTCOME_LABELS: Record<OutcomeStatus, string> = {
+  SESUAI_HARAPAN: "Sesuai Harapan",
+  TERLAMBAT: "Pengiriman Terlambat",
+  KUALITAS_KURANG: "Kualitas Kurang",
+  BATAL: "Dibatalkan",
+};
 
 interface HistoryLedgerClientProps {
   items: DecisionHistoryItem[];
@@ -95,6 +116,80 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
 
   const [query, setQuery] = React.useState(urlQuery);
   const [expandedIds, setExpandedIds] = React.useState<Record<string, boolean>>({});
+
+  // Supplier post-decision outcome evaluation modal state
+  const [evalItem, setEvalItem] = React.useState<DecisionHistoryItem | null>(null);
+  const [evalStatus, setEvalStatus] = React.useState<OutcomeStatus>("SESUAI_HARAPAN");
+  const [evalRating, setEvalRating] = React.useState<number>(5);
+  const [evalNote, setEvalNote] = React.useState("");
+  const [evalSaving, setEvalSaving] = React.useState(false);
+  const [evalError, setEvalError] = React.useState<string | null>(null);
+
+  const health = React.useMemo(
+    () =>
+      analyzeDecisionHealth(
+        items.map((it) => ({
+          id: it.id,
+          jenis: it.jenis,
+          berbedaDariSaran: it.berbedaDariSaran,
+          alasan: it.alasan,
+          bobotDipakai: it.bobotDipakai,
+          outcome: it.outcome,
+        }))
+      ),
+    [items]
+  );
+
+  const latestKreatorRefId = React.useMemo(
+    () => items.find((it) => it.jenis === "KREATOR" && it.referensiId)?.referensiId ?? null,
+    [items]
+  );
+
+  const supplierCalibrationHref = `/umkm/supplier/rekomendasi?${buildCalibrationQuery(
+    health.profiles.supplier.calibratedWeights
+  )}`;
+  const kreatorCalibrationHref = latestKreatorRefId
+    ? `/umkm/kreator/rekomendasi/${latestKreatorRefId}?${buildCalibrationQuery(
+        health.profiles.kreator.calibratedWeights
+      )}`
+    : "/umkm/kreator/permintaan-baru";
+
+  function openEvaluateModal(item: DecisionHistoryItem) {
+    setEvalError(null);
+    setEvalItem(item);
+    setEvalStatus(item.outcome?.status ?? "SESUAI_HARAPAN");
+    setEvalRating(item.outcome?.rating && item.outcome.rating >= 1 ? item.outcome.rating : 5);
+    setEvalNote(item.outcome?.catatan ?? "");
+  }
+
+  async function handleSaveEvaluation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!evalItem) return;
+    setEvalError(null);
+    setEvalSaving(true);
+    try {
+      await clientApiFetch(
+        `/api/umkm/riwayat/${encodeURIComponent(evalItem.id)}/evaluasi`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            statusHasil: evalStatus,
+            ratingHasil: evalRating,
+            catatanEvaluasi: evalNote.trim(),
+          }),
+        },
+        "Gagal menyimpan evaluasi pasca-keputusan."
+      );
+      setEvalItem(null);
+      router.refresh();
+    } catch (err) {
+      setEvalError(
+        err instanceof Error ? err.message : "Gagal menyimpan evaluasi pasca-keputusan."
+      );
+    } finally {
+      setEvalSaving(false);
+    }
+  }
 
   function updateFilters(next: { q?: string; jenis?: string; beda?: string }) {
     const params = new URLSearchParams(searchParams.toString());
@@ -156,6 +251,8 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
       item.berbedaDariSaran ? "Penyesuaian Pemilik" : "Mengikuti #1 SAW",
       item.bobotDipakai.map((b) => `${b.nama} ${b.persen}%`).join("; "),
       item.alasan ?? "",
+      item.outcome ? OUTCOME_LABELS[item.outcome.status] : "Belum dievaluasi",
+      item.outcome && item.outcome.rating > 0 ? `${item.outcome.rating}/5` : "-",
     ]);
     downloadCsvFile(
       "riwayat-keputusan-saw-pasar-lokal-pintar.csv",
@@ -168,10 +265,16 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
         "Status Keselarasan",
         "Bobot Kriteria",
         "Alasan Pemilik",
+        "Hasil Nyata",
+        "Rating Hasil",
       ],
       rows
     );
   }
+
+  const healthRadius = 38;
+  const healthCirc = 2 * Math.PI * healthRadius;
+  const healthStroke = (health.overallScore / 100) * healthCirc;
 
   return (
     <div className="space-y-6">
@@ -193,6 +296,269 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
           <p className="caption-4">Pertimbangan lokal didokumentasikan</p>
         </div>
       </section>
+
+      {/* Audit Pola Bobot SAW (Decision Health) */}
+      {items.length > 0 && (
+        <section
+          aria-labelledby="decision-health-heading"
+          className="surface-elevated p-5 sm:p-6 space-y-5"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--color-rule)] pb-4">
+            <div className="flex items-center gap-4">
+              <svg
+                width="92"
+                height="92"
+                viewBox="0 0 92 92"
+                role="img"
+                aria-label={`Skor kesehatan keputusan SAW ${health.overallScore} dari 100`}
+                className="shrink-0"
+              >
+                <circle
+                  cx="46"
+                  cy="46"
+                  r={healthRadius}
+                  fill="none"
+                  stroke="var(--color-paper-3)"
+                  strokeWidth="10"
+                />
+                <circle
+                  cx="46"
+                  cy="46"
+                  r={healthRadius}
+                  fill="none"
+                  stroke={
+                    health.status === "SEHAT"
+                      ? "var(--color-accent)"
+                      : health.status === "PERLU_KALIBRASI"
+                        ? "var(--color-amber)"
+                        : "var(--color-error)"
+                  }
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${healthStroke} ${healthCirc}`}
+                  transform="rotate(-90 46 46)"
+                />
+                <text
+                  x="46"
+                  y="45"
+                  textAnchor="middle"
+                  fill="var(--color-ink)"
+                  fontSize="19"
+                  fontWeight="600"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {health.overallScore}
+                </text>
+                <text x="46" y="60" textAnchor="middle" fill="var(--color-muted)" fontSize="9.5">
+                  / 100
+                </text>
+              </svg>
+
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 caption-4 text-[var(--color-accent)]">
+                    <Heartbeat size={15} weight="regular" aria-hidden="true" />
+                    <span>Audit Pola Bobot SAW</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "px-2.5 py-0.5 rounded-[var(--radius-pill)] border caption-4",
+                      health.status === "SEHAT" &&
+                        "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]",
+                      health.status === "PERLU_KALIBRASI" &&
+                        "border-[var(--color-amber)] bg-[var(--color-amber-subtle)] text-[var(--color-ink)]",
+                      health.status === "BERISIKO" &&
+                        "border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-error)]"
+                    )}
+                  >
+                    {health.status === "SEHAT"
+                      ? "Sehat & Seimbang"
+                      : health.status === "PERLU_KALIBRASI"
+                        ? "Perlu Kalibrasi Bobot"
+                        : "Bias Bobot Terdeteksi"}
+                  </span>
+                </div>
+                <h2 id="decision-health-heading" className="title-1 text-[var(--color-ink)]">
+                  Kesehatan Keputusan Usaha (Decision Health)
+                </h2>
+                <p className="caption-2">
+                  Menganalisis konsistensi pembobotan, kelengkapan alasan, dan korelasi hasil nyata
+                  ({health.evaluatedCount}/{health.totalDecisions} keputusan telah dievaluasi).
+                </p>
+              </div>
+            </div>
+
+            <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+              {health.profiles.supplier.count > 0 && (
+                <Button href={supplierCalibrationHref} variant="primary" size="sm">
+                  <SlidersHorizontal size={15} weight="regular" aria-hidden="true" />
+                  <span>Terapkan Bobot Kalibrasi Supplier</span>
+                </Button>
+              )}
+              {health.profiles.kreator.count > 0 && (
+                <Button href={kreatorCalibrationHref} variant="secondary" size="sm">
+                  <SlidersHorizontal size={15} weight="regular" aria-hidden="true" />
+                  <span>Kalibrasi Bobot Kreator</span>
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* 3 Transparent Sub-Scores + Outcome Comparison */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-1">
+              <p className="caption-4">Keseimbangan Bobot</p>
+              <p className="title-1 font-mono num text-[var(--color-ink)]">
+                {health.subScores.keseimbanganBobot}/100
+              </p>
+              <p className="caption-4">Penalti bila 1 kriteria terlalu dominan</p>
+            </div>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-1">
+              <p className="caption-4">Disiplin Dokumentasi</p>
+              <p className="title-1 font-mono num text-[var(--color-ink)]">
+                {health.subScores.disiplinAudit}/100
+              </p>
+              <p className="caption-4">Kelengkapan alasan &amp; catatan hasil</p>
+            </div>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-1">
+              <p className="caption-4">Efektivitas Hasil Nyata</p>
+              <p className="title-1 font-mono num text-[var(--color-ink)]">
+                {health.subScores.efektivitasHasil !== null
+                  ? `${health.subScores.efektivitasHasil}/100`
+                  : "Belum dinilai"}
+              </p>
+              <p className="caption-4">Dari rating kreator &amp; evaluasi supplier</p>
+            </div>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-1">
+              <p className="caption-4">Outcome #1 SAW vs Penyesuaian</p>
+              <p className="body-4 font-mono num text-[var(--color-ink)]">
+                #1: {health.outcomeComparison.followedTop.avgRating > 0 ? `${health.outcomeComparison.followedTop.avgRating}/5` : "-"}{" "}
+                / Ubah:{" "}
+                {health.outcomeComparison.ownerAdjusted.avgRating > 0
+                  ? `${health.outcomeComparison.ownerAdjusted.avgRating}/5`
+                  : "-"}
+              </p>
+              <p className="caption-4">
+                Sesuai harapan: {health.outcomeComparison.followedTop.successCount}/
+                {health.outcomeComparison.followedTop.count} vs{" "}
+                {health.outcomeComparison.ownerAdjusted.successCount}/
+                {health.outcomeComparison.ownerAdjusted.count}
+              </p>
+            </div>
+          </div>
+
+          {/* Weight Tendency Profiles */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {health.profiles.supplier.count > 0 && (
+              <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="body-4 text-[var(--color-ink)]">
+                    Rata-rata Bobot Supplier ({health.profiles.supplier.count} keputusan)
+                  </p>
+                  <span className="caption-4 font-mono num">
+                    Saran: {health.profiles.supplier.calibratedWeights.harga}/
+                    {health.profiles.supplier.calibratedWeights.kualitas}/
+                    {health.profiles.supplier.calibratedWeights.waktu}%
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {health.profiles.supplier.averages.map((c) => (
+                    <div key={c.id} className="space-y-1">
+                      <div className="flex justify-between caption-4">
+                        <span className="text-[var(--color-ink)]">{c.label}</span>
+                        <span className="font-mono num text-[var(--color-ink)]">
+                          {c.avgPercent}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full",
+                            c.avgPercent >= 52 || (c.avgPercent > 0 && c.avgPercent <= 18)
+                              ? "bg-[var(--color-amber)]"
+                              : "bg-[var(--color-accent)]"
+                          )}
+                          style={{ width: `${Math.min(100, Math.max(4, c.avgPercent))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {health.profiles.kreator.count > 0 && (
+              <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="body-4 text-[var(--color-ink)]">
+                    Rata-rata Bobot Kreator ({health.profiles.kreator.count} keputusan)
+                  </p>
+                  <span className="caption-4 font-mono num">
+                    Saran: {health.profiles.kreator.calibratedWeights.harga}/
+                    {health.profiles.kreator.calibratedWeights.rating}/
+                    {health.profiles.kreator.calibratedWeights.kesesuaian}%
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {health.profiles.kreator.averages.map((c) => (
+                    <div key={c.id} className="space-y-1">
+                      <div className="flex justify-between caption-4">
+                        <span className="text-[var(--color-ink)]">{c.label}</span>
+                        <span className="font-mono num text-[var(--color-ink)]">
+                          {c.avgPercent}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full",
+                            c.avgPercent >= 52 || (c.avgPercent > 0 && c.avgPercent <= 18)
+                              ? "bg-[var(--color-amber)]"
+                              : "bg-[var(--color-accent)]"
+                          )}
+                          style={{ width: `${Math.min(100, Math.max(4, c.avgPercent))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Automatic Bias & Risk Findings */}
+          {health.findings.length > 0 && (
+            <ul className="space-y-2">
+              {health.findings.map((finding) => (
+                <li
+                  key={finding.id}
+                  className={cn(
+                    "rounded-[var(--radius-input)] border p-3.5 flex items-start gap-2.5",
+                    finding.severity === "warning"
+                      ? "border-[var(--color-amber)] bg-[var(--color-amber-subtle)]"
+                      : "border-[var(--color-rule)] bg-[var(--color-paper-2)]"
+                  )}
+                >
+                  <WarningCircle
+                    size={18}
+                    weight="regular"
+                    aria-hidden="true"
+                    className={
+                      finding.severity === "warning"
+                        ? "text-[var(--color-amber)] shrink-0 mt-0.5"
+                        : "text-[var(--color-muted)] shrink-0 mt-0.5"
+                    }
+                  />
+                  <div className="space-y-0.5">
+                    <p className="body-4 text-[var(--color-ink)]">{finding.title}</p>
+                    <p className="caption-2">{finding.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* Search & Filter Toolbar (FR-52) */}
       <section
@@ -383,6 +749,23 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
                           <span>Mengikuti Saran #1 SAW</span>
                         </span>
                       )}
+
+                      {item.outcome && (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-pill)] border caption-4",
+                            item.outcome.status === "SESUAI_HARAPAN"
+                              ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
+                              : "border-[var(--color-amber)] bg-[var(--color-amber-subtle)] text-[var(--color-ink)]"
+                          )}
+                        >
+                          <Star size={13} weight="fill" aria-hidden="true" />
+                          <span className="num">
+                            {OUTCOME_LABELS[item.outcome.status]}
+                            {item.outcome.rating > 0 ? ` (${item.outcome.rating}/5)` : ""}
+                          </span>
+                        </span>
+                      )}
                     </div>
 
                     <h2 className="title-1 text-[var(--color-ink)]">{item.judul}</h2>
@@ -423,22 +806,44 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
                   </div>
                 ) : null}
 
+                {item.outcome?.catatan ? (
+                  <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] px-4 py-3 space-y-1">
+                    <p className="caption-4">
+                      Catatan Evaluasi Hasil ({OUTCOME_LABELS[item.outcome.status]})
+                    </p>
+                    <p className="body-6 text-[var(--color-ink-2)]">{item.outcome.catatan}</p>
+                  </div>
+                ) : null}
+
                 {/* Controls Row */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={detailId}
-                    onClick={() => toggleExpand(item.id)}
-                    className="min-h-[44px] px-3.5 py-2 rounded-[var(--radius-input)] border border-[var(--color-rule-2)] bg-[var(--color-paper)] hover:bg-[var(--color-paper-2)] inline-flex items-center gap-2 body-5 text-[var(--color-ink)] cursor-pointer transition-colors"
-                  >
-                    {isOpen ? (
-                      <CaretUp size={16} weight="bold" aria-hidden="true" />
-                    ) : (
-                      <CaretDown size={16} weight="bold" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={detailId}
+                      onClick={() => toggleExpand(item.id)}
+                      className="min-h-[44px] px-3.5 py-2 rounded-[var(--radius-input)] border border-[var(--color-rule-2)] bg-[var(--color-paper)] hover:bg-[var(--color-paper-2)] inline-flex items-center gap-2 body-5 text-[var(--color-ink)] cursor-pointer transition-colors"
+                    >
+                      {isOpen ? (
+                        <CaretUp size={16} weight="bold" aria-hidden="true" />
+                      ) : (
+                        <CaretDown size={16} weight="bold" aria-hidden="true" />
+                      )}
+                      <span>{isOpen ? "Tutup Snapshot Perhitungan" : "Lihat Snapshot Bobot & Peringkat SAW"}</span>
+                    </button>
+
+                    {item.jenis === "SUPPLIER" && (
+                      <button
+                        type="button"
+                        onClick={() => openEvaluateModal(item)}
+                        className="no-print min-h-[44px] px-3.5 py-2 rounded-[var(--radius-input)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] hover:bg-[var(--color-paper-2)] inline-flex items-center gap-1.5 body-5 text-[var(--color-accent)] cursor-pointer transition-colors"
+                      >
+                        <NotePencil size={16} weight="regular" aria-hidden="true" />
+                        <span>{item.outcome ? "Ubah Evaluasi Hasil" : "Catat Evaluasi Hasil"}</span>
+                      </button>
                     )}
-                    <span>{isOpen ? "Tutup Snapshot Perhitungan" : "Lihat Snapshot Bobot & Peringkat SAW"}</span>
-                  </button>
+                  </div>
 
                   <Link
                     href={rerunHref}
@@ -567,6 +972,87 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
           })}
         </div>
       )}
+
+      {/* Post-Decision Supplier Outcome Evaluation Modal */}
+      <DialogModal
+        open={Boolean(evalItem)}
+        onClose={() => setEvalItem(null)}
+        title="Evaluasi Hasil Pengadaan Supplier"
+        description={
+          evalItem
+            ? `Catat kenyataan pengiriman dari ${evalItem.pilihanAkhir} agar audit Decision Health dapat mengkalibrasi bobot SAW berikutnya.`
+            : undefined
+        }
+      >
+        <form onSubmit={handleSaveEvaluation} className="space-y-4">
+          {evalError && (
+            <p role="alert" className="body-6 text-[var(--color-error)]">
+              {evalError}
+            </p>
+          )}
+
+          <Field id="eval-status" label="Realisasi hasil pengiriman" required>
+            {(props) => (
+              <select
+                {...props}
+                value={evalStatus}
+                onChange={(e) => setEvalStatus(e.target.value as OutcomeStatus)}
+                className="input-field"
+              >
+                <option value="SESUAI_HARAPAN">Sesuai Harapan (tepat waktu &amp; mutu baik)</option>
+                <option value="TERLAMBAT">Pengiriman Terlambat dari estimasi</option>
+                <option value="KUALITAS_KURANG">Kualitas bahan kurang sesuai standar</option>
+                <option value="BATAL">Pesanan dibatalkan / gagal kirim</option>
+              </select>
+            )}
+          </Field>
+
+          <fieldset className="space-y-2">
+            <legend className="body-5 text-[var(--color-ink)]">Rating kepuasan (1 sampai 5)</legend>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5].map((score) => (
+                <button
+                  key={score}
+                  type="button"
+                  aria-pressed={evalRating === score}
+                  onClick={() => setEvalRating(score)}
+                  className={cn(
+                    "min-h-[40px] min-w-[48px] px-3 rounded-[var(--radius-input)] border font-mono num cursor-pointer transition-colors inline-flex items-center justify-center gap-1",
+                    evalRating === score
+                      ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                      : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink)]"
+                  )}
+                >
+                  <Star size={14} weight="fill" aria-hidden="true" />
+                  <span>{score}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <Field id="eval-note" label="Catatan singkat realisasi">
+            {(props) => (
+              <textarea
+                {...props}
+                rows={2}
+                value={evalNote}
+                onChange={(e) => setEvalNote(e.target.value)}
+                placeholder="Contoh: Barang rapi tetapi pengiriman mundur 1 hari saat akhir pekan."
+                className="input-field py-2.5 min-h-[76px]"
+              />
+            )}
+          </Field>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setEvalItem(null)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" size="sm" loading={evalSaving}>
+              {evalSaving ? "Menyimpan..." : "Simpan Evaluasi"}
+            </Button>
+          </div>
+        </form>
+      </DialogModal>
     </div>
   );
 }

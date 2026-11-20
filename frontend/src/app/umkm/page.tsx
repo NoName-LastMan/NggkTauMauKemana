@@ -10,10 +10,11 @@ import {
   ArrowUpRight,
   Eye,
   Sparkle,
+  QrCode,
 } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getUmkmDashboard } from "@/lib/api-client";
+import { getUmkmDashboard, type ApiUmkmDashboard } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { SkeletonRows } from "@/components/ui/StateViews";
@@ -21,19 +22,24 @@ import { SkeletonRows } from "@/components/ui/StateViews";
 async function UmkmDashboardContent() {
   const { session, umkm } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
-  const dashData = await getUmkmDashboard(token).catch(() => ({
-    productCount: 0,
-    supplierCount: 0,
-    decisionCount: 0,
-    activeBriefs: [],
-    recentLogs: [],
-  }));
+  const dashData = await getUmkmDashboard(token).catch(
+    (): ApiUmkmDashboard => ({
+      productCount: 0,
+      supplierCount: 0,
+      decisionCount: 0,
+      visitChannels: { qr: 0, direktori: 0, tautan: 0 },
+      activeBriefs: [],
+      recentLogs: [],
+    })
+  );
 
   const produkCount = dashData.productCount || 0;
   const permintaanList = dashData.activeBriefs || [];
   const supplierCount = dashData.supplierCount || 0;
   const recentLogs = dashData.recentLogs || [];
   const decisionCount = dashData.decisionCount ?? recentLogs.length;
+  const visitChannels = dashData.visitChannels || { qr: 0, direktori: 0, tautan: 0 };
+  const totalChannelLogs = visitChannels.qr + visitChannels.direktori + visitChannels.tautan;
 
   const readinessSteps = [
     { label: "Etalase terverifikasi", done: umkm.statusVerifikasi === "TERVERIFIKASI", href: "/umkm/etalase" },
@@ -137,7 +143,7 @@ async function UmkmDashboardContent() {
             </div>
             <p className="heading-3 font-mono num text-[var(--color-ink)]">{produkCount}</p>
             <Link href="/umkm/etalase" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Kelola produk &amp; QR →
+              Kelola produk dan QR
             </Link>
           </div>
 
@@ -150,7 +156,7 @@ async function UmkmDashboardContent() {
               {(umkm.jumlahKunjungan || 0).toLocaleString("id-ID")}
             </p>
             <Link href="/umkm/etalase" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Bagikan tautan publik →
+              Bagikan tautan publik
             </Link>
           </div>
 
@@ -161,7 +167,7 @@ async function UmkmDashboardContent() {
             </div>
             <p className="heading-3 font-mono num text-[var(--color-ink)]">{supplierCount}</p>
             <Link href="/umkm/supplier/rekomendasi" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Hitung rekomendasi SAW →
+              Hitung rekomendasi SAW
             </Link>
           </div>
 
@@ -175,6 +181,62 @@ async function UmkmDashboardContent() {
               Buka riwayat lengkap
             </Link>
           </div>
+        </section>
+
+        {/* Storefront Visit Channel Analytics (QR vs Direktori vs Tautan WA) */}
+        <section
+          aria-labelledby="umkm-kanal-heading"
+          className="surface-card p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <QrCode size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+              <h2 id="umkm-kanal-heading" className="title-2 text-[var(--color-ink)]">
+                Sumber Kunjungan Etalase Anda
+              </h2>
+            </div>
+            <Link
+              href="/umkm/etalase"
+              className="caption-4 text-[var(--color-accent)] hover:underline"
+            >
+              Cetak Poster QR Meja Kasir
+            </Link>
+          </div>
+
+          {totalChannelLogs === 0 ? (
+            <p className="body-6 text-[var(--color-muted)]">
+              Belum ada kunjungan terklasifikasi. Tempel Poster QR Meja Kasir atau bagikan tautan
+              etalase ke WhatsApp untuk mulai memantau asal pembeli.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[
+                { key: "qr", label: "QR Meja Kasir & Kemasan", count: visitChannels.qr },
+                { key: "direktori", label: "Direktori Etalase Publik", count: visitChannels.direktori },
+                { key: "tautan", label: "Tautan WhatsApp & Medsos", count: visitChannels.tautan },
+              ].map((ch) => {
+                const pct = Math.round((ch.count / totalChannelLogs) * 100);
+                return (
+                  <div
+                    key={ch.key}
+                    className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-2"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="caption-4 text-[var(--color-ink)]">{ch.label}</span>
+                      <span className="body-4 font-mono num text-[var(--color-ink)]">{pct}%</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[var(--color-paper)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--color-accent)]"
+                        style={{ width: `${Math.max(4, pct)}%` }}
+                      />
+                    </div>
+                    <p className="caption-4 num">{ch.count} sesi tercatat</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Active Creator Requests & Latest Decisions */}

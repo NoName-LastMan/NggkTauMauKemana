@@ -13,6 +13,7 @@ import {
   WarningCircle,
   Printer,
   QrCode,
+  PencilSimple,
 } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +31,7 @@ interface ProdukData {
   harga: number;
   deskripsi: string;
   foto: string;
+  tersedia?: boolean;
 }
 
 interface UmkmProfileData {
@@ -124,6 +126,16 @@ export function UmkmEtalaseManager({
   const [addingProd, setAddingProd] = React.useState(false);
   const [prodErr, setProdErr] = React.useState<string | null>(null);
 
+  // Edit product modal state
+  const [editingProd, setEditingProd] = React.useState<ProdukData | null>(null);
+  const [editProdNama, setEditProdNama] = React.useState("");
+  const [editProdHarga, setEditProdHarga] = React.useState("");
+  const [editProdDesc, setEditProdDesc] = React.useState("");
+  const [editProdFoto, setEditProdFoto] = React.useState(IMAGE_PRESETS[0].value);
+  const [editProdTersedia, setEditProdTersedia] = React.useState(true);
+  const [savingProdEdit, setSavingProdEdit] = React.useState(false);
+  const [editProdErr, setEditProdErr] = React.useState<string | null>(null);
+
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     setProfileErr(null);
@@ -192,6 +204,68 @@ export function UmkmEtalaseManager({
       );
     } finally {
       setAddingProd(false);
+    }
+  }
+
+  function openEditProduct(item: ProdukData) {
+    setEditProdErr(null);
+    setEditingProd(item);
+    setEditProdNama(item.nama);
+    setEditProdHarga(String(item.harga));
+    setEditProdDesc(item.deskripsi);
+    setEditProdFoto(item.foto || IMAGE_PRESETS[0].value);
+    setEditProdTersedia(item.tersedia ?? true);
+  }
+
+  async function handleUpdateProduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingProd) return;
+    setEditProdErr(null);
+    const hargaNum = Number(editProdHarga);
+    if (editProdNama.trim().length < 2 || !Number.isFinite(hargaNum) || hargaNum <= 0) {
+      setEditProdErr("Isi nama produk minimal 2 karakter dan harga lebih dari Rp 0.");
+      return;
+    }
+
+    setSavingProdEdit(true);
+    try {
+      await clientApiFetch(
+        `/api/umkm/produk/${encodeURIComponent(editingProd.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            nama: editProdNama.trim(),
+            harga: hargaNum,
+            deskripsi: editProdDesc.trim(),
+            foto: editProdFoto,
+            tersedia: editProdTersedia,
+          }),
+        },
+        "Gagal memperbarui produk."
+      );
+      setEditingProd(null);
+      router.refresh();
+    } catch (err) {
+      setEditProdErr(err instanceof Error ? err.message : "Gagal memperbarui produk.");
+    } finally {
+      setSavingProdEdit(false);
+    }
+  }
+
+  async function handleToggleProductAvailability(item: ProdukData) {
+    setProdErr(null);
+    try {
+      await clientApiFetch(
+        `/api/umkm/produk/${encodeURIComponent(item.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ tersedia: !(item.tersedia ?? true) }),
+        },
+        "Gagal mengubah status tampil produk."
+      );
+      router.refresh();
+    } catch (err) {
+      setProdErr(err instanceof Error ? err.message : "Gagal mengubah status tampil produk.");
     }
   }
 
@@ -515,23 +589,48 @@ export function UmkmEtalaseManager({
                 />
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <h3 className="title-3 text-[var(--color-ink)]">{item.nama}</h3>
-                  <p className="caption-2 mt-0.5 line-clamp-2">{item.deskripsi}</p>
+                <div className="space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="title-3 text-[var(--color-ink)]">{item.nama}</h3>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleProductAvailability(item)}
+                      className={cn(
+                        "shrink-0 px-2 py-0.5 rounded-[var(--radius-pill)] caption-4 border cursor-pointer transition-colors",
+                        (item.tersedia ?? true)
+                          ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
+                          : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-muted)]"
+                      )}
+                    >
+                      {(item.tersedia ?? true) ? "Tampil" : "Sembunyi"}
+                    </button>
+                  </div>
+                  <p className="caption-2 line-clamp-2">{item.deskripsi}</p>
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--color-rule)]">
                   <span className="body-4 font-mono num text-[var(--color-ink)]">
                     {formatRupiah(item.harga)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteProduct(item.id)}
-                    aria-label={`Hapus produk ${item.nama}`}
-                    className="btn btn--danger btn--sm hit-target"
-                  >
-                    <Trash size={15} weight="regular" aria-hidden="true" />
-                    <span>Hapus</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditProduct(item)}
+                      aria-label={`Ubah produk ${item.nama}`}
+                      className="btn btn--secondary btn--sm hit-target"
+                    >
+                      <PencilSimple size={15} weight="regular" aria-hidden="true" />
+                      <span>Ubah</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(item.id)}
+                      aria-label={`Hapus produk ${item.nama}`}
+                      className="btn btn--danger btn--sm hit-target"
+                    >
+                      <Trash size={15} weight="regular" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>
@@ -627,6 +726,81 @@ export function UmkmEtalaseManager({
             </Button>
           </div>
         </div>
+      </DialogModal>
+
+      {/* Edit Product Modal */}
+      <DialogModal
+        open={Boolean(editingProd)}
+        onClose={() => setEditingProd(null)}
+        title="Ubah Detail Produk"
+        description="Perbarui nama, harga referensi, foto, deskripsi, atau status tampilan produk di etalase."
+      >
+        <form onSubmit={handleUpdateProduct} className="space-y-4">
+          {editProdErr && (
+            <p role="alert" className="body-6 text-[var(--color-error)]">
+              {editProdErr}
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field id="edit-prod-nama" label="Nama produk" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={editProdNama}
+                  onChange={(e) => setEditProdNama(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="edit-prod-harga" label="Harga referensi (Rp)" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="number"
+                  min={100}
+                  value={editProdHarga}
+                  onChange={(e) => setEditProdHarga(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+          </div>
+          <ImageUploadInput
+            id="edit-prod-foto"
+            label="Foto produk"
+            value={editProdFoto}
+            onChange={setEditProdFoto}
+            presets={IMAGE_PRESETS}
+          />
+          <Field id="edit-prod-desc" label="Deskripsi singkat">
+            {(props) => (
+              <textarea
+                {...props}
+                rows={2}
+                value={editProdDesc}
+                onChange={(e) => setEditProdDesc(e.target.value)}
+                className="input-field py-2.5 min-h-[76px]"
+              />
+            )}
+          </Field>
+          <label className="inline-flex items-center gap-2.5 cursor-pointer body-5 text-[var(--color-ink)]">
+            <input
+              type="checkbox"
+              checked={editProdTersedia}
+              onChange={(e) => setEditProdTersedia(e.target.checked)}
+              className="h-5 w-5 accent-[var(--color-accent)]"
+            />
+            <span>Tampilkan produk ini di halaman etalase publik</span>
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setEditingProd(null)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" size="sm" loading={savingProdEdit}>
+              {savingProdEdit ? "Menyimpan..." : "Simpan Perubahan"}
+            </Button>
+          </div>
+        </form>
       </DialogModal>
     </div>
   );

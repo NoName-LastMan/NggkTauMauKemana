@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Plus, CheckCircle, WhatsappLogo, WarningCircle, Trash } from "@phosphor-icons/react";
+import { Plus, CheckCircle, WhatsappLogo, WarningCircle, Trash, Compass } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { ImageUploadInput } from "@/components/ui/ImageUploadInput";
@@ -49,6 +49,14 @@ interface SelectOption {
   nama: string;
 }
 
+interface OpportunityRadarItem {
+  lokasiId: string;
+  lokasiNama: string;
+  kategoriJasa: string;
+  jumlahBrief: number;
+  kreatorAktif: number;
+}
+
 const PORTFOLIO_IMAGE_PRESETS = [
   { label: "Sesi Foto Produk Studio", value: "/images/creator-studio-session.jpg" },
   { label: "Desain Kemasan & Label", value: "/images/creator-packaging-design.jpg" },
@@ -62,12 +70,14 @@ export function KreatorWorkspaceClient({
   requests,
   categories,
   locations,
+  opportunityRadar = [],
 }: {
   kreator: KreatorProfile;
   portofolio: PortofolioItem[];
   requests: IncomingRequest[];
   categories: SelectOption[];
   locations: SelectOption[];
+  opportunityRadar?: OpportunityRadarItem[];
 }) {
   const router = useRouter();
   const [namaStudio, setNamaStudio] = React.useState(kreator.namaStudio);
@@ -372,6 +382,55 @@ export function KreatorWorkspaceClient({
           )}
         </section>
       </div>
+
+      {/* Anonymous District Demand Opportunity Radar */}
+      <section
+        aria-labelledby="radar-peluang-heading"
+        className="surface-card p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
+          <div className="flex items-center gap-2">
+            <Compass size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <h2 id="radar-peluang-heading" className="title-1 text-[var(--color-ink)]">
+              Radar Permintaan Jasa per Kecamatan
+            </h2>
+          </div>
+          <span className="caption-4">Agregat anonim kebutuhan UMKM aktif vs kreator tersedia</span>
+        </div>
+
+        {opportunityRadar.length === 0 ? (
+          <p className="body-6 text-[var(--color-muted)]">
+            Belum ada permintaan jasa terbuka di kecamatan sekitar saat ini. Pastikan status
+            kapasitas tersedia aktif agar profil Anda langsung masuk daftar kandidat SAW.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {opportunityRadar.map((item) => {
+              const highOpportunity = item.kreatorAktif === 0 || item.jumlahBrief > item.kreatorAktif;
+              return (
+                <div
+                  key={`${item.lokasiId}-${item.kategoriJasa}`}
+                  className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="body-4 text-[var(--color-ink)]">{item.kategoriJasa}</p>
+                    {highOpportunity && (
+                      <span className="shrink-0 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4">
+                        Peluang Tinggi
+                      </span>
+                    )}
+                  </div>
+                  <p className="caption-4">{item.lokasiNama}</p>
+                  <div className="pt-2 border-t border-[var(--color-rule)] flex items-center justify-between caption-4 font-mono num">
+                    <span className="text-[var(--color-ink)]">{item.jumlahBrief} brief aktif</span>
+                    <span>{item.kreatorAktif} kreator siap</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Portfolio Gallery & Add Form (FR-20) */}
       <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-6">

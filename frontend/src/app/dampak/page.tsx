@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth/session";
@@ -9,6 +10,12 @@ import {
   type ImpactSummaryData,
 } from "@/components/impact/ImpactDashboardClient";
 import { SkeletonRows } from "@/components/ui/StateViews";
+
+export const metadata: Metadata = {
+  title: "Dashboard Dampak Nyata Ekonomi Lokal | Pasar Lokal Pintar",
+  description:
+    "Data agregat transparan etalase UMKM terverifikasi, kolaborasi kreator lokal, klaster kecamatan, dan keputusan usaha berbasis metode SAW.",
+};
 
 function formatWibStamp(date: Date): string {
   return new Intl.DateTimeFormat("id-ID", {

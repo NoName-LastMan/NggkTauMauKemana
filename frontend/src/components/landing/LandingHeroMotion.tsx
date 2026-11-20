@@ -27,15 +27,16 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* 5 Columns Editorial Text Block */}
           <div className="lg:col-span-5 flex flex-col gap-5 max-w-[680px]">
-            <h1 id="hero-heading" className="heading-1 text-[var(--color-ink)] max-w-[14ch]">
+            <h1 id="hero-heading" className="heading-1 text-[var(--color-ink)] max-w-[16ch]">
               <motion.span
                 initial={{ opacity: 0.99, y: enterOffset }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: enterDur, ease: [0.22, 1, 0.36, 1] }}
                 className="block"
               >
-                Temukan UMKM Lokal. Pilih Kreator{" "}
-                <span className="text-[var(--color-accent)]">Terukur.</span>
+                Perluas pasar UMKM{" "}
+                <span className="text-[var(--color-accent)]">tanpa potongan</span>{" "}
+                komisi.
               </motion.span>
             </h1>
 
@@ -45,8 +46,8 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
               transition={{ duration: enterDur, delay: prefersReduced ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
               className="text-[var(--text-lead)] leading-[1.52] text-[var(--color-ink-2)] max-w-[46ch]"
             >
-              Etalase digital siap bagikan untuk pelaku usaha kecil, bursa jasa kreator sekitar, dan
-              keputusan supplier berbasis metode SAW yang transparan di setiap angkanya.
+              Etalase digital siap pindai QR untuk warga sekitar, dipadukan bursa kreator lokal dan
+              seleksi supplier berbasis skor SAW yang terbuka di setiap angka.
             </motion.p>
 
             <motion.div
@@ -59,9 +60,9 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
                 <span>Jelajahi Etalase UMKM</span>
                 <ArrowUpRight size={18} weight="regular" aria-hidden="true" />
               </Button>
-              <Button href="/#simulasi-saw" variant="secondary" size="lg">
-                <SlidersHorizontal size={18} weight="regular" aria-hidden="true" />
-                <span>Coba Simulasi SAW</span>
+              <Button href="/#simulasi-saw" variant="quiet" size="md">
+                <SlidersHorizontal size={17} weight="regular" aria-hidden="true" />
+                <span>Coba simulasi SAW</span>
               </Button>
             </motion.div>
 
@@ -114,7 +115,7 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
               {/* Top-Right Compact SAW Score Micro-Card */}
               <div
                 data-kind="product"
-                className="hidden sm:flex flex-col gap-1.5 absolute top-4 right-4 w-[210px] rounded-[10px] border border-[var(--color-rule)] bg-[var(--surface-elevated)] p-3 shadow-[var(--shadow-float)]"
+                className="hidden sm:flex flex-col gap-1.5 absolute top-4 right-4 w-[210px] rounded-lg border border-[var(--color-rule)] bg-[var(--surface-elevated)] p-3 shadow-[var(--shadow-float)]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="caption-4 text-[var(--color-accent)] font-semibold">
@@ -136,10 +137,10 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
             {/* Bottom Elevated Storefront Preview Card */}
             <div
               data-kind="product"
-              className="mt-4 sm:mt-0 sm:absolute sm:bottom-5 sm:left-5 sm:right-5 rounded-[10px] border border-[var(--color-rule)] bg-[var(--surface-elevated)] p-4 shadow-[var(--shadow-float)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="mt-4 sm:mt-0 sm:absolute sm:bottom-5 sm:left-5 sm:right-5 rounded-lg border border-[var(--color-rule)] bg-[var(--surface-elevated)] p-4 shadow-[var(--shadow-float)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="flex items-start gap-3 min-w-0">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
                   <Storefront size={20} weight="regular" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">

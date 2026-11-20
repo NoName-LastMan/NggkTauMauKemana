@@ -86,14 +86,14 @@ export function LandingSawPlayground() {
     {
       id: "rating",
       label: "Rating Histori",
-      plainDescription: "Rata-rata penilaian kerja sama sebelumnya yang tercatat (Benefit).",
+      plainDescription: "Rerata penilaian kerja sama sebelumnya yang tercatat (Benefit).",
       direction: "benefit",
       weight: weights.rating,
     },
     {
       id: "kesesuaian",
       label: "Kesesuaian Portofolio",
-      plainDescription: "Skor kecocokan gaya visual 1–5 dari pemilik usaha (Benefit).",
+      plainDescription: "Skor kecocokan gaya visual 1 sampai 5 dari pemilik usaha (Benefit).",
       direction: "benefit",
       weight: weights.kesesuaian,
     },
@@ -177,8 +177,8 @@ export function LandingSawPlayground() {
               <span className="text-[var(--color-accent)]">peringkat</span> kreator
             </h2>
             <p className="body-3 text-[var(--color-ink-2)]">
-              Pilih skenario 1-klik atau geser bobot prioritas untuk melihat perubahan peringkat dan
-              alasan keunggulan kandidat #1 secara seketika.
+              Pilih skenario satu klik atau geser bobot prioritas untuk melihat perubahan peringkat
+              dan alasan keunggulan kandidat #1 secara seketika.
             </p>
           </div>
           <button
@@ -265,7 +265,7 @@ export function LandingSawPlayground() {
             ))}
 
             {evaluation.weightsAutoNormalized && (
-              <p className="caption-4 p-3 rounded-[8px] bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
+              <p className="caption-4 p-3 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
                 Total input tidak sama dengan 100, sehingga bobot otomatis dinormalkan proporsional
                 ke 100%.
               </p>
@@ -300,7 +300,7 @@ export function LandingSawPlayground() {
 
             {/* UI Innovation: Head-to-Head Diff + SAW Robustness Meter & Tipping Point */}
             {winnerInsight && topCandidate && runnerUp && (
-              <div className="rounded-[10px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-4 py-3.5 space-y-2.5">
+              <div className="rounded-lg border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-4 py-3.5 space-y-2.5">
                 <div className="flex items-start gap-2.5">
                   <Sparkle
                     size={17}
@@ -383,7 +383,7 @@ export function LandingSawPlayground() {
                         : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
                     }
                     className={cn(
-                      "rounded-[10px] border p-4 flex flex-col gap-3 transition-colors",
+                      "rounded-lg border p-4 flex flex-col gap-3 transition-colors",
                       isTop
                         ? "border-[var(--color-accent)] bg-[var(--surface-elevated)] shadow-[var(--shadow-elevated)]"
                         : "border-[var(--color-rule)] bg-[var(--surface-elevated)] shadow-[var(--shadow-card)]"
@@ -412,12 +412,12 @@ export function LandingSawPlayground() {
                               </span>
                             )}
                             {delta > 0 && (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-mono text-[11px] font-semibold">
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-mono text-xs font-semibold">
                                 <TrendUp size={12} weight="bold" aria-hidden="true" />+{delta}
                               </span>
                             )}
                             {delta < 0 && (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-amber-subtle)] text-[var(--color-ink)] font-mono text-[11px] font-semibold">
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-amber-subtle)] text-[var(--color-ink)] font-mono text-xs font-semibold">
                                 <TrendDown size={12} weight="bold" aria-hidden="true" />
                                 {delta}
                               </span>

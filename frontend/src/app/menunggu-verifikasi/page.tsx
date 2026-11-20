@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Clock, CheckCircle } from "@phosphor-icons/react/dist/ssr";
@@ -7,6 +8,11 @@ import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNa
 import { FooterMast } from "@/components/layout/FooterMast";
 import { Button } from "@/components/ui/Button";
 import { ResubmitVerificationForm } from "@/components/auth/ResubmitVerificationForm";
+
+export const metadata: Metadata = {
+  title: "Status Verifikasi Mitra | Pasar Lokal Pintar",
+  robots: { index: false, follow: false },
+};
 
 async function VerificationContent() {
   const session = await getSession();

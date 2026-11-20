@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
+
+export const metadata: Metadata = {
+  title: "Ketentuan Layanan | Pasar Lokal Pintar",
+  description:
+    "Ketentuan penggunaan etalase informasi UMKM dan sistem pendukung keputusan SAW tanpa transaksi perantara di Pasar Lokal Pintar.",
+};
 
 async function NavSlot() {
   const session = await getSession();

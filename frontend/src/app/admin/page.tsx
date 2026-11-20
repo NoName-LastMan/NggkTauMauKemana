@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAuth } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
@@ -12,6 +13,11 @@ import {
   type AdminUmkmItem,
 } from "@/components/admin/AdminPanelClient";
 import { SkeletonRows } from "@/components/ui/StateViews";
+
+export const metadata: Metadata = {
+  title: "Panel Kurasi & Master Admin | Pasar Lokal Pintar",
+  robots: { index: false, follow: false },
+};
 
 async function AdminPanelContent() {
   const session = await requireAuth(["ADMIN"]);
@@ -38,7 +44,7 @@ async function AdminPanelContent() {
     fotoSampul: u.fotoSampul,
     statusVerifikasi: u.statusVerifikasi,
     catatanAdmin: u.catatanAdmin,
-    jumlahProduk: u.produk?.length || 0,
+    jumlahProduk: u.produkCount ?? u.produk?.length ?? 0,
   }));
 
   const kreatorList: AdminKreatorItem[] = (data.kreators || []).map((k) => ({

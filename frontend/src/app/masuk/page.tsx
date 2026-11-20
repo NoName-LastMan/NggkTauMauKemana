@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
 import { getPublicKategori, getPublicLokasi } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { AuthClient } from "@/components/auth/AuthClient";
+
+export const metadata: Metadata = {
+  title: "Masuk Akun | Pasar Lokal Pintar",
+  description:
+    "Masuk ke ruang kerja UMKM, Kreator Lokal, atau Admin Kurator di Pasar Lokal Pintar.",
+};
 
 async function AuthContent({ mode }: { mode: "masuk" | "daftar" }) {
   const [session, categories, locations] = await Promise.all([

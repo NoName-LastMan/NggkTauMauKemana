@@ -13,7 +13,7 @@ const PILLARS = [
   {
     id: "pilar-1",
     number: "01",
-    title: "Akses Pasar lewat Etalase Digital",
+    title: "Akses pasar lewat etalase digital",
     summary:
       "UMKM kuliner, kopi, dan kriya punya katalog daring yang mudah dicari warga sekitar dan dibagikan lewat tautan atau QR Code gerai.",
     point: "Tanpa keranjang belanja atau potongan biaya platform.",
@@ -22,7 +22,7 @@ const PILLARS = [
   {
     id: "pilar-2",
     number: "02",
-    title: "Bursa Kreator Lokal dengan SAW",
+    title: "Bursa kreator lokal dengan SAW",
     summary:
       "Desainer kemasan, fotografer produk, dan pembuat konten lokal disaring dulu berdasar ketersediaan tenggat, lalu diperingkat dari harga, rating, dan kecocokan karya.",
     point: "Setiap skor tampil lengkap dengan alasan dan kontribusi kriteria.",
@@ -31,7 +31,7 @@ const PILLARS = [
   {
     id: "pilar-3",
     number: "03",
-    title: "Efisiensi Supplier dan Estimasi Stok",
+    title: "Efisiensi supplier dan estimasi stok",
     summary:
       "Mesin SAW yang sama dipakai ulang untuk memilih supplier bahan baku, dilengkapi simulasi skenario stok harian agar usaha terhindar dari kehabisan atau sisa berlebih.",
     point: "Keputusan akhir selalu di tangan pemilik usaha.",
@@ -124,7 +124,7 @@ export function StickyPillarDiptych() {
                     >
                       <span
                         className={cn(
-                          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] border transition-colors",
+                          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors",
                           active
                             ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
                             : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)]"
@@ -134,7 +134,7 @@ export function StickyPillarDiptych() {
                       </span>
                       <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-[var(--color-accent)]">
+                          <span className="font-mono text-xs font-semibold text-[var(--color-accent)]">
                             {pillar.number}
                           </span>
                           <h3 className="title-2 text-[var(--color-ink)]">{pillar.title}</h3>
@@ -150,7 +150,7 @@ export function StickyPillarDiptych() {
 
             <div className="pt-1">
               <Button href="/etalase" variant="secondary" size="md">
-                <span>Lihat Contoh Etalase Terverifikasi</span>
+                <span>Lihat contoh etalase terverifikasi</span>
                 <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
               </Button>
             </div>
@@ -183,7 +183,7 @@ export function StickyPillarDiptych() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
-                <div className="sm:col-span-4 flex flex-col items-center justify-center p-4 rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper)] gap-2">
+                <div className="sm:col-span-4 flex flex-col items-center justify-center p-4 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] gap-2">
                   <QRCodeSVG
                     value="https://pasarlokalpintar.id/etalase/kopi-roti-senja"
                     size={112}
@@ -191,23 +191,23 @@ export function StickyPillarDiptych() {
                     fgColor="#19221A"
                     level="M"
                   />
-                  <span className="font-mono text-[10px] text-[var(--color-muted)]">
+                  <span className="font-mono text-xs text-[var(--color-muted)]">
                     Pindai di meja kasir
                   </span>
                 </div>
                 <div className="sm:col-span-8 space-y-3">
-                  <div className="p-3.5 rounded-[8px] bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
+                  <div className="p-3.5 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
                     <p className="caption-4">Tautan Etalase Publik</p>
                     <p className="body-4 font-mono text-[var(--color-ink)] mt-0.5 truncate">
                       /etalase/kopi-roti-senja
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-[8px] bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
+                    <div className="p-3.5 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
                       <p className="caption-4">Arah Transaksi</p>
                       <p className="body-5 text-[var(--color-ink)] mt-0.5">Langsung WhatsApp</p>
                     </div>
-                    <div className="p-3.5 rounded-[8px] bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
+                    <div className="p-3.5 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
                       <p className="caption-4">Potongan Platform</p>
                       <p className="body-5 font-mono num text-[var(--color-accent)] mt-0.5">Rp 0 (0%)</p>
                     </div>

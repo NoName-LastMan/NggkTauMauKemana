@@ -52,6 +52,7 @@ func SetupRoutes(app *fiber.App) {
 	// UMKM Produk
 	umkm.Get("/produk", controllers.GetProduk)
 	umkm.Post("/produk", controllers.CreateProduk)
+	umkm.Patch("/produk/:id", controllers.UpdateProduk)
 	umkm.Delete("/produk/:id", controllers.DeleteProduk)
 	umkm.Delete("/produk", controllers.DeleteProduk) // query param support
 
@@ -75,6 +76,7 @@ func SetupRoutes(app *fiber.App) {
 	// SAW Commit & Riwayat Keputusan
 	umkm.Post("/saw/commit", controllers.CommitDecision)
 	umkm.Get("/riwayat", controllers.GetRiwayatKeputusan)
+	umkm.Patch("/riwayat/:id/evaluasi", controllers.EvaluateDecisionOutcome)
 
 	// Juga expose /api/v1/saw/commit untuk kompatibilitas
 	api.Post("/saw/commit", middleware.AuthRequired(), middleware.RequireRoles("UMKM"), middleware.RequireVerified(), controllers.CommitDecision)

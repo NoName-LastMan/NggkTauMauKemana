@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { CheckCircle, CurrencyCircleDollar, Package, WarningCircle } from "@phosphor-icons/react";
@@ -23,6 +24,19 @@ interface SavedStockItem {
   dibuatPada: string;
 }
 
+interface CatalogProductOption {
+  id: string;
+  nama: string;
+  harga: number;
+}
+
+interface ActiveSupplierRef {
+  id: string;
+  nama: string;
+  bahanUtama: string;
+  hargaPerUnit: number;
+}
+
 const STOCK_DRAFT_KEY = "plp:stock-draft";
 const emptyDraftSubscribe = () => () => {};
 
@@ -34,15 +48,45 @@ const SCENARIO_PRESETS = [
   { label: "Promo / Libur", factor: 1.5 },
 ];
 
-export function StockEstimatorClient({ history }: { history: SavedStockItem[] }) {
+export function StockEstimatorClient({
+  history,
+  catalogProducts = [],
+  activeSuppliers = [],
+}: {
+  history: SavedStockItem[];
+  catalogProducts?: CatalogProductOption[];
+  activeSuppliers?: ActiveSupplierRef[];
+}) {
   const router = useRouter();
   const prefersReduced = useReducedMotion();
-  const [namaProduk, setNamaProduk] = React.useState("Es Kopi Susu Gula Aren (porsi)");
+  const firstCatalog = catalogProducts[0];
+  const [selectedCatalogId, setSelectedCatalogId] = React.useState(firstCatalog?.id ?? "");
+  const [namaProduk, setNamaProduk] = React.useState(
+    firstCatalog ? firstCatalog.nama : "Es Kopi Susu Gula Aren (porsi)"
+  );
   const [rerataPenjualan, setRerataPenjualan] = React.useState(48);
   const [faktorPenyesuaian, setFaktorPenyesuaian] = React.useState(1.25);
   const [stokSaatIni, setStokSaatIni] = React.useState(12);
-  const [hppPerUnit, setHppPerUnit] = React.useState(9000);
-  const [hargaJual, setHargaJual] = React.useState(18000);
+  const [hppPerUnit, setHppPerUnit] = React.useState(
+    firstCatalog ? Math.max(500, Math.round((firstCatalog.harga * 0.55) / 500) * 500) : 9000
+  );
+  const [hargaJual, setHargaJual] = React.useState(firstCatalog ? firstCatalog.harga : 18000);
+
+  const cheapestSupplier = React.useMemo(() => {
+    if (activeSuppliers.length === 0) return null;
+    return activeSuppliers.reduce((best, cur) =>
+      cur.hargaPerUnit < best.hargaPerUnit ? cur : best
+    );
+  }, [activeSuppliers]);
+
+  function handleSelectCatalogProduct(prodId: string) {
+    setSelectedCatalogId(prodId);
+    const chosen = catalogProducts.find((p) => p.id === prodId);
+    if (!chosen) return;
+    setNamaProduk(chosen.nama);
+    setHargaJual(chosen.harga);
+    setHppPerUnit(Math.max(500, Math.round((chosen.harga * 0.55) / 500) * 500));
+  }
   const [selectedOptionLabel, setSelectedOptionLabel] = React.useState("Opsi Rekomendasi (100%)");
   const [saving, setSaving] = React.useState(false);
   const [savedMsg, setSavedMsg] = React.useState<string | null>(null);
@@ -176,6 +220,30 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
             )}
           </div>
 
+          {catalogProducts.length > 0 && (
+            <Field
+              id="stok-katalog-select"
+              label="Isi cepat dari Katalog Produk Anda"
+              helperText="Mengisi nama produk, harga jual, dan perkiraan awal modal secara otomatis."
+            >
+              {(props) => (
+                <select
+                  {...props}
+                  value={selectedCatalogId}
+                  onChange={(e) => handleSelectCatalogProduct(e.target.value)}
+                  className="input-field"
+                >
+                  <option value="">Tulis manual</option>
+                  {catalogProducts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama} ({formatRupiah(p.harga)})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+
           <Field id="stok-produk" label="Nama produk atau bahan harian" required>
             {(props) => (
               <input
@@ -287,20 +355,38 @@ export function StockEstimatorClient({ history }: { history: SavedStockItem[] })
                   />
                 )}
               </Field>
-              <Field id="stok-jual" label="Harga jual per unit (Rp)">
-                {(props) => (
-                  <input
-                    {...props}
-                    type="number"
-                    min={0}
-                    step={500}
-                    value={hargaJual}
-                    onChange={(e) => setHargaJual(Math.max(0, Number(e.target.value) || 0))}
-                    className="input-field"
-                  />
-                )}
-              </Field>
+                <Field id="stok-jual" label="Harga jual per unit (Rp)">
+                  {(props) => (
+                    <input
+                      {...props}
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={hargaJual}
+                      onChange={(e) => setHargaJual(Math.max(0, Number(e.target.value) || 0))}
+                      className="input-field"
+                    />
+                  )}
+                </Field>
             </div>
+            {cheapestSupplier && (
+              <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3 flex flex-wrap items-center justify-between gap-2 caption-4">
+                <span>
+                  Ref. bahan aktif termurah:{" "}
+                  <strong className="text-[var(--color-ink)]">{cheapestSupplier.nama}</strong> (
+                  {cheapestSupplier.bahanUtama}) senilai{" "}
+                  <strong className="font-mono num text-[var(--color-ink)]">
+                    {formatRupiah(cheapestSupplier.hargaPerUnit)}/unit
+                  </strong>
+                </span>
+                <Link
+                  href="/umkm/supplier/rekomendasi"
+                  className="text-[var(--color-accent)] font-semibold hover:underline shrink-0"
+                >
+                  Bandingkan SAW
+                </Link>
+              </div>
+            )}
           </div>
         </section>
 

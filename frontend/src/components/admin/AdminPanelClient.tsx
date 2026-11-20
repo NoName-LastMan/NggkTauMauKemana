@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   CheckCircle,
   Clock,
@@ -129,6 +129,7 @@ export function AdminPanelClient({
   lokasiList,
 }: AdminPanelClientProps) {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [activeTab, setActiveTab] = React.useState<AdminTab>("verifikasi");
   const [statusFilter, setStatusFilter] = React.useState<VerificationStatus | "SEMUA">("SEMUA");
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -418,8 +419,8 @@ export function AdminPanelClient({
             >
               {selected && (
                 <motion.span
-                  layoutId="admin-active-tab"
-                  transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  layoutId={reduced ? undefined : "admin-active-tab"}
+                  transition={{ duration: reduced ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
                   className="absolute inset-0 rounded-[var(--radius-input)] bg-[var(--color-ink)]"
                 />
               )}

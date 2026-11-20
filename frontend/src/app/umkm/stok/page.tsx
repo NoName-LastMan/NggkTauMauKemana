@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getUmkmStok } from "@/lib/api-client";
+import { getUmkmProduk, getUmkmStok, getUmkmSuppliers } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { StockEstimatorClient } from "@/components/operations/StockEstimatorClient";
 import { SkeletonRows } from "@/components/ui/StateViews";
@@ -11,7 +11,11 @@ import { SkeletonRows } from "@/components/ui/StateViews";
 async function StockContent() {
   const { session } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
-  const rows = await getUmkmStok(token).catch(() => []);
+  const [rows, produkList, supplierList] = await Promise.all([
+    getUmkmStok(token).catch(() => []),
+    getUmkmProduk(token).catch(() => []),
+    getUmkmSuppliers(token).catch(() => []),
+  ]);
 
   return (
     <AppShell user={session}>
@@ -36,6 +40,19 @@ async function StockContent() {
             ...r,
             dibuatPada: typeof r.dibuatPada === "string" ? r.dibuatPada : new Date(r.dibuatPada).toISOString(),
           }))}
+          catalogProducts={produkList.map((p) => ({
+            id: p.id,
+            nama: p.nama,
+            harga: p.harga,
+          }))}
+          activeSuppliers={supplierList
+            .filter((s) => s.tersedia)
+            .map((s) => ({
+              id: s.id,
+              nama: s.nama,
+              bahanUtama: s.bahanUtama,
+              hargaPerUnit: s.hargaPerUnit,
+            }))}
         />
       </div>
     </AppShell>

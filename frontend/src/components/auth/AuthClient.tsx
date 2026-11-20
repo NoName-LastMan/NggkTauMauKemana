@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Storefront,
   Palette,
@@ -63,6 +63,7 @@ const DEMO_ACCOUNTS = [
 
 export function AuthClient({ initialMode, categories, locations }: AuthClientProps) {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [mode, setMode] = React.useState<"masuk" | "daftar">(initialMode);
 
   // Login states
@@ -321,8 +322,8 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
               >
                 {active && (
                   <motion.span
-                    layoutId="auth-tab-pill"
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    layoutId={reduced ? undefined : "auth-tab-pill"}
+                    transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                     className="absolute inset-0 rounded-[8px] bg-[var(--color-accent)]"
                   />
                 )}

@@ -193,6 +193,11 @@ func CommitDecision(c *fiber.Ctx) error {
 	return utils.SendSuccess(c, fiber.StatusCreated, nil, "Keputusan berhasil disimpan dan dicatat dalam riwayat.")
 }
 
+type riwayatLogDTO struct {
+	models.LogKeputusan
+	HistoriKerja *models.HistoriKerja `json:"historiKerja,omitempty"`
+}
+
 func GetRiwayatKeputusan(c *fiber.Ctx) error {
 	userID := c.Locals("userId").(string)
 
@@ -205,5 +210,96 @@ func GetRiwayatKeputusan(c *fiber.Ctx) error {
 		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memuat log riwayat keputusan.")
 	}
 
-	return utils.SendSuccess(c, fiber.StatusOK, logs, "Riwayat keputusan berhasil dimuat.")
+	// Lampirkan outcome HistoriKerja untuk log KREATOR lewat 1 query batch (hindari N+1)
+	refIDs := make([]string, 0)
+	for _, l := range logs {
+		if l.Jenis == "KREATOR" && l.Masalah != nil && l.Masalah.ReferensiID != nil && *l.Masalah.ReferensiID != "" {
+			refIDs = append(refIDs, *l.Masalah.ReferensiID)
+		}
+	}
+
+	histMap := make(map[string]models.HistoriKerja)
+	if len(refIDs) > 0 {
+		var histories []models.HistoriKerja
+		config.DB.Where(`"permintaanId" IN ?`, refIDs).Order(`"dicatatPada" DESC`).Find(&histories)
+		for _, h := range histories {
+			if _, exists := histMap[h.PermintaanID]; !exists {
+				histMap[h.PermintaanID] = h
+			}
+		}
+	}
+
+	result := make([]riwayatLogDTO, len(logs))
+	for i, l := range logs {
+		dto := riwayatLogDTO{LogKeputusan: l}
+		if l.Masalah != nil && l.Masalah.ReferensiID != nil {
+			if h, ok := histMap[*l.Masalah.ReferensiID]; ok {
+				hCopy := h
+				dto.HistoriKerja = &hCopy
+			}
+		}
+		result[i] = dto
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, result, "Riwayat keputusan berhasil dimuat.")
+}
+
+type EvaluateOutcomeRequest struct {
+	StatusHasil     string `json:"statusHasil"` // SESUAI_HARAPAN | TERLAMBAT | KUALITAS_KURANG | BATAL
+	RatingHasil     int    `json:"ratingHasil"` // 1..5
+	CatatanEvaluasi string `json:"catatanEvaluasi"`
+}
+
+func EvaluateDecisionOutcome(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+	logID := c.Params("id")
+	if logID == "" {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "ID log keputusan wajib diisi.")
+	}
+
+	var req EvaluateOutcomeRequest
+	if err := c.BodyParser(&req); err != nil {
+		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
+	}
+
+	switch req.StatusHasil {
+	case "SESUAI_HARAPAN", "TERLAMBAT", "KUALITAS_KURANG", "BATAL":
+	default:
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Status hasil harus SESUAI_HARAPAN, TERLAMBAT, KUALITAS_KURANG, atau BATAL.")
+	}
+	if req.RatingHasil < 1 || req.RatingHasil > 5 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Rating evaluasi hasil harus berada pada rentang 1 sampai 5.")
+	}
+
+	var logRow models.LogKeputusan
+	if err := config.DB.Where(`"id" = ? AND "penggunaId" = ?`, logID, userID).First(&logRow).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Catatan keputusan tidak ditemukan.")
+	}
+	if logRow.Jenis != "SUPPLIER" {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Evaluasi hasil keputusan kreator dicatat langsung melalui status permintaan jasa terkait.")
+	}
+
+	now := time.Now()
+	catatan := strings.TrimSpace(req.CatatanEvaluasi)
+	var catatanPtr *string
+	if catatan != "" {
+		catatanPtr = &catatan
+	}
+
+	if err := config.DB.Model(&logRow).Updates(map[string]interface{}{
+		"statusHasil":     req.StatusHasil,
+		"ratingHasil":     req.RatingHasil,
+		"catatanEvaluasi": catatanPtr,
+		"dievaluasiPada":  now,
+	}).Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal menyimpan evaluasi hasil keputusan.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
+		"id":              logRow.ID,
+		"statusHasil":     req.StatusHasil,
+		"ratingHasil":     req.RatingHasil,
+		"catatanEvaluasi": catatanPtr,
+		"dievaluasiPada":  now,
+	}, "Evaluasi pasca-keputusan berhasil disimpan.")
 }

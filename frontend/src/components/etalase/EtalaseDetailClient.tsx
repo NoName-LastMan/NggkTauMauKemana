@@ -14,8 +14,17 @@ import {
   MagnifyingGlassPlus,
   QrCode,
   DownloadSimple,
+  Plus,
+  Minus,
+  ClipboardText,
+  Trash,
 } from "@phosphor-icons/react";
 import { formatRupiah, sanitizeContactHref } from "@/lib/validators";
+import {
+  buildMultiItemWhatsAppHref,
+  calculateOrderEstimate,
+  type OrderNoteItem,
+} from "@/lib/whatsapp-order";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { Button } from "@/components/ui/Button";
 
@@ -51,6 +60,8 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
   const [copiedPhone, setCopiedPhone] = React.useState(false);
   const [selectedProduct, setSelectedProduct] = React.useState<ProductItem | null>(null);
   const [qrOpen, setQrOpen] = React.useState(false);
+  const [orderQty, setOrderQty] = React.useState<Record<string, number>>({});
+  const [buyerNote, setBuyerNote] = React.useState("");
   const qrPosterRef = React.useRef<HTMLDivElement>(null);
   const linkTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const phoneTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,6 +103,48 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
   }, [umkm.slug]);
 
   const baseContactHref = sanitizeContactHref(umkm.kontak);
+
+  function adjustQty(productId: string, delta: number) {
+    setOrderQty((prev) => {
+      const nextVal = Math.max(0, Math.min(99, (prev[productId] || 0) + delta));
+      const next = { ...prev };
+      if (nextVal <= 0) delete next[productId];
+      else next[productId] = nextVal;
+      return next;
+    });
+  }
+
+  const selectedItems: OrderNoteItem[] = React.useMemo(
+    () =>
+      umkm.produk
+        .filter((p) => (orderQty[p.id] || 0) > 0)
+        .map((p) => ({
+          id: p.id,
+          nama: p.nama,
+          harga: p.harga,
+          qty: orderQty[p.id] || 0,
+        })),
+    [umkm.produk, orderQty]
+  );
+
+  const orderSummary = React.useMemo(
+    () => calculateOrderEstimate(selectedItems),
+    [selectedItems]
+  );
+
+  const primaryWhatsAppHref = React.useMemo(
+    () =>
+      selectedItems.length > 0
+        ? buildMultiItemWhatsAppHref({
+            baseHref: baseContactHref,
+            umkmNama: umkm.namaUsaha,
+            items: selectedItems,
+            buyerNote,
+            storefrontUrl: shareUrl,
+          })
+        : baseContactHref,
+    [selectedItems, baseContactHref, umkm.namaUsaha, buyerNote, shareUrl]
+  );
 
   function buildProductContactHref(productName: string) {
     if (baseContactHref.startsWith("https://wa.me/")) {
@@ -195,11 +248,15 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
               <h2 id="katalog-heading" className="heading-3 text-[var(--color-ink)]">
                 Katalog Produk ({umkm.produk.length})
               </h2>
-              <span className="caption-2">Klik produk untuk memperbesar &amp; tanya pemilik</span>
+              <span className="caption-2">
+                Tambahkan item ke daftar catatan lalu kirim langsung ke WhatsApp pemilik
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {umkm.produk.map((item) => (
+              {umkm.produk.map((item) => {
+                const qty = orderQty[item.id] || 0;
+                return (
                 <article key={item.id} className="group surface-interactive overflow-hidden flex flex-col">
                   <button
                     type="button"
@@ -223,22 +280,61 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                       <h3 className="title-2 text-[var(--color-ink)]">{item.nama}</h3>
                       <p className="body-6 text-[var(--color-ink-2)]">{item.deskripsi}</p>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--color-rule)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--color-rule)]">
                       <p className="title-2 font-mono text-[var(--color-ink)] num">
                         {formatRupiah(item.harga)}
                       </p>
-                      <a
-                        href={buildProductContactHref(item.nama)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="caption-4 text-[var(--color-accent)] font-semibold hover:underline"
-                      >
-                        Tanya produk
-                      </a>
+                      <div className="flex items-center gap-2">
+                        {qty === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => adjustQty(item.id, 1)}
+                            className="btn btn--secondary btn--sm hit-target"
+                            aria-label={`Tambah ${item.nama} ke catatan pesanan`}
+                          >
+                            <Plus size={14} weight="bold" aria-hidden="true" />
+                            <span>Catat</span>
+                          </button>
+                        ) : (
+                          <div
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-input)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-1.5 py-1"
+                            aria-label={`Jumlah catatan ${item.nama}`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(item.id, -1)}
+                              aria-label={`Kurangi jumlah ${item.nama}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--surface-elevated)] text-[var(--color-ink)] cursor-pointer"
+                            >
+                              <Minus size={13} weight="bold" aria-hidden="true" />
+                            </button>
+                            <span className="min-w-[24px] text-center font-mono text-[var(--text-sm)] font-semibold num text-[var(--color-ink)]">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(item.id, 1)}
+                              aria-label={`Tambah jumlah ${item.nama}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--color-accent)] text-[var(--color-accent-ink)] cursor-pointer"
+                            >
+                              <Plus size={13} weight="bold" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                        <a
+                          href={buildProductContactHref(item.nama)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="caption-4 text-[var(--color-accent)] font-semibold hover:underline"
+                        >
+                          Tanya
+                        </a>
+                      </div>
                     </div>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           </section>
         </div>
@@ -279,15 +375,81 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
             </div>
           </dl>
 
+          {/* Multi-Item Order Note Builder (BR-06 compliant: text note for WhatsApp, no checkout) */}
+          {selectedItems.length > 0 && (
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 body-4 text-[var(--color-ink)]">
+                  <ClipboardText
+                    size={16}
+                    weight="fill"
+                    aria-hidden="true"
+                    className="text-[var(--color-accent)]"
+                  />
+                  <span>Catatan Pesanan ({orderSummary.totalItems} item)</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderQty({});
+                    setBuyerNote("");
+                  }}
+                  className="inline-flex items-center gap-1 caption-4 text-[var(--color-ink-2)] hover:text-[var(--color-ink)] cursor-pointer"
+                >
+                  <Trash size={13} weight="regular" aria-hidden="true" />
+                  <span>Kosongkan</span>
+                </button>
+              </div>
+
+              <ul className="space-y-1.5 divide-y divide-[var(--color-rule)]">
+                {selectedItems.map((it) => (
+                  <li key={it.id} className="pt-1.5 first:pt-0 flex items-center justify-between gap-2 caption-4">
+                    <span className="text-[var(--color-ink)] truncate">
+                      {it.qty}x {it.nama}
+                    </span>
+                    <span className="font-mono num text-[var(--color-ink)] shrink-0">
+                      {formatRupiah(it.qty * it.harga)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-2 border-t border-[var(--color-rule)] flex items-baseline justify-between gap-2">
+                <span className="caption-4">Perkiraan referensi</span>
+                <span className="title-3 font-mono num text-[var(--color-ink)]">
+                  {formatRupiah(orderSummary.estimatedTotal)}
+                </span>
+              </div>
+
+              <div>
+                <label htmlFor="catatan-wa-pembeli" className="visually-hidden">
+                  Catatan singkat untuk penjual
+                </label>
+                <input
+                  id="catatan-wa-pembeli"
+                  type="text"
+                  value={buyerNote}
+                  onChange={(e) => setBuyerNote(e.target.value)}
+                  placeholder="Catatan singkat, mis. ambil pukul 16.00..."
+                  className="input-field min-h-[38px] text-[var(--text-sm)]"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2.5 pt-2">
             <a
-              href={baseContactHref}
+              href={primaryWhatsAppHref}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn--primary btn--lg w-full"
             >
               <WhatsappLogo size={20} weight="regular" aria-hidden="true" />
-              <span>Hubungi via WhatsApp</span>
+              <span>
+                {selectedItems.length > 0
+                  ? `Kirim Daftar (${orderSummary.totalItems} Item) via WA`
+                  : "Hubungi via WhatsApp"}
+              </span>
             </a>
 
             <div className="grid grid-cols-2 gap-2">
@@ -342,6 +504,17 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setSelectedProduct(null)}>
                 Tutup
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  adjustQty(selectedProduct.id, 1);
+                  setSelectedProduct(null);
+                }}
+              >
+                <Plus size={16} weight="bold" aria-hidden="true" />
+                <span>Tambah ke Catatan WA</span>
               </Button>
               <a
                 href={buildProductContactHref(selectedProduct.nama)}

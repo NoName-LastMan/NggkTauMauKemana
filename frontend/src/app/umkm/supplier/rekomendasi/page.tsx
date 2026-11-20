@@ -9,11 +9,17 @@ import { SawDecisionStudio } from "@/components/saw/SawDecisionStudio";
 import { SkeletonRows } from "@/components/ui/StateViews";
 import { formatRupiah } from "@/lib/validators";
 import type { SawAlternative, SawCriterion } from "@/lib/saw/engine";
+import { parseCalibratedWeightsFromParams } from "@/lib/saw/health";
 
-async function RekomendasiSupplierContent() {
-  const { session, umkm } = await requireUmkmWorkspace();
+async function RekomendasiSupplierContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [sp, { session, umkm }] = await Promise.all([searchParams, requireUmkmWorkspace()]);
   const token = (await getAuthToken()) || "";
   const suppliers = await getUmkmSuppliers(token).catch(() => []);
+  const calibratedWeights = parseCalibratedWeightsFromParams(sp, ["harga", "kualitas", "waktu"]);
 
   const alternatives: SawAlternative<Record<string, string | number>>[] = suppliers.map((s) => {
     const reasons: string[] = [];
@@ -89,6 +95,7 @@ async function RekomendasiSupplierContent() {
           jenis="SUPPLIER"
           alternatives={alternatives}
           initialCriteria={criteria}
+          calibratedWeights={calibratedWeights}
           presets={[
             { label: "Seimbang", weights: { harga: 40, kualitas: 35, waktu: 25 } },
             { label: "Hemat Harga", weights: { harga: 65, kualitas: 20, waktu: 15 } },
@@ -102,7 +109,11 @@ async function RekomendasiSupplierContent() {
   );
 }
 
-export default function RekomendasiSupplierPage() {
+export default function RekomendasiSupplierPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <Suspense
       fallback={
@@ -111,7 +122,7 @@ export default function RekomendasiSupplierPage() {
         </div>
       }
     >
-      <RekomendasiSupplierContent />
+      <RekomendasiSupplierContent searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -659,7 +659,74 @@ export async function seedDatabase() {
       pilihanAkhir: "CV Kemas Kraft Nusantara",
       berbedaDariSaran: false,
       alasan: "Mengikuti rekomendasi peringkat teratas mesin SAW.",
+      statusHasil: "SESUAI_HARAPAN",
+      ratingHasil: 5,
+      catatanEvaluasi: "Pouch kraft tebal, cetakan rapi, dan tiba dalam 2 hari sesuai estimasi.",
+      dievaluasiPada: new Date(),
     },
+  });
+
+  // Keputusan Supplier kedua untuk demonstrasi Audit Decision Health (bobot harga tinggi -> pengiriman terlambat)
+  const masalahSupplier2 = await prisma.masalahKeputusan.create({
+    data: {
+      umkmId: pakAndiUmkm.id,
+      jenis: "SUPPLIER",
+      judul: "Pengadaan Cepat Gelas Cup Akhir Pekan",
+    },
+  });
+
+  await prisma.hasilKeputusan.create({
+    data: {
+      masalahId: masalahSupplier2.id,
+      rekomendasiTeratasId: supplierList[1].id,
+      pilihanAkhirId: supplierList[1].id,
+      alasanPilihan: null,
+      peringkatJson: [
+        { nama: "UD Kemasan Prima Lokal", skor: 0.908, peringkat: 1 },
+        { nama: "CV Kemas Kraft Nusantara", skor: 0.871, peringkat: 2 },
+        { nama: "Sentra Karton Banyumanik", skor: 0.812, peringkat: 3 },
+      ],
+    },
+  });
+
+  await prisma.logKeputusan.create({
+    data: {
+      penggunaId: pakAndiUser.id,
+      masalahId: masalahSupplier2.id,
+      jenis: "SUPPLIER",
+      ringkasanMasukan: {
+        jumlahAlternatif: 4,
+        kandidatLolos: 3,
+        kandidatGugur: 1,
+      },
+      bobotDipakai: { harga: 0.65, kualitas: 0.25, waktuKirim: 0.1 },
+      rekomendasiSistem: "UD Kemasan Prima Lokal",
+      pilihanAkhir: "UD Kemasan Prima Lokal",
+      berbedaDariSaran: false,
+      alasan: "Fokus menekan biaya cup untuk promo akhir pekan.",
+      statusHasil: "TERLAMBAT",
+      ratingHasil: 3,
+      catatanEvaluasi: "Harga hemat, namun pengiriman mundur ke hari ke-4 saat akhir pekan ramai.",
+      dievaluasiPada: new Date(),
+    },
+  });
+
+  // Sampel log kunjungan kanal (QR kasir, direktori, tautan WA) untuk Laporan Eksekutif SDG 8
+  await prisma.kunjunganEtalase.createMany({
+    data: [
+      { umkmId: pakAndiUmkm.id, sumber: "qr" },
+      { umkmId: pakAndiUmkm.id, sumber: "qr" },
+      { umkmId: pakAndiUmkm.id, sumber: "qr" },
+      { umkmId: pakAndiUmkm.id, sumber: "qr" },
+      { umkmId: pakAndiUmkm.id, sumber: "qr" },
+      { umkmId: pakAndiUmkm.id, sumber: "direktori" },
+      { umkmId: pakAndiUmkm.id, sumber: "direktori" },
+      { umkmId: pakAndiUmkm.id, sumber: "direktori" },
+      { umkmId: pakAndiUmkm.id, sumber: "tautan" },
+      { umkmId: pakAndiUmkm.id, sumber: "tautan" },
+      { umkmId: pakAndiUmkm.id, sumber: "tautan" },
+      { umkmId: pakAndiUmkm.id, sumber: "tautan" },
+    ],
   });
 
   // 8. Estimasi Stok Awal

@@ -40,10 +40,51 @@ func GetKreatorDashboard(c *fiber.Ctx) error {
 		Order(`"dicatatPada" DESC`).
 		Find(&history)
 
+	// Agregat anonim permintaan jasa per kecamatan & kategori untuk Radar Peluang Kreator
+	type demandRadarRow struct {
+		LokasiID     string `gorm:"column:lokasi_id" json:"lokasiId"`
+		LokasiNama   string `gorm:"column:lokasi_nama" json:"lokasiNama"`
+		KategoriJasa string `gorm:"column:kategori_jasa" json:"kategoriJasa"`
+		JumlahBrief  int64  `gorm:"column:jumlah_brief" json:"jumlahBrief"`
+		KreatorAktif int64  `gorm:"-" json:"kreatorAktif"`
+	}
+	var radarRows []demandRadarRow
+	config.DB.Table(`"PermintaanJasa" AS p`).
+		Select(`u."lokasiId" AS lokasi_id, l."nama" AS lokasi_nama, p."kategoriJasa" AS kategori_jasa, COUNT(*) AS jumlah_brief`).
+		Joins(`JOIN "Umkm" AS u ON u."id" = p."umkmId"`).
+		Joins(`JOIN "Lokasi" AS l ON l."id" = u."lokasiId"`).
+		Where(`p."status" IN ?`, []string{"MENINJAU", "DIPILIH"}).
+		Group(`u."lokasiId", l."nama", p."kategoriJasa"`).
+		Order(`jumlah_brief DESC`).
+		Limit(8).
+		Scan(&radarRows)
+
+	type creatorSupplyRow struct {
+		LokasiID     string `gorm:"column:lokasi_id"`
+		KategoriNama string `gorm:"column:kategori_nama"`
+		Total        int64  `gorm:"column:total"`
+	}
+	var supplyRows []creatorSupplyRow
+	config.DB.Table(`"Kreator" AS k`).
+		Select(`k."lokasiId" AS lokasi_id, cat."nama" AS kategori_nama, COUNT(*) AS total`).
+		Joins(`JOIN "Kategori" AS cat ON cat."id" = k."kategoriId"`).
+		Where(`k."statusVerifikasi" = ? AND k."kapasitasTersedia" = ?`, "TERVERIFIKASI", true).
+		Group(`k."lokasiId", cat."nama"`).
+		Scan(&supplyRows)
+
+	supplyMap := make(map[string]int64, len(supplyRows))
+	for _, s := range supplyRows {
+		supplyMap[s.LokasiID+"|"+s.KategoriNama] = s.Total
+	}
+	for i := range radarRows {
+		radarRows[i].KreatorAktif = supplyMap[radarRows[i].LokasiID+"|"+radarRows[i].KategoriJasa]
+	}
+
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
-		"kreator":      kreator,
-		"activeBriefs": activeBriefs,
-		"history":      history,
+		"kreator":          kreator,
+		"activeBriefs":     activeBriefs,
+		"history":          history,
+		"opportunityRadar": radarRows,
 	}, "Dashboard kreator berhasil dimuat.")
 }
 

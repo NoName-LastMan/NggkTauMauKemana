@@ -49,11 +49,25 @@ func GetUmkmDashboard(c *fiber.Ctx) error {
 		Limit(5).
 		Find(&recentLogs)
 
+	var chRows []countRow
+	config.DB.Model(&models.KunjunganEtalase{}).
+		Select(`"sumber" as ref_id, COUNT(*) as total`).
+		Where(`"umkmId" = ?`, umkm.ID).
+		Group(`"sumber"`).
+		Scan(&chRows)
+	visitChannels := fiber.Map{"qr": int64(0), "direktori": int64(0), "tautan": int64(0)}
+	for _, r := range chRows {
+		if r.RefID == "qr" || r.RefID == "direktori" || r.RefID == "tautan" {
+			visitChannels[r.RefID] = r.Total
+		}
+	}
+
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
 		"umkm":          umkm,
 		"productCount":  productCount,
 		"supplierCount": supplierCount,
 		"decisionCount": decisionCount,
+		"visitChannels": visitChannels,
 		"activeBriefs":  activeBriefs,
 		"recentLogs":    recentLogs,
 	}, "Dashboard UMKM berhasil dimuat.")
@@ -180,6 +194,73 @@ func CreateProduk(c *fiber.Ctx) error {
 	}
 
 	return utils.SendSuccess(c, fiber.StatusCreated, prod, "Produk berhasil ditambahkan.")
+}
+
+type UpdateProductRequest struct {
+	Nama      *string `json:"nama"`
+	Harga     *int    `json:"harga"`
+	Deskripsi *string `json:"deskripsi"`
+	Foto      *string `json:"foto"`
+	Tersedia  *bool   `json:"tersedia"`
+}
+
+func UpdateProduk(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+	prodID := c.Params("id")
+	if prodID == "" {
+		prodID = c.Query("id")
+	}
+	if prodID == "" {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "ID produk wajib diisi.")
+	}
+
+	var req UpdateProductRequest
+	if err := c.BodyParser(&req); err != nil {
+		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
+	}
+
+	var umkm models.Umkm
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
+	}
+
+	var prod models.Produk
+	if err := config.DB.Where(`"id" = ? AND "umkmId" = ?`, prodID, umkm.ID).First(&prod).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Produk tidak ditemukan.")
+	}
+
+	updates := map[string]interface{}{}
+	if req.Nama != nil {
+		cleanNama := strings.TrimSpace(*req.Nama)
+		if len(cleanNama) < 2 {
+			return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Nama produk minimal 2 karakter.")
+		}
+		updates["nama"] = cleanNama
+	}
+	if req.Harga != nil {
+		if *req.Harga <= 0 {
+			return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Harga produk harus lebih dari Rp 0.")
+		}
+		updates["harga"] = *req.Harga
+	}
+	if req.Deskripsi != nil {
+		updates["deskripsi"] = strings.TrimSpace(*req.Deskripsi)
+	}
+	if req.Foto != nil && strings.TrimSpace(*req.Foto) != "" {
+		updates["foto"] = sanitizeLocalImagePath(*req.Foto, "/images/hero-umkm-kopi.jpg")
+	}
+	if req.Tersedia != nil {
+		updates["tersedia"] = *req.Tersedia
+	}
+	if len(updates) == 0 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Tidak ada perubahan data produk.")
+	}
+
+	if err := config.DB.Model(&prod).Updates(updates).Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memperbarui produk.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, prod, "Produk berhasil diperbarui.")
 }
 
 func DeleteProduk(c *fiber.Ctx) error {

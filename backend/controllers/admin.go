@@ -12,6 +12,11 @@ import (
 	"github.com/google/uuid"
 )
 
+type umkmAdminDTO struct {
+	models.Umkm
+	ProdukCount int64 `json:"produkCount"`
+}
+
 type kategoriAdminDTO struct {
 	models.Kategori
 	TerpakaiCount int64 `json:"terpakaiCount"`
@@ -33,7 +38,6 @@ func GetAdminDashboard(c *fiber.Ctx) error {
 		Preload("Pengguna").
 		Preload("Kategori").
 		Preload("Lokasi").
-		Preload("Produk").
 		Order(`"dibuatPada" DESC`).
 		Find(&umkms)
 
@@ -51,6 +55,15 @@ func GetAdminDashboard(c *fiber.Ctx) error {
 		Preload("Umkm").
 		Order(`"dibuatPada" DESC`).
 		Find(&produk)
+
+	prodCountByUmkm := map[string]int64{}
+	for _, p := range produk {
+		prodCountByUmkm[p.UmkmID]++
+	}
+	umkmDTOs := make([]umkmAdminDTO, len(umkms))
+	for i, u := range umkms {
+		umkmDTOs[i] = umkmAdminDTO{Umkm: u, ProdukCount: prodCountByUmkm[u.ID]}
+	}
 
 	var kategoris []models.Kategori
 	config.DB.Order(`"nama" ASC`).Find(&kategoris)
@@ -92,7 +105,7 @@ func GetAdminDashboard(c *fiber.Ctx) error {
 	}
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
-		"umkms":     umkms,
+		"umkms":     umkmDTOs,
 		"kreators":  kreators,
 		"produk":    produk,
 		"kategoris": katDTOs,

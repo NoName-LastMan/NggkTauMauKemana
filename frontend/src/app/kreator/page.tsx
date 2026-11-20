@@ -1,10 +1,21 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireKreatorWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getPublicKategori, getPublicLokasi, getKreatorDashboard } from "@/lib/api-client";
+import {
+  getPublicKategori,
+  getPublicLokasi,
+  getKreatorDashboard,
+  type ApiKreatorDashboard,
+} from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { KreatorWorkspaceClient } from "@/components/kreator/KreatorWorkspaceClient";
 import { SkeletonRows } from "@/components/ui/StateViews";
+
+export const metadata: Metadata = {
+  title: "Ruang Kerja Kreator Lokal | Pasar Lokal Pintar",
+  robots: { index: false, follow: false },
+};
 
 async function KreatorContent() {
   const { session, kreator } = await requireKreatorWorkspace();
@@ -13,10 +24,13 @@ async function KreatorContent() {
   const [categories, locations, kData] = await Promise.all([
     getPublicKategori("KREATOR").catch(() => []),
     getPublicLokasi().catch(() => []),
-    getKreatorDashboard(token).catch(() => ({ activeBriefs: [] })),
+    getKreatorDashboard(token).catch(
+      (): ApiKreatorDashboard => ({ activeBriefs: [], history: [], opportunityRadar: [] })
+    ),
   ]);
 
   const incomingRequests = kData.activeBriefs || [];
+  const opportunityRadar = kData.opportunityRadar || [];
 
   return (
     <AppShell user={session}>
@@ -44,6 +58,7 @@ async function KreatorContent() {
           }))}
           categories={categories}
           locations={locations}
+          opportunityRadar={opportunityRadar}
         />
       </div>
     </AppShell>

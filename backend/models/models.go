@@ -255,9 +255,13 @@ type LogKeputusan struct {
 	BobotDipakai      string    `gorm:"column:bobotDipakai;type:jsonb" json:"bobotDipakai"`
 	RekomendasiSistem string    `gorm:"column:rekomendasiSistem" json:"rekomendasiSistem"`
 	PilihanAkhir      string    `gorm:"column:pilihanAkhir" json:"pilihanAkhir"`
-	BerbedaDariSaran  bool      `gorm:"column:berbedaDariSaran" json:"berbedaDariSaran"`
-	Alasan            *string   `gorm:"column:alasan" json:"alasan"`
-	Waktu             time.Time `gorm:"column:waktu" json:"waktu"`
+	BerbedaDariSaran  bool       `gorm:"column:berbedaDariSaran" json:"berbedaDariSaran"`
+	Alasan            *string    `gorm:"column:alasan" json:"alasan"`
+	StatusHasil       *string    `gorm:"column:statusHasil" json:"statusHasil"`
+	RatingHasil       *int       `gorm:"column:ratingHasil" json:"ratingHasil"`
+	CatatanEvaluasi   *string    `gorm:"column:catatanEvaluasi" json:"catatanEvaluasi"`
+	DievaluasiPada    *time.Time `gorm:"column:dievaluasiPada" json:"dievaluasiPada"`
+	Waktu             time.Time  `gorm:"column:waktu" json:"waktu"`
 
 	Masalah *MasalahKeputusan `gorm:"foreignKey:MasalahID" json:"masalah,omitempty"`
 }

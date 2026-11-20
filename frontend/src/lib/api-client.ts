@@ -1,4 +1,30 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+export function resolveApiBaseUrl(
+  env: Record<string, string | undefined> = process.env
+): string {
+  const internal = env.BACKEND_INTERNAL_URL?.trim();
+  if (internal) {
+    const clean = internal.replace(/\/+$/, "");
+    return clean.endsWith("/api/v1") ? clean : `${clean}/api/v1`;
+  }
+  const pub = env.NEXT_PUBLIC_API_URL?.trim();
+  if (pub) {
+    return pub.replace(/\/+$/, "");
+  }
+  return "http://localhost:8080/api/v1";
+}
+
+export function extractApiErrorMessage(payload: unknown, fallbackStatus: number): string {
+  if (payload && typeof payload === "object") {
+    const obj = payload as { error?: { message?: unknown }; message?: unknown };
+    if (typeof obj.error?.message === "string" && obj.error.message.trim()) {
+      return obj.error.message;
+    }
+    if (typeof obj.message === "string" && obj.message.trim()) {
+      return obj.message;
+    }
+  }
+  return `HTTP Error ${fallbackStatus}`;
+}
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -61,6 +87,7 @@ export interface ApiUmkm {
   statusVerifikasi: "MENUNGGU" | "TERVERIFIKASI" | "DITOLAK";
   catatanAdmin: string | null;
   jumlahKunjungan: number;
+  produkCount?: number;
   produkAktifCount?: number;
   pengguna?: ApiPenggunaSummary;
   kategori?: ApiKategori;
@@ -158,7 +185,12 @@ export interface ApiLogKeputusan {
   pilihanAkhir: string;
   berbedaDariSaran: boolean;
   alasan: string | null;
+  statusHasil?: "SESUAI_HARAPAN" | "TERLAMBAT" | "KUALITAS_KURANG" | "BATAL" | null;
+  ratingHasil?: number | null;
+  catatanEvaluasi?: string | null;
+  dievaluasiPada?: string | null;
   waktu: string;
+  historiKerja?: ApiHistoriKerja | null;
   masalah?: {
     id: string;
     judul: string;
@@ -178,6 +210,28 @@ export interface ApiDampakStats {
   totalDecisions: number;
   adheredDecisions: number;
   totalEstimasiStok: number;
+  visitChannels?: {
+    qr: number;
+    direktori: number;
+    tautan: number;
+  };
+  collaborationStats?: {
+    totalRecorded: number;
+    completed: number;
+    cancelled: number;
+    avgRating: number;
+  };
+  supplierOutcomes?: {
+    evaluated: number;
+    sesuaiHarapan: number;
+    avgRating: number;
+  };
+  sawWeightProfile?: {
+    kreatorSamples: number;
+    supplierSamples: number;
+    kreator: Record<string, number>;
+    supplier: Record<string, number>;
+  };
   umkms: ApiUmkm[];
   kreators: ApiKreator[];
 }
@@ -187,14 +241,28 @@ export interface ApiUmkmDashboard {
   productCount: number;
   supplierCount: number;
   decisionCount?: number;
+  visitChannels?: {
+    qr: number;
+    direktori: number;
+    tautan: number;
+  };
   activeBriefs: ApiPermintaanJasa[];
   recentLogs: ApiLogKeputusan[];
+}
+
+export interface ApiOpportunityRadarItem {
+  lokasiId: string;
+  lokasiNama: string;
+  kategoriJasa: string;
+  jumlahBrief: number;
+  kreatorAktif: number;
 }
 
 export interface ApiKreatorDashboard {
   kreator?: ApiKreator;
   activeBriefs: ApiPermintaanJasa[];
   history: ApiHistoriKerja[];
+  opportunityRadar?: ApiOpportunityRadarItem[];
 }
 
 export interface ApiAdminDashboard {
@@ -217,7 +285,7 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const { token, headers: customHeaders, ...restOptions } = options;
   const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  const url = `${API_BASE_URL}${path}`;
+  const url = `${resolveApiBaseUrl()}${path}`;
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -232,21 +300,17 @@ export async function apiFetch<T>(
     ...restOptions,
     headers,
     cache: "no-store",
+    signal: restOptions.signal ?? AbortSignal.timeout(8000),
   });
 
   if (!res.ok) {
-    let errorMsg = `HTTP Error ${res.status}`;
+    let payload: unknown = null;
     try {
-      const errJson = await res.json();
-      if (errJson?.error?.message) {
-        errorMsg = errJson.error.message;
-      } else if (errJson?.message) {
-        errorMsg = errJson.message;
-      }
+      payload = await res.json();
     } catch {
       // fallback
     }
-    throw new Error(errorMsg);
+    throw new Error(extractApiErrorMessage(payload, res.status));
   }
 
   const json = (await res.json()) as ApiResponse<T>;

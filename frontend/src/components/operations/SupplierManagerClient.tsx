@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Trash, SlidersHorizontal, Package } from "@phosphor-icons/react";
+import { Plus, Trash, SlidersHorizontal, Package, PencilSimple } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { DialogModal } from "@/components/ui/DialogModal";
 import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 
@@ -32,14 +33,45 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  // Edit supplier modal state
+  const [editingSup, setEditingSup] = React.useState<SupplierItem | null>(null);
+  const [editNama, setEditNama] = React.useState("");
+  const [editBahan, setEditBahan] = React.useState("");
+  const [editHarga, setEditHarga] = React.useState("");
+  const [editKualitas, setEditKualitas] = React.useState("");
+  const [editWaktu, setEditWaktu] = React.useState("");
+  const [editKontak, setEditKontak] = React.useState("");
+  const [editTersedia, setEditTersedia] = React.useState(true);
+  const [savingEdit, setSavingEdit] = React.useState(false);
+  const [editError, setEditError] = React.useState<string | null>(null);
+
+  function validateSupplierInputs(
+    supNama: string,
+    harga: number,
+    kualitas: number,
+    waktu: number
+  ): string | null {
+    if (supNama.trim().length < 2 || !Number.isFinite(harga) || harga <= 0) {
+      return "Isi nama supplier minimal 2 karakter dan harga satuan lebih dari Rp 0.";
+    }
+    if (!Number.isFinite(kualitas) || kualitas < 1 || kualitas > 5) {
+      return "Skor kualitas supplier harus berada di rentang 1 sampai 5.";
+    }
+    if (!Number.isFinite(waktu) || waktu < 1 || waktu > 60) {
+      return "Waktu kirim minimal 1 hari (maksimal 60 hari).";
+    }
+    return null;
+  }
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const harga = Number(hargaPerUnit);
     const kualitas = Number(kualitasSkor);
     const waktu = Number(waktuKirimHari);
-    if (nama.trim().length < 2 || !Number.isFinite(harga) || harga <= 0) {
-      setError("Isi nama supplier dan harga satuan lebih dari Rp 0.");
+    const validationErr = validateSupplierInputs(nama, harga, kualitas, waktu);
+    if (validationErr) {
+      setError(validationErr);
       return;
     }
 
@@ -87,6 +119,59 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memperbarui ketersediaan supplier.");
+    }
+  }
+
+  function openEditSupplier(sup: SupplierItem) {
+    setEditError(null);
+    setEditingSup(sup);
+    setEditNama(sup.nama);
+    setEditBahan(sup.bahanUtama);
+    setEditHarga(String(sup.hargaPerUnit));
+    setEditKualitas(String(sup.kualitasSkor));
+    setEditWaktu(String(sup.waktuKirimHari));
+    setEditKontak(sup.kontak);
+    setEditTersedia(sup.tersedia);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingSup) return;
+    setEditError(null);
+    const harga = Number(editHarga);
+    const kualitas = Number(editKualitas);
+    const waktu = Number(editWaktu);
+    const validationErr = validateSupplierInputs(editNama, harga, kualitas, waktu);
+    if (validationErr) {
+      setEditError(validationErr);
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      await clientApiFetch(
+        `/api/umkm/supplier/${encodeURIComponent(editingSup.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            id: editingSup.id,
+            nama: editNama.trim(),
+            bahanUtama: editBahan.trim() || "Bahan baku dan kemasan",
+            hargaPerUnit: harga,
+            kualitasSkor: kualitas,
+            waktuKirimHari: waktu,
+            kontak: editKontak.trim() || editingSup.kontak,
+            tersedia: editTersedia,
+          }),
+        },
+        "Gagal memperbarui data supplier."
+      );
+      setEditingSup(null);
+      router.refresh();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Gagal memperbarui data supplier.");
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -279,15 +364,26 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
                     </button>
                   </td>
                   <td className="py-3.5 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(sup.id)}
-                      aria-label={`Hapus supplier ${sup.nama}`}
-                      className="btn btn--danger btn--sm hit-target"
-                    >
-                      <Trash size={15} weight="regular" aria-hidden="true" />
-                      <span>Hapus</span>
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditSupplier(sup)}
+                        aria-label={`Ubah supplier ${sup.nama}`}
+                        className="btn btn--secondary btn--sm hit-target"
+                      >
+                        <PencilSimple size={15} weight="regular" aria-hidden="true" />
+                        <span>Ubah</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(sup.id)}
+                        aria-label={`Hapus supplier ${sup.nama}`}
+                        className="btn btn--danger btn--sm hit-target"
+                      >
+                        <Trash size={15} weight="regular" aria-hidden="true" />
+                        <span>Hapus</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -301,6 +397,112 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
           </Link>
         </div>
       </section>
+
+      {/* Edit Supplier Modal */}
+      <DialogModal
+        open={Boolean(editingSup)}
+        onClose={() => setEditingSup(null)}
+        title="Ubah Data Supplier"
+        description="Perbarui harga satuan, skor kualitas, waktu kirim, atau ketersediaan agar kalkulasi SAW tetap akurat."
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-4">
+          {editError && (
+            <p role="alert" className="body-6 text-[var(--color-error)]">
+              {editError}
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field id="edit-sup-nama" label="Nama supplier" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={editNama}
+                  onChange={(e) => setEditNama(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="edit-sup-bahan" label="Bahan atau barang utama" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={editBahan}
+                  onChange={(e) => setEditBahan(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field id="edit-sup-harga" label="Harga per unit (Rp)" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="number"
+                  min={1}
+                  value={editHarga}
+                  onChange={(e) => setEditHarga(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="edit-sup-kualitas" label="Skor kualitas (1–5)" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="number"
+                  step="0.1"
+                  min={1}
+                  max={5}
+                  value={editKualitas}
+                  onChange={(e) => setEditKualitas(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="edit-sup-waktu" label="Waktu kirim (hari)" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={editWaktu}
+                  onChange={(e) => setEditWaktu(e.target.value)}
+                  className="input-field"
+                />
+              )}
+            </Field>
+          </div>
+          <Field id="edit-sup-kontak" label="Nomor kontak supplier">
+            {(props) => (
+              <input
+                {...props}
+                value={editKontak}
+                onChange={(e) => setEditKontak(e.target.value)}
+                className="input-field"
+              />
+            )}
+          </Field>
+          <label className="inline-flex items-center gap-2.5 cursor-pointer body-5 text-[var(--color-ink)]">
+            <input
+              type="checkbox"
+              checked={editTersedia}
+              onChange={(e) => setEditTersedia(e.target.checked)}
+              className="h-5 w-5 accent-[var(--color-accent)]"
+            />
+            <span>Stok dan jadwal kirim tersedia minggu ini</span>
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setEditingSup(null)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" size="sm" loading={savingEdit}>
+              {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+            </Button>
+          </div>
+        </form>
+      </DialogModal>
     </div>
   );
 }

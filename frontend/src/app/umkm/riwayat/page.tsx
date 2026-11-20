@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, ChartBar } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getUmkmRiwayat } from "@/lib/api-client";
+import { getUmkmRiwayat, type ApiLogKeputusan } from "@/lib/api-client";
+import type { DecisionOutcome } from "@/lib/saw/health";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   HistoryLedgerClient,
@@ -76,6 +77,26 @@ function parsePeringkat(raw: unknown): DecisionSnapshotRow[] {
   return rows;
 }
 
+function resolveOutcome(log: ApiLogKeputusan): DecisionOutcome | null {
+  if (log.jenis === "KREATOR" && log.historiKerja) {
+    return {
+      source: "HISTORI_KERJA",
+      status: log.historiKerja.selesai ? "SESUAI_HARAPAN" : "BATAL",
+      rating: log.historiKerja.rating || 0,
+      catatan: log.historiKerja.catatan,
+    };
+  }
+  if (log.jenis === "SUPPLIER" && log.statusHasil) {
+    return {
+      source: "EVALUASI_SUPPLIER",
+      status: log.statusHasil,
+      rating: log.ratingHasil || 0,
+      catatan: log.catatanEvaluasi,
+    };
+  }
+  return null;
+}
+
 async function HistoryContent() {
   const { session } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
@@ -96,6 +117,7 @@ async function HistoryContent() {
     bobotDipakai: parseBobot(log.bobotDipakai),
     ringkasanMasukan: parseRingkasan(log.ringkasanMasukan),
     peringkat: parsePeringkat(log.masalah?.hasil?.peringkatJson),
+    outcome: resolveOutcome(log),
   }));
 
   return (

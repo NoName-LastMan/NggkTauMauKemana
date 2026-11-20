@@ -30,7 +30,6 @@ export async function generateMetadata({
     openGraph: {
       title: umkm.namaUsaha,
       description: umkm.deskripsi,
-      images: [umkm.fotoSampul],
     },
   };
 }
@@ -47,8 +46,46 @@ async function EtalaseDetailLoader({ params }: { params: Promise<{ slug: string 
     notFound();
   }
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const localBusinessJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: umkm.namaUsaha,
+    description: umkm.deskripsi,
+    url: `${siteUrl}/etalase/${umkm.slug}`,
+    image: umkm.fotoSampul.startsWith("http") ? umkm.fotoSampul : `${siteUrl}${umkm.fotoSampul}`,
+    telephone: umkm.kontak,
+    openingHours: umkm.jamBuka,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: umkm.alamatLengkap,
+      addressLocality: umkm.lokasi?.nama || "Semarang",
+      addressCountry: "ID",
+    },
+    ...(umkm.produk && umkm.produk.length > 0
+      ? {
+          makesOffer: umkm.produk.slice(0, 8).map((p) => ({
+            "@type": "Offer",
+            priceCurrency: "IDR",
+            price: p.harga,
+            itemOffered: {
+              "@type": "Product",
+              name: p.nama,
+              description: p.deskripsi,
+            },
+          })),
+        }
+      : {}),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(localBusinessJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <PublicNavbar currentUser={session} />
       <main id="main" className="flex-1 py-10 lg:py-14">
         <div className="container-page">

@@ -135,9 +135,9 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
             <FileCsv size={18} weight="regular" aria-hidden="true" />
             <span>Unduh CSV</span>
           </Button>
-          <Button type="button" variant="primary" size="sm" onClick={() => window.print()}>
+          <Button href="/dampak/laporan" variant="primary" size="sm">
             <Printer size={18} weight="regular" aria-hidden="true" />
-            <span>Cetak / PDF</span>
+            <span>Laporan Eksekutif (PDF)</span>
           </Button>
         </div>
       </div>

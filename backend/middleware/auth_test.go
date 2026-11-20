@@ -10,7 +10,10 @@ import (
 )
 
 func TestGenerateAndValidateToken(t *testing.T) {
-	token, err := GenerateToken("usr_123", "UMKM", "Andi", "andi@kopisenja.id")
+	t.Setenv("SESSION_SECRET", "test-secret-key-for-ci-1234567890")
+	t.Setenv("APP_ENV", "production")
+
+	token, err := GenerateToken("usr_123", "UMKM", "Andi Prasetyo", "andi@kopisenja.id")
 	if err != nil {
 		t.Fatalf("GenerateToken failed: %v", err)
 	}
@@ -19,7 +22,7 @@ func TestGenerateAndValidateToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ValidateToken failed: %v", err)
 	}
-	if claims.UserID != "usr_123" || claims.Peran != "UMKM" {
+	if claims.UserID != "usr_123" || claims.Peran != "UMKM" || claims.Email != "andi@kopisenja.id" {
 		t.Fatalf("unexpected claims: %+v", claims)
 	}
 
@@ -33,6 +36,7 @@ func TestGenerateAndValidateToken(t *testing.T) {
 
 func TestProductionMissingSecretFailsClosed(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("NODE_ENV", "")
 	t.Setenv("SESSION_SECRET", "")
 
 	if _, err := GenerateToken("usr_123", "UMKM", "Andi", "andi@kopisenja.id"); err == nil {

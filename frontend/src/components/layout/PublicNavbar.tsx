@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +24,7 @@ const NAV_LINKS = [
 
 export function PublicNavbar({ currentUser }: PublicNavbarProps) {
   const pathname = usePathname();
+  const reduced = useReducedMotion();
   const [menuPath, setMenuPath] = React.useState<string | null>(null);
   const mobileOpen = menuPath === pathname;
 
@@ -69,8 +70,8 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 >
                   {active && (
                     <motion.span
-                      layoutId="public-nav-active"
-                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      layoutId={reduced ? undefined : "public-nav-active"}
+                      transition={{ duration: reduced ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
                       className="absolute inset-0 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)]"
                     />
                   )}
@@ -136,7 +137,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                   strokeWidth="1.75"
                   strokeLinecap="round"
                   animate={mobileOpen ? { y1: 10, y2: 10, rotate: 45 } : { y1: 6, y2: 6, rotate: 0 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                   style={{ originX: "10px", originY: "10px" }}
                 />
                 <motion.line
@@ -146,7 +147,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                   strokeWidth="1.75"
                   strokeLinecap="round"
                   animate={mobileOpen ? { opacity: 0, y1: 10, y2: 10 } : { opacity: 1, y1: 10, y2: 10 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                 />
                 <motion.line
                   x1="3"
@@ -155,7 +156,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                   strokeWidth="1.75"
                   strokeLinecap="round"
                   animate={mobileOpen ? { y1: 10, y2: 10, rotate: -45 } : { y1: 14, y2: 14, rotate: 0 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                   style={{ originX: "10px", originY: "10px" }}
                 />
               </svg>
@@ -168,10 +169,10 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
         {mobileOpen && (
           <motion.div
             id="mobile-public-nav"
-            initial={{ opacity: 0, y: -8 }}
+            initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="pointer-events-auto md:hidden fixed inset-0 top-[84px] z-[var(--z-sticky-nav)] bg-[var(--color-paper)] border-t border-[var(--color-rule)] p-6 flex flex-col justify-between overflow-y-auto"
           >
             <div className="flex flex-col gap-2">
@@ -179,13 +180,17 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 (item, idx) => (
                   <motion.div
                     key={item.href}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.35,
-                      delay: Math.min(idx * 0.06, 0.36),
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : {
+                            duration: 0.35,
+                            delay: Math.min(idx * 0.06, 0.36),
+                            ease: [0.22, 1, 0.36, 1],
+                          }
+                    }
                   >
                     <Link
                       href={item.href}

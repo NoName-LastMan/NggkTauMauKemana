@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
+
+export const metadata: Metadata = {
+  title: "Kebijakan Privasi | Pasar Lokal Pintar",
+  description:
+    "Prinsip pengumpulan data minimal, keamanan sesi HttpOnly, dan perlindungan privasi UMKM serta kreator di Pasar Lokal Pintar.",
+};
 
 async function NavSlot() {
   const session = await getSession();

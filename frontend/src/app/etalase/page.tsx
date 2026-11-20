@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
 import { getEtalaseList, getPublicKategori, getPublicLokasi } from "@/lib/api-client";
@@ -5,6 +6,12 @@ import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNa
 import { FooterMast } from "@/components/layout/FooterMast";
 import { EtalaseDirectoryClient, type PublicUmkmCard } from "@/components/etalase/EtalaseDirectoryClient";
 import { SkeletonCard } from "@/components/ui/StateViews";
+
+export const metadata: Metadata = {
+  title: "Etalase UMKM Lokal Terverifikasi | Pasar Lokal Pintar",
+  description:
+    "Jelajahi katalog produk kuliner, minuman, wastra, dan kriya dari UMKM lokal terverifikasi lalu hubungi pemilik usaha secara langsung.",
+};
 
 async function DirectoryData() {
   const [session, umkms, categories, locations] = await Promise.all([

@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
 import { getPublicKategori, getPublicLokasi } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { AuthClient } from "@/components/auth/AuthClient";
+
+export const metadata: Metadata = {
+  title: "Daftar Usaha UMKM atau Kreator Lokal | Pasar Lokal Pintar",
+  description:
+    "Daftarkan usaha UMKM atau profil studio kreator lokal Anda untuk kurasi verifikasi dan tampil di ekosistem Pasar Lokal Pintar.",
+};
 
 async function RegisterContent() {
   const [session, categories, locations] = await Promise.all([

@@ -96,6 +96,9 @@ model Umkm {
   estimasiStok     EstimasiStok[]
   masalahKeputusan MasalahKeputusan[]
   historiKerja     HistoriKerja[]
+
+  @@index([statusVerifikasi, kategoriId])
+  @@index([statusVerifikasi, lokasiId])
 }
 
 model Produk {
@@ -108,6 +111,8 @@ model Produk {
   foto        String
   tersedia    Boolean  @default(true)
   dibuatPada  DateTime @default(now())
+
+  @@index([umkmId, tersedia])
 }
 
 model KunjunganEtalase {
@@ -116,6 +121,8 @@ model KunjunganEtalase {
   umkm      Umkm     @relation(fields: [umkmId], references: [id], onDelete: Cascade)
   sumber    String   @default("tautan") // "tautan" | "qr" | "direktori"
   waktu     DateTime @default(now())
+
+  @@index([umkmId, waktu])
 }
 
 model Kreator {
@@ -140,6 +147,9 @@ model Kreator {
   portofolio       Portofolio[]
   historiKerja     HistoriKerja[]
   permintaanMasuk  PermintaanJasa[] @relation("KreatorTerpilih")
+
+  @@index([statusVerifikasi, kategoriId])
+  @@index([statusVerifikasi, lokasiId])
 }
 
 model Portofolio {
@@ -166,6 +176,9 @@ model PermintaanJasa {
   dibuatPada       DateTime @default(now())
 
   historiKerja     HistoriKerja[]
+
+  @@index([umkmId])
+  @@index([kreatorTerpilihId])
 }
 
 model HistoriKerja {
@@ -193,6 +206,8 @@ model Supplier {
   waktuKirimHari Int    // Cost
   tersedia      Boolean @default(true) // BR-01 syarat wajib
   kontak        String
+
+  @@index([umkmId])
 }
 
 model EstimasiStok {
@@ -206,6 +221,8 @@ model EstimasiStok {
   perkiraanPermintaan Int
   opsiDipilih         String
   dibuatPada          DateTime @default(now())
+
+  @@index([umkmId])
 }
 
 // Mesin Keputusan SAW Bersama untuk Pilar 2 & 3 (PRD Bagian 11 & 12)
@@ -279,5 +296,11 @@ model LogKeputusan {
   pilihanAkhir      String
   berbedaDariSaran  Boolean
   alasan            String?
+  statusHasil       String?          // "SESUAI_HARAPAN" | "TERLAMBAT" | "KUALITAS_KURANG" | "BATAL"
+  ratingHasil       Int?             // 1..5 evaluasi pasca-keputusan (Supplier)
+  catatanEvaluasi   String?
+  dievaluasiPada    DateTime?
   waktu             DateTime         @default(now())
+
+  @@index([penggunaId, waktu])
 }

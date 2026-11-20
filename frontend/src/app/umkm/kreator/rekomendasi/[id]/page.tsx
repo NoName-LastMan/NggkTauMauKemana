@@ -10,20 +10,22 @@ import { SawDecisionStudio } from "@/components/saw/SawDecisionStudio";
 import { SkeletonRows } from "@/components/ui/StateViews";
 import { formatRupiah } from "@/lib/validators";
 import type { SawAlternative, SawCriterion } from "@/lib/saw/engine";
+import { parseCalibratedWeightsFromParams } from "@/lib/saw/health";
 
 async function RekomendasiKreatorContent({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ fit?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ id }, sp, { session, umkm }] = await Promise.all([
     params,
     searchParams,
     requireUmkmWorkspace(),
   ]);
-  const fitQuery = sp.fit;
+  const fitQuery = typeof sp.fit === "string" ? sp.fit : undefined;
+  const calibratedWeights = parseCalibratedWeightsFromParams(sp, ["harga", "rating", "kesesuaian"]);
   const token = (await getAuthToken()) || "";
 
   let permintaan: ApiPermintaanJasa | null = null;
@@ -138,6 +140,7 @@ async function RekomendasiKreatorContent({
           alternatives={alternatives}
           initialCriteria={criteria}
           hasExplicitFit={Boolean(fitQuery)}
+          calibratedWeights={calibratedWeights}
           readOnlyReason={
             permintaan.status === "SELESAI" || permintaan.status === "BATAL"
               ? `Permintaan jasa ini sudah berstatus ${permintaan.status}. Anda tetap dapat menguji simulasi bobot dan titik balik, namun penetapan kreator baru telah dikunci.`
@@ -169,7 +172,7 @@ export default function RekomendasiKreatorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ fit?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
     <Suspense

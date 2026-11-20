@@ -33,7 +33,7 @@ export function CategoryBentoGrid() {
             </div>
             <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <h3 className="title-1 text-[var(--color-ink)]">Fashion, Wastra, dan Tenun Lokal</h3>
+                <h3 className="title-1 text-[var(--color-ink)]">Fashion, wastra, dan tenun lokal</h3>
                 <p className="body-6 text-[var(--color-ink-2)]">
                   Pengrajin kain tenun, busana linen, dan pewarna alam tampil dengan foto detail
                   tekstur bahan.
@@ -43,7 +43,7 @@ export function CategoryBentoGrid() {
                 href="/etalase?kategori=fashion-wastra"
                 className="btn btn--secondary btn--sm shrink-0"
               >
-                <span>Lihat Kategori</span>
+                <span>Lihat kategori</span>
                 <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
               </Link>
             </div>
@@ -62,7 +62,7 @@ export function CategoryBentoGrid() {
             </div>
 
             {/* Precision 3-stage SVG decision flow */}
-            <div className="rounded-[10px] border border-[var(--color-ink-2)] bg-[var(--color-ink-2)] p-4">
+            <div className="rounded-lg border border-[var(--color-ink-2)] bg-[var(--color-ink-2)] p-4">
               <svg
                 viewBox="0 0 280 98"
                 className="w-full h-auto text-[var(--color-paper)]"
@@ -112,7 +112,7 @@ export function CategoryBentoGrid() {
             </div>
             <div className="p-5 flex-1 flex flex-col justify-between gap-3">
               <div className="space-y-1.5">
-                <h3 className="title-2 text-[var(--color-ink)]">Kuliner &amp; Olahan Rumahan</h3>
+                <h3 className="title-2 text-[var(--color-ink)]">Kuliner dan olahan rumahan</h3>
                 <p className="body-6 text-[var(--color-ink-2)]">
                   Dari sambal botolan, roti pagi, hingga camilan kemasan siap dibagikan ke warga.
                 </p>
@@ -139,7 +139,7 @@ export function CategoryBentoGrid() {
             </div>
             <div className="p-5 flex-1 flex flex-col justify-between gap-3">
               <div className="space-y-1.5">
-                <h3 className="title-2 text-[var(--color-ink)]">Kriya &amp; Kerajinan Tangan</h3>
+                <h3 className="title-2 text-[var(--color-ink)]">Kriya dan kerajinan tangan</h3>
                 <p className="body-6 text-[var(--color-ink-2)]">
                   Anyaman rotan, keramik, kulit jahit tangan, dan aksesori lokal siap terhubung ke
                   pembeli.
@@ -158,7 +158,7 @@ export function CategoryBentoGrid() {
           <article className="md:col-span-4 surface-card p-6 flex flex-col justify-between gap-5">
             <div className="space-y-2.5">
               <h3 className="title-1 text-[var(--color-ink)]">
-                Alasan Tertulis Bila Berbeda dari Saran
+                Alasan tertulis bila berbeda dari saran
               </h3>
               <p className="body-6 text-[var(--color-ink-2)]">
                 Rekomendasi sistem bukan perintah mutlak. Pemilik usaha bebas memilih kandidat lain
@@ -185,7 +185,7 @@ export function CategoryBentoGrid() {
                 href="/masuk"
                 className="inline-flex items-center gap-1.5 min-h-[36px] text-[var(--color-accent)] body-4 hover:underline"
               >
-                <span>Coba Alur di Ruang Kerja</span>
+                <span>Coba alur di ruang kerja</span>
                 <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
               </Link>
             </div>

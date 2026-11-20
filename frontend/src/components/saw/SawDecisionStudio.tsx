@@ -62,6 +62,7 @@ export interface SawStudioProps {
   agreementContext?: SawAgreementContext;
   candidateContacts?: Record<string, CandidateContactInfo>;
   hasExplicitFit?: boolean;
+  calibratedWeights?: Record<string, number> | null;
   readOnlyReason?: string;
   returnPath: string;
 }
@@ -78,6 +79,7 @@ export function SawDecisionStudio({
   agreementContext,
   candidateContacts,
   hasExplicitFit = false,
+  calibratedWeights = null,
   readOnlyReason,
   returnPath,
 }: SawStudioProps) {
@@ -118,10 +120,17 @@ export function SawDecisionStudio({
   }, [alternatives, storedFitRaw]);
   const [weights, setWeights] = React.useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
-    for (const c of initialCriteria) map[c.id] = Math.round(c.weight * 100);
+    for (const c of initialCriteria) {
+      map[c.id] =
+        calibratedWeights && typeof calibratedWeights[c.id] === "number"
+          ? calibratedWeights[c.id]
+          : Math.round(c.weight * 100);
+    }
     return map;
   });
-  const [activePresetLabel, setActivePresetLabel] = React.useState<string>("Seimbang");
+  const [activePresetLabel, setActivePresetLabel] = React.useState<string>(
+    calibratedWeights ? "Kalibrasi Audit" : "Seimbang"
+  );
   const [savedWeightsBeforeTip, setSavedWeightsBeforeTip] = React.useState<Record<string, number> | null>(null);
 
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
@@ -356,6 +365,24 @@ export function SawDecisionStudio({
 
   return (
     <div className="space-y-6">
+      {calibratedWeights && (
+        <div
+          role="status"
+          className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-4 flex items-start gap-2.5 text-[var(--color-ink)] body-6"
+        >
+          <Sparkle
+            size={18}
+            weight="fill"
+            aria-hidden="true"
+            className="text-[var(--color-accent)] shrink-0 mt-0.5"
+          />
+          <span>
+            Bobot kalibrasi dari <strong>Audit Decision Health</strong> telah diterapkan otomatis ke
+            slider. Anda tetap memegang kendali penuh untuk mengubah prioritas atau menekan Reset.
+          </span>
+        </div>
+      )}
+
       {readOnlyReason && (
         <div
           role="status"

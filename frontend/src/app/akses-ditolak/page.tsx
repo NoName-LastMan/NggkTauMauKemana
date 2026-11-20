@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShieldWarning } from "@phosphor-icons/react/dist/ssr";
 import { getSession } from "@/lib/auth/session";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { Button } from "@/components/ui/Button";
+
+export const metadata: Metadata = {
+  title: "Akses Dibatasi | Pasar Lokal Pintar",
+  robots: { index: false, follow: false },
+};
 
 async function NavSlot() {
   const session = await getSession();
