@@ -23,11 +23,11 @@ async function BriefPageLoader() {
       <div className="space-y-6">
         <div className="space-y-1">
           <h1 className="heading-3 text-[var(--color-ink)]">
-            Formulir Permintaan Jasa Kreator Lokal
+            Cari Fotografer, Desainer &amp; Pembuat Konten
           </h1>
           <p className="body-6 text-[var(--color-ink-2)]">
-            Ajukan kebutuhan desain logo, foto produk, atau konten promosi lalu nilai kecocokan
-            portofolio untuk dihitung oleh mesin SAW.
+            Tulis kebutuhan usaha Anda lalu beri nilai pada contoh karya yang tersedia agar sistem
+            membantu mengurutkan kreator paling cocok.
           </p>
         </div>
 

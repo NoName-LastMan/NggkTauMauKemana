@@ -42,22 +42,22 @@ interface LoginResponseData {
 
 const DEMO_ACCOUNTS = [
   {
-    label: "Pak Andi · UMKM",
+    label: "Pak Andi (Pemilik UMKM)",
     email: "andi@kopisenja.id",
     icon: Storefront,
-    hint: "Etalase kopi, bursa kreator SAW, supplier & stok",
+    hint: "Kelola katalog kopi, cari fotografer, bandingkan pemasok & hitung stok",
   },
   {
-    label: "Mbak Rina · Kreator",
+    label: "Mbak Rina (Kreator Lokal)",
     email: "rina@studiokarsa.id",
     icon: Palette,
-    hint: "Portofolio foto produk & permintaan masuk UMKM",
+    hint: "Portofolio foto produk & permintaan kerja sama UMKM",
   },
   {
-    label: "Ibu Ratna · Admin",
+    label: "Ibu Ratna (Kurator Admin)",
     email: "admin@pasarlokal.id",
     icon: ShieldCheck,
-    hint: "Kurasi verifikasi mitra, moderasi & data master",
+    hint: "Verifikasi usaha baru, kurasi produk & data wilayah",
   },
 ];
 
@@ -242,10 +242,10 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
 
         <div className="surface-card p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="title-2 text-[var(--color-ink)]">Akses Cepat Demo (3 Peran)</h2>
+            <h2 className="title-2 text-[var(--color-ink)]">Coba Langsung Akun Demo</h2>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4">
               <Lightning size={13} weight="fill" aria-hidden="true" />
-              <span>1-Klik</span>
+              <span>Sekali Klik</span>
             </span>
           </div>
           <p className="caption-2">

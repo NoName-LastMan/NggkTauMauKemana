@@ -247,31 +247,31 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 caption-4 text-[var(--color-accent)]">
               <Scales size={15} weight="regular" aria-hidden="true" />
-              <span>Transparansi SAW</span>
+              <span>Keterbukaan Penilaian</span>
             </div>
-            <p className="title-2 text-[var(--color-ink)]">Keselarasan Rekomendasi</p>
+            <p className="title-2 text-[var(--color-ink)]">Keselarasan Saran Teratas</p>
             <p className="caption-4">
               <strong className="num text-[var(--color-ink)]">{data.keputusanSesuaiSaran}</strong>{" "}
-              mengikuti #1 / <strong className="num text-[var(--color-ink)]">{adjustedDecisions}</strong>{" "}
-              penyesuaian pemilik
+              mengikuti saran #1, <strong className="num text-[var(--color-ink)]">{adjustedDecisions}</strong>{" "}
+              disesuaikan pemilik
             </p>
           </div>
         </div>
 
-        <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4 md:border-l md:border-[var(--color-rule)] md:pl-6">
-          <div className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
-            <p className="caption-4">Total Keputusan SAW Tercatat</p>
+        <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6 md:border-l md:border-[var(--color-rule)] md:pl-6">
+          <div className="space-y-1">
+            <p className="caption-4">Pilihan Mitra &amp; Pemasok Tercatat</p>
             <p className="heading-4 font-mono num text-[var(--color-ink)]">
-              {data.totalKeputusanSaw} <span className="caption-2">keputusan</span>
+              {data.totalKeputusanSaw} <span className="caption-2">catatan</span>
             </p>
-            <p className="caption-4">Gabungan seleksi kreator jasa &amp; supplier bahan baku</p>
+            <p className="caption-4">Gabungan pemilihan fotografer, desainer, dan pemasok bahan</p>
           </div>
-          <div className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1">
-            <p className="caption-4">Simulasi Stok Harian Tersimpan</p>
+          <div className="sm:border-l sm:border-[var(--color-rule)] sm:pl-6 space-y-1">
+            <p className="caption-4">Catatan Hitung Stok Harian</p>
             <p className="heading-4 font-mono num text-[var(--color-ink)]">
               {data.totalEstimasiStok} <span className="caption-2">perhitungan</span>
             </p>
-            <p className="caption-4">Membantu UMKM menekan risiko kehabisan maupun bahan terbuang</p>
+            <p className="caption-4">Membantu usaha mencegah barang kurang maupun bahan terbuang</p>
           </div>
         </div>
       </section>
@@ -523,7 +523,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
             afterAlt="Konsep kemasan kraft, label rapi, dan pita tenun rancangan desainer lokal"
             afterLabel="Arahan Desain Kemasan"
             title="Peningkatan Identitas Kemasan Olahan Kuliner"
-            caption="Pilar 02: Desain label dan pouch siap pajang membantu UMKM tampil meyakinkan di etalase digital."
+            caption="Desain label dan pouch siap pajang membantu usaha rumahan tampil makin meyakinkan di katalog daring."
           />
           <BeforeAfterSlider
             beforeSrc="/images/umkm-kriya-fashion.jpg"
@@ -533,7 +533,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
             afterAlt="Hasil penataan pencahayaan alami dan komposisi katalog oleh fotografer lokal"
             afterLabel="Sesi Foto Studio Lokal"
             title="Penataan Foto Katalog Kriya & Wastra"
-            caption="Pilar 01 & 02: Foto katalog yang tajam mempermudah calon pembeli mengenali kualitas bahan secara langsung."
+            caption="Foto katalog yang tajam mempermudah calon pembeli mengenali kualitas bahan sebelum memesan."
           />
         </div>
       </section>

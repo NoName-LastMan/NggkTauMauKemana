@@ -1,17 +1,25 @@
-/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "kertas hangat Nusantara dengan hijau pandan"
- * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif + head-to-head diff + command palette · axes: light/editorial-serif-grotesk/chromatic-green · posture: committed · contrast: pass · fold: pass · v3.0.0 */
+/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "ocean navy editorial (#0A2647, #205295) di atas mist slate tenang (#DDE6ED) dan kartu putih bersih"
+ * paper: #F2F5F9 · accent: #205295 · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi dalam bingkai studio putih · nav: floating pill · footer: mast · imagery: photographs, the product · signature: katalog filter langsung + slider bobot SAW interaktif + command palette · axes: light/editorial-serif-grotesk/ocean-navy · posture: committed · contrast: pass · fold: pass · v4.1.0 */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: calc(var(--banner-height) + var(--space-md)); }
 body {
   margin: 0;
-  background: var(--color-paper);
+  background-color: var(--surface-canvas-base);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23205295' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M0 80 Q80 44 160 80 T320 80'/%3E%3Cpath d='M0 160 Q80 124 160 160 T320 160'/%3E%3Cpath d='M0 240 Q80 204 160 240 T320 240'/%3E%3Cpath d='M80 0 V320 M160 0 V320 M240 0 V320' stroke-opacity='0.045'/%3E%3C/g%3E%3Cg fill='%232C74B3' fill-opacity='0.14'%3E%3Ccircle cx='80' cy='80' r='1.6'/%3E%3Ccircle cx='240' cy='160' r='1.6'/%3E%3Ccircle cx='160' cy='240' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 320px 320px;
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-md);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   caret-color: var(--color-accent);
+}
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  body {
+    background-attachment: fixed;
+  }
 }
 ::selection { background: color-mix(in oklab, var(--color-accent) 20%, transparent); color: var(--color-ink); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -102,49 +110,71 @@ button, input, select, textarea { font: inherit; }
 .caption-2 { font-size: var(--text-sm); line-height: 1.42; font-weight: 400; color: var(--color-muted); }
 .caption-4 { font-size: var(--text-xs); line-height: 1.35; font-weight: 500; color: var(--color-muted); }
 
-/* 3-Tier Tonal Surface Helpers */
+/* 3-Tier Translucent Frosted Porcelain Surfaces (crisp editorial glass, zero AI neon) */
 .surface-card {
-  background: var(--surface-elevated);
-  border: 1px solid var(--color-rule);
+  background: var(--surface-glass-card);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+  border: 1px solid var(--surface-glass-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--surface-glass-rim), var(--shadow-card);
 }
 .surface-elevated {
-  background: var(--surface-elevated);
-  border: 1px solid var(--color-rule);
+  background: var(--surface-glass-elevated);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid var(--surface-glass-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-elevated);
+  box-shadow: var(--surface-glass-rim), var(--shadow-elevated);
 }
 .surface-interactive {
-  background: var(--surface-elevated);
-  border: 1px solid var(--color-rule);
+  background: var(--surface-glass-elevated);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+  border: 1px solid var(--surface-glass-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--surface-glass-rim), var(--shadow-card);
   transition: transform var(--dur-short) var(--ease-out),
     box-shadow var(--dur-short) var(--ease-out),
-    border-color var(--dur-short) var(--ease-out);
+    border-color var(--dur-short) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out);
 }
 @media (hover: hover) {
   .surface-interactive:hover {
+    background: var(--color-paper-elevated);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-elevated);
+    box-shadow: var(--surface-glass-rim), var(--shadow-elevated);
     border-color: var(--color-rule-2);
   }
 }
 
-/* Subtle cotton-paper SVG grain for editorial bands */
+/* Breathable Translucent Architectural Section Bands (reveals subtle fixed vector motif underneath) */
 .paper-grain {
   position: relative;
 }
-.paper-grain::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 180px 180px;
+.bg-studio-hero {
+  position: relative;
+  background-color: var(--surface-band-light);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M64 0H0v64' fill='none' stroke='%23205295' stroke-opacity='0.055' stroke-width='1'/%3E%3Cpath d='M32 28l4 4-4 4-4-4z' fill='%232C74B3' fill-opacity='0.08'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+.bg-studio-clean {
+  position: relative;
+  background-color: var(--surface-band-light);
+}
+.bg-studio-mist {
+  position: relative;
+  background-color: var(--surface-band-mist);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.bg-studio-indigo {
+  position: relative;
+  background-color: var(--surface-band-indigo);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52'%3E%3Cpath d='M26 0L52 26L26 52L0 26Z' fill='none' stroke='%239DB2BF' stroke-opacity='0.14' stroke-width='1'/%3E%3Ccircle cx='26' cy='26' r='1.6' fill='%23AFD3E2' fill-opacity='0.3'/%3E%3C/svg%3E");
+  background-size: 52px 52px;
 }
 
 /* Touch target expansion for compact dense controls */
@@ -376,7 +406,7 @@ dialog.plp-dialog::backdrop {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--color-ink);
+  background: var(--color-accent);
   transform-origin: top;
   transform: scaleY(0);
 }
@@ -417,8 +447,16 @@ dialog.plp-dialog::backdrop {
     display: none !important;
   }
   body {
-    background: var(--color-paper);
+    background: #FFFFFF;
+    background-image: none;
     color: var(--color-ink);
+  }
+  .surface-card,
+  .surface-elevated,
+  .surface-interactive {
+    background: #FFFFFF;
+    backdrop-filter: none;
+    box-shadow: none;
   }
   .container-page {
     max-width: 100%;

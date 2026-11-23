@@ -47,37 +47,27 @@ function getNavGroupsByRole(peran: UserRole): NavGroup[] {
   if (peran === "UMKM") {
     return [
       {
-        title: "Ringkasan",
+        title: "Toko & Katalog",
         items: [
-          { href: "/umkm", label: "Beranda Usaha", icon: <SquaresFour size={18} weight="regular" />, exact: true },
+          { href: "/umkm", label: "Ringkasan Usaha", icon: <SquaresFour size={18} weight="regular" />, exact: true },
+          { href: "/umkm/etalase", label: "Katalog & QR Kasir", icon: <Storefront size={18} weight="regular" /> },
         ],
       },
       {
-        title: "Akses Pasar",
+        title: "Mitra & Bahan Baku",
         items: [
-          { href: "/umkm/etalase", label: "Etalase & QR Code", icon: <Storefront size={18} weight="regular" /> },
+          { href: "/umkm/kreator/permintaan-baru", label: "Cari Fotografer & Desainer", icon: <Palette size={18} weight="regular" /> },
+          { href: "/umkm/supplier", label: "Daftar Pemasok Bahan", icon: <Package size={18} weight="regular" />, exact: true },
+          { href: "/umkm/supplier/rekomendasi", label: "Bandingkan Pemasok", icon: <SlidersHorizontal size={18} weight="regular" /> },
+          { href: "/umkm/stok", label: "Hitung Stok Besok", icon: <ChartBar size={18} weight="regular" /> },
         ],
       },
       {
-        title: "Bursa Kreator",
+        title: "Catatan & Publik",
         items: [
-          { href: "/umkm/kreator/permintaan-baru", label: "Cari Kreator (SAW)", icon: <Palette size={18} weight="regular" /> },
-        ],
-      },
-      {
-        title: "Operasional & SAW",
-        items: [
-          { href: "/umkm/supplier", label: "Daftar Supplier", icon: <Package size={18} weight="regular" />, exact: true },
-          { href: "/umkm/supplier/rekomendasi", label: "SAW Supplier", icon: <SlidersHorizontal size={18} weight="regular" /> },
-          { href: "/umkm/stok", label: "Simulasi Stok", icon: <ChartBar size={18} weight="regular" /> },
-        ],
-      },
-      {
-        title: "Audit & Publik",
-        items: [
-          { href: "/umkm/riwayat", label: "Riwayat Keputusan", icon: <ClockCounterClockwise size={18} weight="regular" /> },
-          { href: "/etalase", label: "Etalase Publik", icon: <Compass size={18} weight="regular" /> },
-          { href: "/dampak", label: "Dampak Lokal", icon: <ChartBar size={18} weight="regular" /> },
+          { href: "/umkm/riwayat", label: "Riwayat Pilihan", icon: <ClockCounterClockwise size={18} weight="regular" /> },
+          { href: "/etalase", label: "Katalog Publik", icon: <Compass size={18} weight="regular" /> },
+          { href: "/dampak", label: "Data Dampak Lokal", icon: <ChartBar size={18} weight="regular" /> },
         ],
       },
     ];
@@ -91,26 +81,26 @@ function getNavGroupsByRole(peran: UserRole): NavGroup[] {
         ],
       },
       {
-        title: "Ekosistem Publik",
+        title: "Halaman Publik",
         items: [
-          { href: "/etalase", label: "Etalase UMKM", icon: <Compass size={18} weight="regular" /> },
-          { href: "/dampak", label: "Dampak Lokal", icon: <ChartBar size={18} weight="regular" /> },
+          { href: "/etalase", label: "Katalog UMKM", icon: <Compass size={18} weight="regular" /> },
+          { href: "/dampak", label: "Data Dampak Lokal", icon: <ChartBar size={18} weight="regular" /> },
         ],
       },
     ];
   }
   return [
     {
-      title: "Kurasi & Master",
+      title: "Verifikasi & Master",
       items: [
-        { href: "/admin", label: "Verifikasi & Master", icon: <ShieldCheck size={18} weight="regular" />, exact: true },
+        { href: "/admin", label: "Kurasi Mitra & Data", icon: <ShieldCheck size={18} weight="regular" />, exact: true },
       ],
     },
     {
-      title: "Transparansi Publik",
+      title: "Halaman Publik",
       items: [
-        { href: "/dampak", label: "Dampak Lokal", icon: <ChartBar size={18} weight="regular" /> },
-        { href: "/etalase", label: "Etalase Publik", icon: <Compass size={18} weight="regular" /> },
+        { href: "/dampak", label: "Data Dampak Lokal", icon: <ChartBar size={18} weight="regular" /> },
+        { href: "/etalase", label: "Katalog UMKM", icon: <Compass size={18} weight="regular" /> },
       ],
     },
   ];
@@ -148,9 +138,9 @@ export function AppShell({ user, children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-paper)] flex flex-col lg:flex-row">
-      {/* Desktop Fixed Editorial Left Sidebar (260px) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[var(--color-rule)] bg-[var(--color-paper-2)] no-print">
+    <div className="min-h-screen flex flex-col lg:flex-row">
+      {/* Desktop Fixed Frosted Editorial Left Sidebar (260px) */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[var(--color-rule)] bg-[var(--surface-band-mist)] backdrop-blur-md no-print">
         <div className="p-5 border-b border-[var(--color-rule)] space-y-3">
           <Link
             href="/"
@@ -166,15 +156,10 @@ export function AppShell({ user, children }: AppShellProps) {
           <button
             type="button"
             onClick={openCommandPalette}
-            className="w-full flex items-center justify-between gap-2 min-h-[38px] px-3 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-muted)] hover:border-[var(--color-rule-2)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2 min-h-[38px] px-3 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
           >
-            <span className="inline-flex items-center gap-2 caption-4 text-[var(--color-ink-2)]">
-              <MagnifyingGlass size={14} weight="regular" aria-hidden="true" />
-              <span>Lompat cepat…</span>
-            </span>
-            <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
-              Ctrl K
-            </kbd>
+            <MagnifyingGlass size={15} weight="regular" aria-hidden="true" />
+            <span className="caption-4">Cari menu atau fitur</span>
           </button>
         </div>
 
@@ -252,7 +237,7 @@ export function AppShell({ user, children }: AppShellProps) {
       </aside>
 
       {/* Mobile & Tablet Top Header */}
-      <header className="lg:hidden sticky top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--surface-elevated)] no-print">
+      <header className="lg:hidden sticky top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--surface-nav-glass)] backdrop-blur-md no-print">
         <div className="container-page flex items-center justify-between gap-3 min-h-[60px]">
           <Link
             href="/"
@@ -346,7 +331,7 @@ export function AppShell({ user, children }: AppShellProps) {
       </header>
 
       {/* Main Workspace Canvas */}
-      <main id="main" className="flex-1 min-w-0 py-7 lg:py-9 px-4 sm:px-6 lg:px-10">
+      <main id="main" className="flex-1 min-w-0 py-7 lg:py-9 px-4 sm:px-6 lg:px-10 bg-studio-clean">
         <div className="max-w-[1160px] mx-auto">{children}</div>
       </main>
     </div>

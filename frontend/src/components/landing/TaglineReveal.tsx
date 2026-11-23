@@ -41,11 +41,11 @@ export function TaglineReveal() {
     <section
       ref={containerRef}
       aria-label="Pernyataan nilai utama"
-      className="py-20 lg:py-28 border-y border-[var(--color-rule)] bg-[var(--color-paper-2)] paper-grain"
+      className="py-20 lg:py-28 border-y border-[var(--color-accent-hover)] bg-studio-indigo text-[var(--color-accent-ink)]"
     >
       <div className="container-page relative z-10">
         <div className="max-w-[680px]">
-          <h2 className="heading-2 text-[var(--color-ink)] leading-[1.12]">
+          <h2 className="heading-2 text-[var(--color-accent-ink)] leading-[1.12]">
             {prefersReduced ? (
               <span>{TAGLINE_LINES.join(" ")}</span>
             ) : (

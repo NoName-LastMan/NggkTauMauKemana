@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/ui/BrandMark";
 
 export function FooterMast() {
   return (
-    <footer className="mt-auto border-t border-[var(--color-rule)] bg-[var(--color-paper-2)] paper-grain py-14 no-print">
+    <footer className="mt-auto border-t border-[var(--color-rule)] bg-studio-mist py-14 no-print">
       <div className="container-page relative z-10 flex flex-col gap-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-5 space-y-3">
@@ -14,9 +14,9 @@ export function FooterMast() {
               </span>
             </Link>
             <p className="body-6 text-[var(--color-ink-2)] max-w-[44ch]">
-              Penghubung UMKM lokal, pembeli sekitar, dan pelaku ekonomi kreatif dengan rekomendasi
-              metode Simple Additive Weighting yang transparan. Kesepakatan dan pembayaran dilakukan
-              langsung antar pihak di luar sistem.
+              Penghubung warung dan UMKM lokal dengan warga sekitar, fotografer produk, desainer
+              kemasan, serta pemasok bahan baku. Semua pesanan dan pembayaran disepakati langsung
+              antar pihak tanpa potongan komisi.
             </p>
           </div>
 
@@ -26,17 +26,22 @@ export function FooterMast() {
               <ul className="space-y-1.5">
                 <li>
                   <Link href="/etalase" className="body-5 text-[var(--color-ink-2)] hover:text-[var(--color-ink)]">
-                    Etalase UMKM
+                    Katalog UMKM
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/kreator-lokal" className="body-5 text-[var(--color-ink-2)] hover:text-[var(--color-ink)]">
+                    Galeri Kreator Lokal
                   </Link>
                 </li>
                 <li>
                   <Link href="/dampak" className="body-5 text-[var(--color-ink-2)] hover:text-[var(--color-ink)]">
-                    Dampak Lokal
+                    Data Dampak Lokal
                   </Link>
                 </li>
                 <li>
                   <Link href="/#simulasi-saw" className="body-5 text-[var(--color-ink-2)] hover:text-[var(--color-ink)]">
-                    Simulasi SAW
+                    Simulasi Pilih Mitra
                   </Link>
                 </li>
               </ul>

@@ -18,12 +18,16 @@ import {
   Trash,
   ArrowUpRight,
   Plus,
+  Eye,
+  ChartBar,
+  ClockCounterClockwise,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { EmptyState } from "@/components/ui/StateViews";
 import { clientApiFetch } from "@/lib/client-api";
+import { buildGoogleMapsExternalUrl, resolveDistrictGeo } from "@/lib/maps";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
 
@@ -38,11 +42,13 @@ export interface AdminUmkmItem {
   deskripsi: string;
   kategoriNama: string;
   lokasiNama: string;
+  jamBuka?: string;
   kontak: string;
   fotoSampul: string;
   statusVerifikasi: VerificationStatus;
   catatanAdmin: string | null;
   jumlahProduk: number;
+  hargaMulai?: number | null;
 }
 
 export interface AdminKreatorItem {
@@ -153,9 +159,44 @@ export function AdminPanelClient({
   const [lokNama, setLokNama] = React.useState("");
   const [lokKota, setLokKota] = React.useState("Semarang");
 
-  const pendingCount =
-    umkmList.filter((u) => u.statusVerifikasi === "MENUNGGU").length +
-    kreatorList.filter((k) => k.statusVerifikasi === "MENUNGGU").length;
+  // Live card preview toggle & session moderation activity log
+  const [previewIds, setPreviewIds] = React.useState<Record<string, boolean>>({});
+  const [auditEntries, setAuditEntries] = React.useState<
+    Array<{ id: string; waktu: string; ringkasan: string }>
+  >([]);
+
+  const pendingUmkmCount = umkmList.filter((u) => u.statusVerifikasi === "MENUNGGU").length;
+  const pendingKreatorCount = kreatorList.filter((k) => k.statusVerifikasi === "MENUNGGU").length;
+  const pendingCount = pendingUmkmCount + pendingKreatorCount;
+
+  // District Ecosystem Gap Summary (UMKM vs Kreator per Kecamatan)
+  const districtGaps = React.useMemo(() => {
+    return lokasiList.map((loc) => {
+      const umkmVerified = umkmList.filter(
+        (u) => u.lokasiNama === loc.nama && u.statusVerifikasi === "TERVERIFIKASI"
+      ).length;
+      const kreatorVerified = kreatorList.filter(
+        (k) => k.lokasiNama === loc.nama && k.statusVerifikasi === "TERVERIFIKASI"
+      ).length;
+      const ratioGap = umkmVerified > 0 && kreatorVerified < Math.ceil(umkmVerified / 2);
+      return {
+        id: loc.id,
+        nama: loc.nama,
+        kota: loc.kota,
+        umkmVerified,
+        kreatorVerified,
+        ratioGap,
+      };
+    });
+  }, [lokasiList, umkmList, kreatorList]);
+
+  function pushAuditEntry(ringkasan: string) {
+    const waktu = new Date().toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setAuditEntries((prev) => [{ id: `aud-${Date.now()}`, waktu, ringkasan }, ...prev].slice(0, 6));
+  }
 
   async function updateVerifikasi(
     target: "UMKM" | "KREATOR",
@@ -174,6 +215,11 @@ export function AdminPanelClient({
         },
         "Gagal memperbarui status verifikasi."
       );
+      const targetLabel =
+        target === "UMKM"
+          ? umkmList.find((u) => u.id === id)?.namaUsaha || "UMKM"
+          : kreatorList.find((k) => k.id === id)?.namaStudio || "Kreator";
+      pushAuditEntry(`${target} "${targetLabel}" diubah menjadi ${status}`);
       setFeedback({
         type: "ok",
         text: `Status ${target === "UMKM" ? "UMKM" : "Kreator"} berhasil diperbarui menjadi ${status}.`,
@@ -322,16 +368,23 @@ export function AdminPanelClient({
 
   return (
     <div className="space-y-6">
-      {/* Governance Boundary Banner (PRD Bagian 5) */}
-      <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 flex items-start gap-3">
-        <ShieldCheck size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
-        <div className="space-y-0.5">
-          <p className="body-4 text-[var(--color-ink)]">Tata Kelola Platform Tanpa Intervensi Bisnis</p>
-          <p className="caption-2">
-            Admin mengkurasi keaslian mitra, menjaga kelayakan etalase, dan memelihara data wilayah.
-            Keputusan pemilihan kreator maupun supplier tetap sepenuhnya berada di tangan UMKM.
-          </p>
+      {/* Governance Boundary Banner & Executive Report Shortcut */}
+      <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="body-4 text-[var(--color-ink)]">Tata Kelola Platform Tanpa Intervensi Bisnis</p>
+            <p className="caption-2">
+              {pendingUmkmCount} UMKM dan {pendingKreatorCount} kreator menunggu kurasi hari ini.
+              Admin menjaga keaslian etalase sementara keputusan pemilihan mitra tetap milik UMKM.
+            </p>
+          </div>
         </div>
+        <Link href="/dampak" className="btn btn--secondary btn--sm shrink-0">
+          <ChartBar size={15} weight="regular" aria-hidden="true" />
+          <span>Laporan Eksekutif SDG 8</span>
+          <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
+        </Link>
       </div>
 
       {/* KPI Ribbon */}
@@ -366,6 +419,88 @@ export function AdminPanelClient({
           </p>
         </div>
       </section>
+
+      {/* Ecosystem Gap Matrix per Semarang District + Session Moderation Log */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section
+          aria-labelledby="kesenjangan-kecamatan-heading"
+          className="lg:col-span-8 surface-card p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
+            <div className="flex items-center gap-2">
+              <MapPin size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+              <h2 id="kesenjangan-kecamatan-heading" className="title-2 text-[var(--color-ink)]">
+                Kesenjangan Ekosistem per Kecamatan
+              </h2>
+            </div>
+            <span className="caption-4">Perbandingan UMKM aktif vs kreator pendukung</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {districtGaps.map((d) => (
+              <div
+                key={d.id}
+                className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="body-5 font-semibold text-[var(--color-ink)]">{d.nama}</p>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-[var(--radius-pill)] caption-4 shrink-0",
+                      d.ratioGap
+                        ? "bg-[var(--color-amber-subtle)] text-[var(--color-ink)] font-semibold"
+                        : "bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+                    )}
+                  >
+                    {d.ratioGap ? "Minim Kreator" : "Seimbang"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between caption-4 font-mono num">
+                  <span>{d.umkmVerified} UMKM aktif</span>
+                  <span>{d.kreatorVerified} Kreator</span>
+                </div>
+                <a
+                  href={buildGoogleMapsExternalUrl(resolveDistrictGeo(d.nama, d.kota).query)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
+                >
+                  <span>Cek wilayah di Maps</span>
+                  <ArrowUpRight size={12} weight="regular" aria-hidden="true" />
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="log-moderasi-heading"
+          className="lg:col-span-4 surface-card p-5 space-y-3"
+        >
+          <div className="flex items-center gap-2 border-b border-[var(--color-rule)] pb-3">
+            <ClockCounterClockwise size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <h2 id="log-moderasi-heading" className="title-2 text-[var(--color-ink)]">
+              Log Aktivitas Kurasi
+            </h2>
+          </div>
+
+          {auditEntries.length === 0 ? (
+            <p className="caption-2 text-[var(--color-muted)] py-3">
+              Keputusan verifikasi dan moderasi yang Anda lakukan pada sesi ini akan tercatat
+              otomatis di sini.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--color-rule)]">
+              {auditEntries.map((entry) => (
+                <li key={entry.id} className="py-2.5 space-y-0.5">
+                  <p className="caption-4 font-mono text-[var(--color-accent)]">{entry.waktu} WIB</p>
+                  <p className="caption-2 text-[var(--color-ink)]">{entry.ringkasan}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {/* Feedback Banner */}
       {feedback ? (
@@ -539,6 +674,24 @@ export function AdminPanelClient({
                             Setujui Tampil Publik
                           </Button>
                         ) : null}
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="sm"
+                          onClick={() =>
+                            setPreviewIds((prev) => ({
+                              ...prev,
+                              [u.id]: !(prev[u.id] ?? u.statusVerifikasi === "MENUNGGU"),
+                            }))
+                          }
+                        >
+                          <Eye size={15} weight="regular" aria-hidden="true" />
+                          <span>
+                            {(previewIds[u.id] ?? u.statusVerifikasi === "MENUNGGU")
+                              ? "Tutup Pratinjau Kartu"
+                              : "Pratinjau Kartu Publik"}
+                          </span>
+                        </Button>
                         {u.statusVerifikasi !== "DITOLAK" ? (
                           <Button
                             type="button"
@@ -568,6 +721,52 @@ export function AdminPanelClient({
                           </Button>
                         ) : null}
                       </div>
+
+                      {/* Live Public Storefront Card Preview before Curation Decision */}
+                      {(previewIds[u.id] ?? u.statusVerifikasi === "MENUNGGU") && (
+                        <div className="pt-3 border-t border-[var(--color-rule)]">
+                          <p className="caption-4 text-[var(--color-accent)] font-semibold mb-2.5">
+                            Pratinjau Tampilan di Katalog Publik
+                          </p>
+                          <div className="max-w-sm rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] overflow-hidden shadow-[var(--shadow-card)]">
+                            <div className="relative aspect-[4/3] bg-[var(--color-paper-2)]">
+                              <Image
+                                src={u.fotoSampul || "/images/hero-umkm-kopi.jpg"}
+                                alt={`Pratinjau ${u.namaUsaha}`}
+                                fill
+                                sizes="384px"
+                                className="object-cover"
+                              />
+                              {u.hargaMulai ? (
+                                <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono text-xs font-semibold text-[var(--color-ink)] num">
+                                  Mulai {formatRupiah(u.hargaMulai)}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="p-4 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="caption-4 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
+                                  {u.kategoriNama}
+                                </span>
+                                <span className="inline-flex items-center gap-1 caption-4 text-[var(--color-success)]">
+                                  <CheckCircle size={13} weight="fill" aria-hidden="true" />
+                                  <span>Terverifikasi</span>
+                                </span>
+                              </div>
+                              <p className="title-2 text-[var(--color-ink)]">{u.namaUsaha}</p>
+                              <p className="body-6 text-[var(--color-ink-2)] line-clamp-2">
+                                {u.deskripsi}
+                              </p>
+                              <div className="pt-2 border-t border-[var(--color-rule)] flex items-center justify-between caption-4 text-[var(--color-ink-2)]">
+                                <span>{u.lokasiNama}</span>
+                                <span>
+                                  {u.jamBuka || "08.00 - 20.00 WIB"} ({u.jumlahProduk} menu)
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </article>
                   );
                 })}

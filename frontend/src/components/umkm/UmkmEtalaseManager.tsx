@@ -463,8 +463,8 @@ export function UmkmEtalaseManager({
             <QRCodeSVG
               value={`${publicUrl}?src=qr`}
               size={176}
-              bgColor="#FAF8F4"
-              fgColor="#19221A"
+              bgColor="#FFFFFF"
+              fgColor="#0A2647"
               level="M"
             />
           </div>
@@ -696,8 +696,8 @@ export function UmkmEtalaseManager({
               <QRCodeSVG
                 value={`${publicUrl}?src=qr`}
                 size={posterStyle === "stiker" ? 148 : 188}
-                bgColor="#FAF8F4"
-                fgColor="#19221A"
+                bgColor="#FFFFFF"
+                fgColor="#0A2647"
                 level="M"
               />
             </div>

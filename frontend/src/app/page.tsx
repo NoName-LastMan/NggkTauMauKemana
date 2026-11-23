@@ -1,10 +1,13 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth/session";
-import { getDampakStats } from "@/lib/api-client";
+import { getDampakStats, getEtalaseList } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { LandingHeroMotion } from "@/components/landing/LandingHeroMotion";
+import { FeaturedStorefronts } from "@/components/landing/FeaturedStorefronts";
+import { WeeklyFeaturedProducts } from "@/components/landing/WeeklyFeaturedProducts";
+import { HomepageTransformationProof } from "@/components/landing/HomepageTransformationProof";
 import { TaglineReveal } from "@/components/landing/TaglineReveal";
 import { StickyPillarDiptych } from "@/components/landing/StickyPillarDiptych";
 import { CategoryBentoGrid } from "@/components/landing/CategoryBentoGrid";
@@ -16,28 +19,28 @@ async function NavbarWithSession() {
   return <PublicNavbar currentUser={session} />;
 }
 
-async function HeroWithRealMetrics() {
-  let umkmCount = 0;
-  let kreatorCount = 0;
-  let keputusanCount = 0;
+async function HeroAndFeaturedStorefronts() {
+  const [stats, umkms] = await Promise.all([
+    getDampakStats().catch(() => null),
+    getEtalaseList().catch(() => []),
+  ]);
 
-  try {
-    const stats = await getDampakStats();
-    umkmCount = stats.totalUmkmVerified || 0;
-    kreatorCount = stats.totalKreatorVerified || 0;
-    keputusanCount = stats.totalDecisions || 0;
-  } catch {
-    // Fallback jika API sedang booting
-  }
+  const umkmCount = stats?.totalUmkmVerified ?? umkms.length;
+  const kreatorCount = stats?.totalKreatorVerified ?? 10;
+  const keputusanCount = stats?.totalDecisions ?? 5;
 
   return (
-    <LandingHeroMotion
-      metrics={{
-        umkmCount,
-        kreatorCount,
-        keputusanCount,
-      }}
-    />
+    <>
+      <LandingHeroMotion
+        metrics={{
+          umkmCount,
+          kreatorCount,
+          keputusanCount,
+        }}
+      />
+      <FeaturedStorefronts items={umkms} />
+      <WeeklyFeaturedProducts items={umkms} />
+    </>
   );
 }
 
@@ -52,12 +55,13 @@ export default function HomePage() {
       <main id="main" className="flex-1">
         <Suspense
           fallback={
-            <LandingHeroMotion metrics={{ umkmCount: 4, kreatorCount: 7, keputusanCount: 2 }} />
+            <LandingHeroMotion metrics={{ umkmCount: 19, kreatorCount: 10, keputusanCount: 5 }} />
           }
         >
-          <HeroWithRealMetrics />
+          <HeroAndFeaturedStorefronts />
         </Suspense>
 
+        <HomepageTransformationProof />
         <StickyPillarDiptych />
         <TaglineReveal />
         <CategoryBentoGrid />

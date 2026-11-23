@@ -21,9 +21,9 @@ const STEPS = [
   },
   {
     num: "03",
-    title: "Tinjau skor SAW lalu sepakati langsung",
+    title: "Bandingkan kandidat lalu sepakati langsung",
     detail:
-      "Tetapkan kreator atau supplier pilihan dengan alasan tercatat. Negosiasi harga akhir dan pembayaran dilakukan langsung tanpa perantara.",
+      "Tetapkan fotografer, desainer, atau pemasok pilihan Anda beserta catatannya. Negosiasi harga dan pembayaran dilakukan langsung tanpa perantara.",
   },
 ];
 
@@ -98,7 +98,7 @@ export function HowItWorksAndFaq() {
       />
       <section
         aria-labelledby="steps-heading"
-        className="py-20 lg:py-24 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)] paper-grain"
+        className="py-20 lg:py-24 border-t border-[var(--color-rule)] bg-studio-clean"
       >
         <div className="container-page relative z-10 flex flex-col gap-10">
           <div className="max-w-[56ch] space-y-2">
@@ -118,7 +118,7 @@ export function HowItWorksAndFaq() {
                 className="surface-elevated p-6 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
-                  <span className="font-editorial text-4xl leading-none text-[var(--color-accent)] block">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-mono text-[var(--text-md)] font-semibold">
                     {step.num}
                   </span>
                   <h3 className="title-1 text-[var(--color-ink)]">{step.title}</h3>
@@ -132,7 +132,7 @@ export function HowItWorksAndFaq() {
 
       <section
         aria-labelledby="faq-heading"
-        className="py-20 lg:py-24 border-t border-[var(--color-rule)]"
+        className="py-20 lg:py-24 border-t border-[var(--color-rule)] bg-studio-mist"
       >
         <div className="container-page grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-24">
@@ -192,21 +192,22 @@ export function HowItWorksAndFaq() {
         </div>
       </section>
 
-      {/* Risk Reversal Strip (A2 #11) + Deep Pandan-Ink Editorial Final Conversion Band */}
-      <section aria-label="Jaminan tanpa risiko dan ajakan akhir" className="py-16 lg:py-20 px-4 sm:px-6">
+      {/* Risk Reversal Strip + Deep Ocean Navy Editorial Final Conversion Band */}
+      <section aria-label="Jaminan tanpa risiko dan ajakan akhir" className="py-16 lg:py-20 px-4 sm:px-6 bg-studio-clean">
         <div className="container-page px-0 space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {RISK_GUARANTEES.map((item) => (
               <div
                 key={item.title}
-                className="rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 flex items-start gap-2.5"
+                className="surface-card p-4 flex items-start gap-3"
               >
-                <ShieldCheck
-                  size={18}
-                  weight="fill"
-                  aria-hidden="true"
-                  className="text-[var(--color-accent)] shrink-0 mt-0.5"
-                />
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
+                  <ShieldCheck
+                    size={18}
+                    weight="fill"
+                    aria-hidden="true"
+                  />
+                </span>
                 <div className="space-y-0.5">
                   <p className="body-4 text-[var(--color-ink)]">{item.title}</p>
                   <p className="caption-4">{item.detail}</p>
@@ -215,29 +216,34 @@ export function HowItWorksAndFaq() {
             ))}
           </div>
 
-          <div className="rounded-[var(--radius-card)] bg-[var(--color-ink)] text-[var(--color-paper)] p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8 shadow-[var(--shadow-float)]">
+          <div className="rounded-[var(--radius-card)] bg-studio-indigo text-[var(--color-accent-ink)] p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8 shadow-[var(--shadow-float)]">
             <div className="space-y-2.5 max-w-[54ch]">
-              <h2 className="heading-2 text-[var(--color-paper)]">
-                Siap memperluas pasar UMKM dengan keputusan yang{" "}
-                <span className="text-[var(--color-accent-subtle)]">terukur</span>?
+              <h2 className="heading-2 text-[var(--color-accent-ink)]">
+                Siap kenalkan usaha Anda ke warga{" "}
+                <span className="text-[var(--color-accent-subtle)]">sekitar</span>?
               </h2>
-              <p className="body-3 text-[var(--color-paper-2)]">
-                Jelajahi etalase publik terverifikasi atau masuk menggunakan akun demo satu klik
-                untuk mencoba seluruh ruang kerja UMKM, Kreator, dan Admin.
+              <p className="body-3 text-[var(--color-accent-subtle)]">
+                Lihat katalog UMKM terverifikasi atau coba masuk memakai akun demo satu klik untuk
+                merasakan ruang kerja UMKM, Kreator, dan Admin.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Button href="/etalase" variant="primary" size="lg">
-                <span>Jelajahi Etalase UMKM</span>
+              <Button
+                href="/etalase"
+                variant="secondary"
+                size="lg"
+                className="!bg-[var(--surface-elevated)] !text-[var(--color-ink)] !border-[var(--surface-elevated)]"
+              >
+                <span>Jelajahi Katalog UMKM</span>
                 <ArrowUpRight size={18} weight="regular" aria-hidden="true" />
               </Button>
               <Button
                 href="/masuk"
-                variant="secondary"
+                variant="quiet"
                 size="md"
-                className="!bg-[var(--color-paper)] !text-[var(--color-ink)] !border-[var(--color-paper)]"
+                className="!text-[var(--color-accent-ink)] !border-[var(--color-rule-2)]"
               >
-                Masuk ruang kerja
+                Coba akun demo
               </Button>
             </div>
           </div>

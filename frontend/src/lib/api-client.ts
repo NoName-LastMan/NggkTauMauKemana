@@ -1,3 +1,5 @@
+import { resolveShowcaseEndpoint } from "./showcase-fallback";
+
 export function resolveApiBaseUrl(
   env: Record<string, string | undefined> = process.env
 ): string {
@@ -296,25 +298,53 @@ export async function apiFetch<T>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, {
-    ...restOptions,
-    headers,
-    cache: "no-store",
-    signal: restOptions.signal ?? AbortSignal.timeout(8000),
-  });
+  try {
+    const res = await fetch(url, {
+      ...restOptions,
+      headers,
+      cache: "no-store",
+      signal: restOptions.signal ?? AbortSignal.timeout(8000),
+    });
 
-  if (!res.ok) {
-    let payload: unknown = null;
-    try {
-      payload = await res.json();
-    } catch {
-      // fallback
+    if (!res.ok) {
+      let payload: unknown = null;
+      try {
+        payload = await res.json();
+      } catch {
+        // fallback
+      }
+      throw new Error(extractApiErrorMessage(payload, res.status));
     }
-    throw new Error(extractApiErrorMessage(payload, res.status));
-  }
 
-  const json = (await res.json()) as ApiResponse<T>;
-  return json.data;
+    const json = (await res.json()) as ApiResponse<T>;
+    return json.data;
+  } catch (err) {
+    // Only use showcase fallback on network/connection failure when Go backend :8080 is offline
+    const isHttpError = err instanceof Error && err.message.startsWith("HTTP Error ");
+    if (!isHttpError) {
+      let parsedBody: Record<string, unknown> | null = null;
+      if (typeof restOptions.body === "string") {
+        try {
+          parsedBody = JSON.parse(restOptions.body) as Record<string, unknown>;
+        } catch {
+          parsedBody = null;
+        }
+      }
+      const fallback = resolveShowcaseEndpoint(
+        restOptions.method || "GET",
+        path,
+        parsedBody,
+        token
+      );
+      if (fallback) {
+        if (fallback.status >= 400) {
+          throw new Error(fallback.error || `HTTP Error ${fallback.status}`);
+        }
+        return fallback.data as T;
+      }
+    }
+    throw err;
+  }
 }
 
 export async function getPublicKategori(untuk?: string) {

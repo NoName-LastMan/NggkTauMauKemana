@@ -1,5 +1,5 @@
-/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "kertas hangat Nusantara dengan hijau pandan"
- * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif + head-to-head diff + command palette · axes: light/editorial-serif-grotesk/chromatic-green · posture: committed · contrast: pass · fold: pass · v3.0.0 */
+/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "ocean navy editorial (#0A2647, #205295) di atas mist slate tenang (#DDE6ED) dan kartu putih bersih"
+ * paper: #F2F5F9 · accent: #205295 · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi dalam bingkai studio putih · nav: floating pill · footer: mast · imagery: photographs, the product · signature: katalog filter langsung + slider bobot SAW interaktif + command palette · axes: light/editorial-serif-grotesk/ocean-navy · posture: committed · contrast: pass · fold: pass · v4.1.0 */
 @theme static {
   /* Type scale aligned with Tailwind steps & landing-page-design */
   --text-xs: 0.75rem;
@@ -23,27 +23,38 @@
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* OKLCH Warm Craft Paper + 3-Tier Elevation + Deep Pandan Ink + Pandan Emerald Accent */
-  --color-paper: oklch(97.5% 0.008 85);
-  --color-paper-elevated: oklch(99.2% 0.004 85);
-  --color-paper-2: oklch(94.8% 0.012 85);
-  --color-paper-3: oklch(91.2% 0.015 84);
-  --color-ink: oklch(19.5% 0.018 145);
-  --color-ink-2: oklch(32% 0.016 145);
-  --color-muted: oklch(43% 0.014 115);
-  --color-rule: oklch(85.5% 0.012 85);
-  --color-rule-2: oklch(68% 0.016 135);
-  --color-accent: oklch(42% 0.135 152);
-  --color-accent-hover: oklch(36% 0.135 152);
-  --color-accent-subtle: oklch(94% 0.032 152);
-  --color-accent-ink: oklch(98% 0.006 90);
-  --color-focus: oklch(45% 0.155 152);
-  --color-amber: oklch(54% 0.155 68);
-  --color-amber-subtle: oklch(94% 0.035 80);
-  --color-error: oklch(48% 0.185 27);
-  --color-error-subtle: oklch(94% 0.035 25);
-  --color-success: oklch(42% 0.135 152);
-  --color-success-subtle: oklch(94% 0.032 152);
+  /* Curated Swatch System: Row 3 Col 3 (#0A2647, #144272, #205295, #2C74B3) + Row 3 Col 1 (#DDE6ED, #9DB2BF, #526D82, #27374D) */
+  --color-paper: #F2F5F9;
+  --color-paper-elevated: #FFFFFF;
+  --color-paper-2: #DDE6ED;
+  --color-paper-3: #C9D7E3;
+  --color-ink: #0A2647;
+  --color-ink-2: #27374D;
+  --color-muted: #526D82;
+  --color-rule: #CAD6E2;
+  --color-rule-2: #9DB2BF;
+  --color-accent: #205295;
+  --color-accent-hover: #144272;
+  --color-accent-deep: #0A2647;
+  --color-accent-sky: #2C74B3;
+  --color-accent-subtle: #E6EFF8;
+  --color-accent-ink: #FFFFFF;
+  --color-focus: #2C74B3;
+  --color-amber: #B86B00;
+  --color-amber-subtle: #FEF6E4;
+  --color-error: #C62828;
+  --color-error-subtle: #FDECEC;
+  --color-success: #0E7C6B;
+  --color-success-subtle: #E3F4F4;
+  --surface-canvas-base: #E7EEF6;
+  --surface-band-light: rgba(246, 249, 253, 0.62);
+  --surface-band-mist: rgba(219, 230, 241, 0.66);
+  --surface-band-indigo: rgba(10, 38, 71, 0.92);
+  --surface-glass-card: rgba(255, 255, 255, 0.78);
+  --surface-glass-elevated: rgba(255, 255, 255, 0.86);
+  --surface-glass-border: rgba(157, 178, 191, 0.48);
+  --surface-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --surface-nav-glass: rgba(255, 255, 255, 0.78);
 
   /* Typography */
   --font-editorial: var(--font-instrument-serif), "Instrument Serif", Georgia, "Times New Roman", serif;
@@ -53,17 +64,17 @@
   --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
 
-  /* Radii & Warm Shadows */
-  --radius-card: 12px;
-  --radius-input: 8px;
+  /* Radii & Editorial Ocean-Navy Tinted Elevation Shadows */
+  --radius-card: 14px;
+  --radius-input: 10px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px oklch(20% 0.015 145 / 0.05);
-  --shadow-elevated: 0 1px 2px oklch(20% 0.015 145 / 0.05), 0 10px 28px -12px oklch(20% 0.02 145 / 0.12);
-  --shadow-float: 0 4px 12px -2px oklch(20% 0.018 145 / 0.08), 0 18px 40px -16px oklch(20% 0.02 145 / 0.16);
-  --shadow-btn-primary: 0 1px 2px oklch(20% 0.04 152 / 0.2);
-  --shadow-btn-primary-hover: 0 4px 12px -4px oklch(30% 0.08 152 / 0.35);
-  --shadow-slider-thumb: 0 2px 6px oklch(20% 0.03 152 / 0.2);
-  --color-backdrop: oklch(19.5% 0.018 145 / 0.45);
+  --shadow-card: 0 1px 3px rgba(10, 38, 71, 0.06), 0 4px 12px -4px rgba(20, 66, 114, 0.07);
+  --shadow-elevated: 0 2px 6px -1px rgba(10, 38, 71, 0.07), 0 14px 32px -12px rgba(20, 66, 114, 0.14);
+  --shadow-float: 0 8px 20px -4px rgba(10, 38, 71, 0.11), 0 24px 48px -16px rgba(10, 38, 71, 0.20);
+  --shadow-btn-primary: 0 2px 6px -1px rgba(10, 38, 71, 0.28);
+  --shadow-btn-primary-hover: 0 8px 20px -6px rgba(10, 38, 71, 0.42);
+  --shadow-slider-thumb: 0 2px 6px rgba(10, 38, 71, 0.26);
+  --color-backdrop: rgba(10, 38, 71, 0.48);
   --tracking-display: -0.02em;
 }
 

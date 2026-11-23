@@ -104,6 +104,7 @@ async function RekomendasiKreatorContent({
     string,
     { kontak: string; tarifLabel: string; estimasiLabel: string; lokasi: string }
   > = {};
+  const candidateImages: Record<string, string> = {};
   for (const k of kreators) {
     candidateContacts[k.id] = {
       kontak: k.kontak,
@@ -111,6 +112,9 @@ async function RekomendasiKreatorContent({
       estimasiLabel: `${k.estimasiHari} hari`,
       lokasi: k.lokasi?.nama || "-",
     };
+    if (k.portofolio && k.portofolio[0]?.gambar) {
+      candidateImages[k.id] = k.portofolio[0].gambar;
+    }
   }
 
   return (
@@ -125,7 +129,7 @@ async function RekomendasiKreatorContent({
             <span>Kembali ke Formulir Permintaan</span>
           </Link>
           <h1 className="heading-3 text-[var(--color-ink)]">
-            Hasil Rekomendasi Kreator SAW: {permintaan.kategoriJasa}
+            Perbandingan Kreator Terbaik: {permintaan.kategoriJasa}
           </h1>
           <p className="body-6 text-[var(--color-ink-2)]">
             Kebutuhan: {permintaan.deskripsi} (Anggaran {formatRupiah(permintaan.anggaranMaks)},
@@ -154,6 +158,7 @@ async function RekomendasiKreatorContent({
             anggaranMaks: permintaan.anggaranMaks,
           }}
           candidateContacts={candidateContacts}
+          candidateImages={candidateImages}
           presets={[
             { label: "Seimbang", weights: { harga: 40, rating: 35, kesesuaian: 25 } },
             { label: "Hemat Biaya", weights: { harga: 65, rating: 20, kesesuaian: 15 } },

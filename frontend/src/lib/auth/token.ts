@@ -19,6 +19,31 @@ export function getSessionSecret(): string | null {
   return "pasar-lokal-pintar-dev-session-secret-key-super-secure";
 }
 
+export function signSessionToken(
+  payload: Omit<SessionPayload, "exp">,
+  expiresInSeconds = 60 * 60 * 24 * 7
+): string | null {
+  const secret = getSessionSecret();
+  if (!secret) return null;
+
+  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  const headerB64 = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const payloadB64 = Buffer.from(
+    JSON.stringify({
+      userId: payload.userId,
+      peran: payload.peran,
+      nama: payload.nama,
+      email: payload.email,
+      exp,
+    })
+  ).toString("base64url");
+  const sigB64 = crypto
+    .createHmac("sha256", secret)
+    .update(`${headerB64}.${payloadB64}`)
+    .digest("base64url");
+  return `${headerB64}.${payloadB64}.${sigB64}`;
+}
+
 export function decodeSessionToken(token: string): SessionPayload | null {
   try {
     const secret = getSessionSecret();

@@ -100,7 +100,7 @@ async function ImpactContent() {
   return (
     <>
       <PublicNavbar currentUser={session} />
-      <main id="main" className="flex-1 py-10 lg:py-14">
+      <main id="main" className="flex-1 py-10 lg:py-14 bg-studio-hero">
         <div className="container-page space-y-8">
           <div className="max-w-[65ch] space-y-2">
             <h1 className="heading-2 text-[var(--color-ink)]">Dashboard Dampak Nyata Pasar Lokal</h1>

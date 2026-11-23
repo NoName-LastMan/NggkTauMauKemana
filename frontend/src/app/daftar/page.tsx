@@ -22,7 +22,7 @@ async function RegisterContent() {
   return (
     <>
       <PublicNavbar currentUser={session} />
-      <main id="main" className="flex-1 py-12 lg:py-16">
+      <main id="main" className="flex-1 py-12 lg:py-16 bg-studio-hero">
         <div className="container-page">
           <AuthClient initialMode="daftar" categories={categories} locations={locations} />
         </div>

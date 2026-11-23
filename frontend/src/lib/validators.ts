@@ -22,6 +22,14 @@ export function sanitizeContactHref(rawContact: string): string {
   return "#";
 }
 
+export function buildWhatsAppOrderHref(rawContact: string, message: string): string {
+  const base = sanitizeContactHref(rawContact);
+  if (base.startsWith("https://wa.me/")) {
+    return `${base}?text=${encodeURIComponent(message)}`;
+  }
+  return base;
+}
+
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",

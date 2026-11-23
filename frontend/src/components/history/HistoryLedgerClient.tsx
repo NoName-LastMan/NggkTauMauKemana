@@ -379,11 +379,11 @@ export function HistoryLedgerClient({ items }: HistoryLedgerClientProps) {
                   </span>
                 </div>
                 <h2 id="decision-health-heading" className="title-1 text-[var(--color-ink)]">
-                  Kesehatan Keputusan Usaha (Decision Health)
+                  Evaluasi Pola Pilihan Mitra &amp; Pemasok
                 </h2>
                 <p className="caption-2">
-                  Menganalisis konsistensi pembobotan, kelengkapan alasan, dan korelasi hasil nyata
-                  ({health.evaluatedCount}/{health.totalDecisions} keputusan telah dievaluasi).
+                  Memeriksa keseimbangan prioritas Anda, kelengkapan catatan, serta kecocokan hasil
+                  nyata ({health.evaluatedCount}/{health.totalDecisions} pilihan sudah dinilai).
                 </p>
               </div>
             </div>

@@ -36,6 +36,8 @@ uploads/
 .env
 .env.*
 !.env.example
+!frontend/.env.example
+*.local
 *.pem
 *.key
 *.crt
@@ -44,6 +46,7 @@ uploads/
 **/src/generated/prisma/
 prisma/generated/
 .prisma/
+.pglite/
 *.db
 *.db-journal
 *.sqlite*
@@ -51,14 +54,24 @@ prisma/generated/
 # Tests, caches & logs
 coverage/
 .vitest/
+playwright-report/
+test-results/
 .eslintcache
 .cache/
 logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.pid
+*.pid.lock
 /tmp/
 /temp/
 *.tmp
 *.bak
+
+# Local uploads
+frontend/public/uploads/
 
 # Deployment
 .vercel/
@@ -81,3 +94,6 @@ graphify-out/
 .hallmark/
 .claude/
 .windsurf/
+.cursor/
+.gemini/
+.antigravity/

@@ -194,21 +194,21 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-5">
         <div className="space-y-1">
           <h2 className="title-2 text-[var(--color-ink)]">
-            Siap Membandingkan {suppliers.length} Alternatif Supplier
+            Siap Membandingkan {suppliers.length} Pilihan Pemasok
           </h2>
           <p className="body-6 text-[var(--color-ink-2)]">
-            Gunakan mesin SAW bersama untuk melihat rekomendasi supplier terbaik berdasar harga,
-            kualitas, dan waktu pengiriman.
+            Bandingkan pemasok secara adil berdasarkan harga satuan, kualitas barang, dan kecepatan
+            pengiriman.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button href="/umkm/stok" variant="secondary" size="md">
             <Package size={18} weight="regular" aria-hidden="true" />
-            <span>Buka Estimasi Stok</span>
+            <span>Hitung Stok Besok</span>
           </Button>
           <Button href="/umkm/supplier/rekomendasi" variant="primary" size="md">
             <SlidersHorizontal size={18} weight="regular" aria-hidden="true" />
-            <span>Hitung Rekomendasi Supplier (SAW)</span>
+            <span>Bandingkan Pemasok</span>
           </Button>
         </div>
       </div>
@@ -262,7 +262,7 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field id="sup-harga" label="Harga per unit (Rp - Cost)" required>
+          <Field id="sup-harga" label="Harga per unit (Rp)" required>
             {(props) => (
               <input
                 {...props}
@@ -275,7 +275,7 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
               />
             )}
           </Field>
-          <Field id="sup-kualitas" label="Skor kualitas 1–5 (Benefit)" required>
+          <Field id="sup-kualitas" label="Nilai kualitas bahan (1 sampai 5)" required>
             {(props) => (
               <input
                 {...props}
@@ -289,7 +289,7 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
               />
             )}
           </Field>
-          <Field id="sup-kirim" label="Waktu kirim (hari - Cost)" required>
+          <Field id="sup-kirim" label="Lama pengiriman (hari)" required>
             {(props) => (
               <input
                 {...props}
@@ -332,10 +332,10 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--color-rule)] bg-[var(--color-paper-2)] caption-4">
-                <th className="py-3 px-4 font-medium">Supplier</th>
-                <th className="py-3 px-4 font-medium">Harga (Cost)</th>
-                <th className="py-3 px-4 font-medium">Kualitas (Benefit)</th>
-                <th className="py-3 px-4 font-medium">Kirim (Cost)</th>
+                <th className="py-3 px-4 font-medium">Pemasok</th>
+                <th className="py-3 px-4 font-medium">Harga Satuan</th>
+                <th className="py-3 px-4 font-medium">Kualitas</th>
+                <th className="py-3 px-4 font-medium">Lama Kirim</th>
                 <th className="py-3 px-4 font-medium">Ketersediaan</th>
                 <th className="py-3 px-4 font-medium text-right">Aksi</th>
               </tr>
@@ -393,7 +393,7 @@ export function SupplierManagerClient({ suppliers }: { suppliers: SupplierItem[]
 
         <div className="p-4 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)] flex justify-end">
           <Link href="/umkm/supplier/rekomendasi" className="body-4 text-[var(--color-accent)] hover:underline">
-            Lanjut ke Perhitungan Rekomendasi SAW Supplier
+            Lanjut Bandingkan Pemasok Terbaik
           </Link>
         </div>
       </section>

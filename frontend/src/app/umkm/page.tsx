@@ -14,24 +14,36 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getUmkmDashboard, type ApiUmkmDashboard } from "@/lib/api-client";
+import {
+  getUmkmDashboard,
+  getUmkmProduk,
+  getUmkmStok,
+  getUmkmSuppliers,
+  type ApiUmkmDashboard,
+} from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { SkeletonRows } from "@/components/ui/StateViews";
+import { UmkmCockpitClient } from "@/components/umkm/UmkmCockpitClient";
 
 async function UmkmDashboardContent() {
   const { session, umkm } = await requireUmkmWorkspace();
   const token = (await getAuthToken()) || "";
-  const dashData = await getUmkmDashboard(token).catch(
-    (): ApiUmkmDashboard => ({
-      productCount: 0,
-      supplierCount: 0,
-      decisionCount: 0,
-      visitChannels: { qr: 0, direktori: 0, tautan: 0 },
-      activeBriefs: [],
-      recentLogs: [],
-    })
-  );
+  const [dashData, products, suppliers, stokHistory] = await Promise.all([
+    getUmkmDashboard(token).catch(
+      (): ApiUmkmDashboard => ({
+        productCount: 0,
+        supplierCount: 0,
+        decisionCount: 0,
+        visitChannels: { qr: 0, direktori: 0, tautan: 0 },
+        activeBriefs: [],
+        recentLogs: [],
+      })
+    ),
+    getUmkmProduk(token).catch(() => umkm.produk || []),
+    getUmkmSuppliers(token).catch(() => []),
+    getUmkmStok(token).catch(() => []),
+  ]);
 
   const produkCount = dashData.productCount || 0;
   const permintaanList = dashData.activeBriefs || [];
@@ -86,10 +98,21 @@ async function UmkmDashboardContent() {
             )}
             <Button href="/umkm/kreator/permintaan-baru" variant="primary" size="md">
               <Palette size={18} weight="regular" aria-hidden="true" />
-              <span>Cari Kreator Lokal (SAW)</span>
+              <span>Cari Fotografer &amp; Desainer</span>
             </Button>
           </div>
         </div>
+
+        {/* Daily Business Cockpit: Agenda, 7-Day Visit Chart, Quick Menu Toggle & Promo Poster Studio */}
+        <UmkmCockpitClient
+          ownerName={session.nama}
+          umkm={umkm}
+          products={products}
+          suppliers={suppliers}
+          activeBriefs={permintaanList}
+          stokHistory={stokHistory}
+          visitChannels={visitChannels}
+        />
 
         {/* Storefront Digital Readiness Meter */}
         <section
@@ -162,12 +185,12 @@ async function UmkmDashboardContent() {
 
           <div className="surface-card p-5 space-y-2">
             <div className="flex items-center justify-between">
-              <p className="caption-4">Alternatif Supplier</p>
+              <p className="caption-4">Pilihan Pemasok</p>
               <Package size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
             </div>
             <p className="heading-3 font-mono num text-[var(--color-ink)]">{supplierCount}</p>
             <Link href="/umkm/supplier/rekomendasi" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Hitung rekomendasi SAW
+              Bandingkan pemasok
             </Link>
           </div>
 

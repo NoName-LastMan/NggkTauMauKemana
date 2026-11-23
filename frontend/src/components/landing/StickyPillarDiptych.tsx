@@ -13,28 +13,28 @@ const PILLARS = [
   {
     id: "pilar-1",
     number: "01",
-    title: "Akses pasar lewat etalase digital",
+    title: "Katalog warung & QR meja kasir",
     summary:
-      "UMKM kuliner, kopi, dan kriya punya katalog daring yang mudah dicari warga sekitar dan dibagikan lewat tautan atau QR Code gerai.",
-    point: "Tanpa keranjang belanja atau potongan biaya platform.",
+      "Warung kuliner, kedai kopi, dan pengrajin punya katalog daring yang mudah dibuka warga sekitar lewat tautan WhatsApp atau QR di meja kasir.",
+    point: "Tanpa keranjang rumit dan tanpa potongan biaya platform.",
     icon: QrCode,
   },
   {
     id: "pilar-2",
     number: "02",
-    title: "Bursa kreator lokal dengan SAW",
+    title: "Cari fotografer & desainer sekitar",
     summary:
-      "Desainer kemasan, fotografer produk, dan pembuat konten lokal disaring dulu berdasar ketersediaan tenggat, lalu diperingkat dari harga, rating, dan kecocokan karya.",
-    point: "Setiap skor tampil lengkap dengan alasan dan kontribusi kriteria.",
+      "Desainer kemasan, fotografer produk, dan pembuat konten lokal disaring dulu sesuai jadwal tenggat, lalu dibandingkan dari tarif, ulasan, dan gaya karya.",
+    point: "Persentase kecocokan tampil terbuka dan rumusnya bisa diperiksa kapan saja.",
     icon: SlidersHorizontal,
   },
   {
     id: "pilar-3",
     number: "03",
-    title: "Efisiensi supplier dan estimasi stok",
+    title: "Bandingkan pemasok & hitung stok",
     summary:
-      "Mesin SAW yang sama dipakai ulang untuk memilih supplier bahan baku, dilengkapi simulasi skenario stok harian agar usaha terhindar dari kehabisan atau sisa berlebih.",
-    point: "Keputusan akhir selalu di tangan pemilik usaha.",
+      "Perbandingan yang sama dipakai untuk memilih pemasok bahan baku, dilengkapi hitung cepat persiapan stok harian agar dagangan tidak kurang atau tersisa banyak.",
+    point: "Sistem hanya membantu menghitung, keputusan akhir tetap di pemilik usaha.",
     icon: Package,
   },
 ];
@@ -74,19 +74,19 @@ export function StickyPillarDiptych() {
   const currentStock = STOCK_SCENARIOS[stockIdx];
 
   return (
-    <section aria-labelledby="pillars-heading" className="py-20 lg:py-28">
+    <section aria-labelledby="pillars-heading" className="py-20 lg:py-28 bg-studio-clean">
       <div className="container-page">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Sticky left narrative column synced to right chapters */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-6">
             <div className="space-y-2.5">
               <h2 id="pillars-heading" className="heading-2 text-[var(--color-ink)]">
-                Tiga pilar yang <span className="text-[var(--color-accent)]">setara</span> untuk
-                usaha lokal
+                Tiga hal utama yang <span className="text-[var(--color-accent)]">membantu</span>{" "}
+                usaha sehari hari
               </h2>
               <p className="body-3 text-[var(--color-ink-2)] max-w-[44ch]">
-                Dirancang khusus bagi pelaku usaha nonteknis agar mudah dipahami tanpa istilah
-                rumit.
+                Semua dirancang dengan bahasa sederhana agar pemilik warung maupun pembeli langsung
+                paham cara memakainya.
               </p>
             </div>
 
@@ -170,53 +170,53 @@ export function StickyPillarDiptych() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-rule)] pb-4">
                 <div>
                   <span className="caption-4 text-[var(--color-accent)]">
-                    Pilar 01, Akses Pasar
+                    01. Katalog &amp; QR Warung
                   </span>
                   <p className="title-1 text-[var(--color-ink)] mt-0.5">
-                    Etalase siap cetak QR dan tautan langsung
+                    Etalase siap cetak QR untuk meja kasir
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4 shrink-0">
-                  <CheckCircle size={14} weight="fill" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 caption-4 text-[var(--color-success)] shrink-0">
+                  <CheckCircle size={15} weight="fill" aria-hidden="true" />
                   <span>Terverifikasi Kurator</span>
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
-                <div className="sm:col-span-4 flex flex-col items-center justify-center p-4 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] gap-2">
+                <div className="sm:col-span-4 flex flex-col items-center justify-center p-4 rounded-lg bg-[var(--color-paper-2)] gap-2">
                   <QRCodeSVG
                     value="https://pasarlokalpintar.id/etalase/kopi-roti-senja"
                     size={112}
-                    bgColor="#FAF8F4"
-                    fgColor="#19221A"
+                    bgColor="#DDE6ED"
+                    fgColor="#0A2647"
                     level="M"
                   />
                   <span className="font-mono text-xs text-[var(--color-muted)]">
                     Pindai di meja kasir
                   </span>
                 </div>
-                <div className="sm:col-span-8 space-y-3">
-                  <div className="p-3.5 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
-                    <p className="caption-4">Tautan Etalase Publik</p>
-                    <p className="body-4 font-mono text-[var(--color-ink)] mt-0.5 truncate">
+                <dl className="sm:col-span-8 divide-y divide-[var(--color-rule)]">
+                  <div className="pb-3">
+                    <dt className="caption-4">Alamat Etalase Publik</dt>
+                    <dd className="body-4 font-mono text-[var(--color-ink)] mt-0.5 truncate">
                       /etalase/kopi-roti-senja
-                    </p>
+                    </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
-                      <p className="caption-4">Arah Transaksi</p>
-                      <p className="body-5 text-[var(--color-ink)] mt-0.5">Langsung WhatsApp</p>
+                  <div className="py-3 grid grid-cols-2 gap-4">
+                    <div>
+                      <dt className="caption-4">Arah Pesanan</dt>
+                      <dd className="body-5 text-[var(--color-ink)] mt-0.5">Langsung WhatsApp</dd>
                     </div>
-                    <div className="p-3.5 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
-                      <p className="caption-4">Potongan Platform</p>
-                      <p className="body-5 font-mono num text-[var(--color-accent)] mt-0.5">Rp 0 (0%)</p>
+                    <div>
+                      <dt className="caption-4">Potongan Komisi</dt>
+                      <dd className="body-5 font-mono num text-[var(--color-accent)] mt-0.5">Rp 0 (0%)</dd>
                     </div>
                   </div>
-                </div>
+                </dl>
               </div>
             </div>
 
-            {/* Chapter 02: Studio Kreator + Mini SAW Comparison */}
+            {/* Chapter 02: Studio Kreator + Mini Comparison */}
             <div
               ref={(el) => {
                 chapterRefs.current[1] = el;
@@ -236,10 +236,10 @@ export function StickyPillarDiptych() {
                 </div>
                 <figcaption className="p-4 border-t border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <span className="body-6 text-[var(--color-ink-2)]">
-                    Pilar 02: Fotografer dan desainer lokal dinilai secara objektif sebelum dipilih.
+                    02. Fotografer dan desainer lokal dibandingkan secara adil sebelum dipilih.
                   </span>
                   <Link href="/#simulasi-saw" className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline shrink-0">
-                    <span>Uji skor SAW</span>
+                    <span>Coba bandingkan</span>
                     <ArrowUpRight size={13} weight="regular" aria-hidden="true" />
                   </Link>
                 </figcaption>
@@ -248,34 +248,40 @@ export function StickyPillarDiptych() {
               <div data-kind="product" className="surface-card p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="caption-4 text-[var(--color-accent)]">
-                    Pratinjau Perbandingan Kreator
+                    Contoh Perbandingan Fotografer
                   </span>
-                  <span className="caption-4">Skala normalisasi 0 sampai 1</span>
+                  <span className="caption-4">Urutan kecocokan</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-[8px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="body-4 text-[var(--color-ink)]">#1 Studio Karsa Rina</span>
-                      <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-accent)] num">
-                        0.892
-                      </span>
+                <div className="divide-y divide-[var(--color-rule)] border-t border-[var(--color-rule)]">
+                  <div className="py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="body-4 text-[var(--color-ink)]">#1 Studio Karsa Rina</p>
+                      <p className="caption-4">Rp 180.000, selesai 3 hari, ulasan 4.8</p>
                     </div>
-                    <p className="caption-4">Rp 180.000, 3 hari, Rating 4.8</p>
+                    <div className="text-right shrink-0">
+                      <p className="body-4 font-mono font-semibold text-[var(--color-accent)] num">
+                        89% cocok
+                      </p>
+                      <p className="caption-4 font-mono num">SAW 0.892</p>
+                    </div>
                   </div>
-                  <div className="p-3.5 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="body-4 text-[var(--color-ink)]">#2 Bima Lensa Produk</span>
-                      <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-ink-2)] num">
-                        0.850
-                      </span>
+                  <div className="pt-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="body-4 text-[var(--color-ink)]">#2 Bima Lensa Produk</p>
+                      <p className="caption-4">Rp 240.000, selesai 2 hari, ulasan 4.9</p>
                     </div>
-                    <p className="caption-4">Rp 240.000, 2 hari, Rating 4.9</p>
+                    <div className="text-right shrink-0">
+                      <p className="body-4 font-mono font-semibold text-[var(--color-ink-2)] num">
+                        85% cocok
+                      </p>
+                      <p className="caption-4 font-mono num">SAW 0.850</p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Chapter 03: Kemasan + Mini Interactive Stock What-If */}
+            {/* Chapter 03: Kemasan + Mini Interactive Stock Preview */}
             <div
               ref={(el) => {
                 chapterRefs.current[2] = el;
@@ -294,20 +300,20 @@ export function StickyPillarDiptych() {
                   />
                 </div>
                 <figcaption className="p-4 border-t border-[var(--color-rule)] body-6 text-[var(--color-ink-2)]">
-                  Pilar 03: Kelola supplier kemasan dan bahan baku sekaligus proyeksikan stok harian
-                  dengan simulasi skenario cepat.
+                  03. Bandingkan pemasok bahan baku dan hitung perkiraan porsi harian sebelum
+                  belanja.
                 </figcaption>
               </figure>
 
-              {/* Live Mini Stock What-If Artifact */}
+              {/* Live Mini Stock Preview */}
               <div data-kind="product" className="surface-elevated p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="caption-4 text-[var(--color-accent)]">
-                      Pratinjau Interaktif Simulasi Stok
+                      Contoh Hitung Stok Besok
                     </span>
                     <p className="body-4 text-[var(--color-ink)]">
-                      Es Kopi Susu Aren (Stok sisa: 12 porsi)
+                      Es Kopi Susu Aren (sisa hari ini: 12 porsi)
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">

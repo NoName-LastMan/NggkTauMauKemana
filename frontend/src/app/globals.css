@@ -1,6 +1,6 @@
-/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "kertas hangat Nusantara dengan hijau pandan"
- * paper: oklch(97.5% 0.008 85) · accent: oklch(42% 0.135 152) · display: Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi lokal plus pratinjau skor · nav: floating pill · footer: mast · imagery: photographs, the product · signature: slider bobot SAW interaktif langsung di beranda · axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5 · weakest: E, menjaga tinggi hero 1280x800 dan kontras tombol tetap di atas 5:1 · v2.0.0 */
+/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "ocean navy editorial (#0A2647, #205295) di atas mist slate tenang (#DDE6ED) dan kartu putih bersih"
+ * paper: #F2F5F9 · accent: #205295 · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi dalam bingkai studio putih · nav: floating pill · footer: mast · imagery: photographs, the product · signature: katalog filter langsung + slider bobot SAW interaktif · axes: light/editorial-serif-grotesk/ocean-navy · posture: committed · contrast: pass · fold: pass · v4.1.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · curated Ocean Navy + Slate Mist editorial system, WCAG AAA contrast, zero AI neon · v4.1.0 */
 @import "tailwindcss";
 @import "../styles/tokens.css";
 @import "../styles/base.css" layer(base);

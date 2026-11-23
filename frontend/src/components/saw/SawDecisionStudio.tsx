@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -16,6 +17,9 @@ import {
   WhatsappLogo,
   Copy,
   Printer,
+  ArrowsLeftRight,
+  ListNumbers,
+  Table,
 } from "@phosphor-icons/react";
 import {
   analyzeSawSensitivity,
@@ -33,6 +37,9 @@ import { DialogModal } from "@/components/ui/DialogModal";
 import { Field } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/StateViews";
 import { TactileSlider } from "@/components/ui/TactileSlider";
+import { SawRadarComparison } from "@/components/saw/SawRadarComparison";
+import { SawMatrixTable } from "@/components/saw/SawMatrixTable";
+import { ScoreRing } from "@/components/saw/ScoreRing";
 import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
@@ -61,6 +68,7 @@ export interface SawStudioProps {
   presets?: Array<{ label: string; weights: Record<string, number> }>;
   agreementContext?: SawAgreementContext;
   candidateContacts?: Record<string, CandidateContactInfo>;
+  candidateImages?: Record<string, string>;
   hasExplicitFit?: boolean;
   calibratedWeights?: Record<string, number> | null;
   readOnlyReason?: string;
@@ -78,6 +86,7 @@ export function SawDecisionStudio({
   presets = [],
   agreementContext,
   candidateContacts,
+  candidateImages,
   hasExplicitFit = false,
   calibratedWeights = null,
   readOnlyReason,
@@ -85,6 +94,7 @@ export function SawDecisionStudio({
 }: SawStudioProps) {
   const router = useRouter();
   const prefersReduced = useReducedMotion();
+  const [studioView, setStudioView] = React.useState<"peringkat" | "radar" | "matriks">("peringkat");
 
   // Pulihkan skor kecocokan portofolio yang tersimpan saat brief dibuka ulang dari Dashboard/Riwayat
   const storedFitRaw = React.useSyncExternalStore(
@@ -472,7 +482,7 @@ export function SawDecisionStudio({
                   aria-hidden="true"
                   className="text-[var(--color-accent)]"
                 />
-                <h2 className="title-2 text-[var(--color-ink)]">Prioritas Bobot SAW</h2>
+                <h2 className="title-2 text-[var(--color-ink)]">Prioritas Pilihan Anda</h2>
               </div>
               <button
                 type="button"
@@ -484,6 +494,10 @@ export function SawDecisionStudio({
                 <span>Reset</span>
               </button>
             </div>
+            <p className="caption-2">
+              Geser sesuai kebutuhan usaha Anda saat ini. Persentase kecocokan di samping langsung
+              menyesuaikan.
+            </p>
 
             {presets.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
@@ -585,15 +599,15 @@ export function SawDecisionStudio({
                   />
                   <div className="space-y-1">
                     <p className="body-4 text-[var(--color-ink)]">
-                      Mengapa {topCandidate.alternative.name} di peringkat #1?
+                      Mengapa {topCandidate.alternative.name} paling cocok saat ini?
                     </p>
                     <p className="body-6 text-[var(--color-ink-2)]">
                       Unggul{" "}
                       <strong className="font-mono num text-[var(--color-ink)]">
-                        +{headToHead.scoreGap.toFixed(4)}
+                        +{Math.max(1, Math.round(headToHead.scoreGap * 100))}%
                       </strong>{" "}
-                      dari peringkat #2 (<strong>{runnerUp.alternative.name}</strong>), dengan
-                      pembeda utama pada kriteria <strong>{headToHead.driverLabel}</strong>.
+                      dari pilihan kedua (<strong>{runnerUp.alternative.name}</strong>) karena lebih
+                      kuat pada <strong>{headToHead.driverLabel}</strong>.
                     </p>
                   </div>
                 </div>
@@ -655,27 +669,91 @@ export function SawDecisionStudio({
                     )}
                   </div>
                 </div>
+
+                {/* Visual Stability Bar */}
+                <div className="h-2 w-full rounded-full bg-[var(--surface-elevated)] overflow-hidden">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-300",
+                      sensitivity.status === "STABIL"
+                        ? "bg-[var(--color-success)]"
+                        : sensitivity.status === "CUKUP_STABIL"
+                        ? "bg-[var(--color-accent)]"
+                        : "bg-[var(--color-amber)]"
+                    )}
+                    style={{ width: `${Math.max(8, sensitivity.stabilityPercent)}%` }}
+                  />
+                </div>
               </div>
             )}
 
+            {/* Studio View Switcher: Ranking Cards | Radar Duel | Full SAW Matrix */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="body-4 text-[var(--color-ink-2)]">
-                Menampilkan{" "}
-                <strong className="num text-[var(--color-ink)]">{evaluation.ranked.length}</strong>{" "}
-                kandidat lolos syarat wajib
-              </p>
+              <div
+                role="tablist"
+                aria-label="Mode tampilan analisis SAW"
+                className="inline-flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    { id: "peringkat", label: `Peringkat (${evaluation.ranked.length})`, icon: ListNumbers },
+                    { id: "radar", label: "Duel Radar", icon: ArrowsLeftRight },
+                    { id: "matriks", label: "Matriks SAW Lengkap", icon: Table },
+                  ] as const
+                ).map((t) => {
+                  const selected = studioView === t.id;
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setStudioView(t.id)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
+                        selected
+                          ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)] font-semibold"
+                          : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
+                      )}
+                    >
+                      <Icon size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
               <span className="caption-4">
-                Klik &quot;Lihat rincian hitungan&quot; untuk memeriksa rumus normalisasi
+                Bandingkan visual radar atau cek rumus matriks X, R, dan V secara langsung
               </span>
             </div>
 
+            {studioView === "radar" ? (
+              <SawRadarComparison
+                ranked={evaluation.ranked}
+                criteria={liveCriteria}
+                onSelectCandidate={
+                  readOnlyReason
+                    ? undefined
+                    : (cand) => {
+                        setModalCandidate(cand);
+                        setAlasan("");
+                        setAlasanError(undefined);
+                        setSaveError(null);
+                      }
+                }
+              />
+            ) : studioView === "matriks" ? (
+              <SawMatrixTable evaluation={evaluation} />
+            ) : (
             <div className="space-y-4">
               {evaluation.ranked.map((row) => {
                 const isTop = row.rank === 1;
                 const isExpanded = expandedId === row.alternative.id;
+                const thumbSrc = candidateImages?.[row.alternative.id];
                 const segmentColors = [
                   "var(--color-accent)",
-                  "var(--color-ink-2)",
+                  "var(--color-success)",
                   "var(--color-amber)",
                   "var(--color-muted)",
                 ];
@@ -698,16 +776,38 @@ export function SawDecisionStudio({
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5 min-w-0">
-                        <span
-                          className={cn(
-                            "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-mono text-[var(--text-sm)] font-semibold num",
-                            isTop
-                              ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
-                              : "bg-[var(--color-paper-2)] border border-[var(--color-rule)] text-[var(--color-ink)]"
-                          )}
-                        >
-                          #{row.rank}
-                        </span>
+                        {thumbSrc ? (
+                          <div className="relative h-14 w-16 shrink-0 rounded-[8px] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
+                            <Image
+                              src={thumbSrc}
+                              alt={`Portofolio ${row.alternative.name}`}
+                              fill
+                              sizes="64px"
+                              className="object-cover"
+                            />
+                            <span
+                              className={cn(
+                                "absolute top-1 left-1 px-1.5 py-0.5 rounded-[4px] font-mono text-[10px] font-bold num",
+                                isTop
+                                  ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                                  : "bg-[var(--color-ink)] text-[var(--color-paper)]"
+                              )}
+                            >
+                              #{row.rank}
+                            </span>
+                          </div>
+                        ) : (
+                          <span
+                            className={cn(
+                              "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-mono text-[var(--text-sm)] font-semibold num",
+                              isTop
+                                ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                                : "bg-[var(--color-paper-2)] border border-[var(--color-rule)] text-[var(--color-ink)]"
+                            )}
+                          >
+                            #{row.rank}
+                          </span>
+                        )}
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="title-1 text-[var(--color-ink)]">
@@ -728,11 +828,16 @@ export function SawDecisionStudio({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
-                        <div className="text-left sm:text-right">
-                          <span className="caption-4 block">Skor Total SAW</span>
-                          <span className="heading-5 font-mono text-[var(--color-ink)] num">
-                            {row.score.toFixed(4)}
-                          </span>
+                        <div className="flex items-center gap-2.5">
+                          <ScoreRing percent={Math.round(row.score * 100)} highlight={isTop} size={50} />
+                          <div className="text-left sm:text-right">
+                            <span className="body-4 font-mono text-[var(--color-ink)] num block">
+                              {Math.round(row.score * 100)}% Cocok
+                            </span>
+                            <span className="caption-4 font-mono num">
+                              SAW {row.score.toFixed(4)}
+                            </span>
+                          </div>
                         </div>
 
                         {jenis === "KREATOR" && agreementContext && (
@@ -796,7 +901,7 @@ export function SawDecisionStudio({
                                   <strong className="text-[var(--color-ink)]">
                                     {formatCriterionValue(b.rawValue, crit?.unit)}
                                   </strong>{" "}
-                                  (+{b.contribution.toFixed(3)})
+                                  (+{Math.round(b.contribution * 100)} poin)
                                 </span>
                               </span>
                             );
@@ -814,7 +919,7 @@ export function SawDecisionStudio({
                           className="inline-flex items-center gap-1 min-h-[36px] hit-target caption-4 text-[var(--color-accent)] hover:underline cursor-pointer"
                         >
                           <span>
-                            {isExpanded ? "Sembunyikan rincian" : "Lihat rincian hitungan"}
+                            {isExpanded ? "Tutup rincian rumus" : "Lihat rumus & rincian SAW"}
                           </span>
                           <CaretDown
                             size={14}
@@ -892,6 +997,7 @@ export function SawDecisionStudio({
                 );
               })}
             </div>
+            )}
           </div>
         </div>
       )}

@@ -81,12 +81,12 @@ async function RekomendasiSupplierContent({
             className="inline-flex items-center gap-1.5 min-h-[36px] body-5 text-[var(--color-ink-2)] no-underline hover:text-[var(--color-ink)]"
           >
             <ArrowLeft size={16} weight="regular" aria-hidden="true" />
-            <span>Kembali ke Daftar Supplier</span>
+            <span>Kembali ke Daftar Pemasok</span>
           </Link>
-          <h1 className="heading-3 text-[var(--color-ink)]">Mesin Rekomendasi Supplier (SAW)</h1>
+          <h1 className="heading-3 text-[var(--color-ink)]">Bandingkan Pemasok Bahan</h1>
           <p className="body-6 text-[var(--color-ink-2)] max-w-[70ch]">
-            Pilih supplier terbaik dengan pembobotan objektif. Sesuaikan bobot prioritas untuk
-            melihat bagaimana peringkat berubah sebelum menetapkan pilihan.
+            Geser prioritas harga, mutu bahan, dan kecepatan kirim untuk menemukan pemasok yang
+            paling pas dengan kebutuhan usaha Anda.
           </p>
         </div>
 

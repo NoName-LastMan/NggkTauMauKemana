@@ -18,8 +18,10 @@ interface PublicNavbarProps {
 }
 
 const NAV_LINKS = [
-  { href: "/etalase", label: "Etalase UMKM" },
-  { href: "/dampak", label: "Dampak Lokal" },
+  { href: "/etalase", label: "Katalog UMKM" },
+  { href: "/kreator-lokal", label: "Kreator Lokal" },
+  { href: "/#simulasi-saw", label: "Pilih Mitra" },
+  { href: "/dampak", label: "Data Dampak" },
 ];
 
 export function PublicNavbar({ currentUser }: PublicNavbarProps) {
@@ -40,7 +42,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
       <div className="container-page px-0">
         <nav
           aria-label="Navigasi utama"
-          className="pointer-events-auto flex items-center justify-between gap-4 min-h-[62px] px-4 sm:px-5 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] shadow-[var(--shadow-elevated)]"
+          className="pointer-events-auto flex items-center justify-between gap-4 min-h-[62px] px-4 sm:px-5 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--surface-nav-glass)] backdrop-blur-md shadow-[var(--shadow-elevated)]"
         >
           <Link
             href="/"
@@ -64,15 +66,15 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                   className={cn(
                     "relative inline-flex items-center min-h-[40px] px-3.5 rounded-[var(--radius-input)] body-5 no-underline transition-colors duration-[var(--dur-short)] ease-[var(--ease-out)]",
                     active
-                      ? "text-[var(--color-ink)] font-semibold"
-                      : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper-2)]"
+                      ? "text-[var(--color-accent)] font-semibold"
+                      : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId={reduced ? undefined : "public-nav-active"}
                       transition={{ duration: reduced ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)]"
+                      className="absolute inset-0 rounded-[var(--radius-input)] bg-[var(--color-accent-subtle)] border border-[var(--color-rule-2)]"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -85,19 +87,16 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             <button
               type="button"
               onClick={openCommandPalette}
-              aria-label="Buka navigasi cepat (Ctrl+K)"
+              aria-label="Cari katalog atau halaman"
               className="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)] hover:text-[var(--color-ink)] transition-colors duration-[var(--dur-short)] cursor-pointer"
             >
-              <MagnifyingGlass size={15} weight="regular" aria-hidden="true" />
-              <span className="caption-4 text-[var(--color-ink-2)]">Lompat</span>
-              <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] bg-[var(--color-paper-2)] border border-[var(--color-rule)] text-[var(--color-muted)]">
-                Ctrl K
-              </kbd>
+              <MagnifyingGlass size={16} weight="regular" aria-hidden="true" />
+              <span className="body-5">Cari</span>
             </button>
 
             {currentUser ? (
               <Button href={workspaceHref} variant="primary" size="md">
-                Buka Ruang Kerja
+                Ruang Kerja
               </Button>
             ) : (
               <>
@@ -105,7 +104,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                   Masuk
                 </Button>
                 <Button href="/daftar" variant="primary" size="md">
-                  Daftar Usaha
+                  Daftarkan Usaha
                 </Button>
               </>
             )}
@@ -173,7 +172,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto md:hidden fixed inset-0 top-[84px] z-[var(--z-sticky-nav)] bg-[var(--color-paper)] border-t border-[var(--color-rule)] p-6 flex flex-col justify-between overflow-y-auto"
+            className="pointer-events-auto md:hidden fixed inset-0 top-[84px] z-[var(--z-sticky-nav)] bg-[var(--surface-nav-glass)] backdrop-blur-xl border-t border-[var(--color-rule)] p-6 flex flex-col justify-between overflow-y-auto"
           >
             <div className="flex flex-col gap-2">
               {[...NAV_LINKS, ...(currentUser ? [] : [{ href: "/masuk", label: "Masuk Akun" }])].map(

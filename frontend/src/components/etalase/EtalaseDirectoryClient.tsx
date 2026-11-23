@@ -17,6 +17,8 @@ import {
 import { EmptyState } from "@/components/ui/StateViews";
 import { Button } from "@/components/ui/Button";
 import { LocalClusterMap } from "@/components/ui/LocalClusterMap";
+import { getStoreOpenStatus } from "@/lib/open-hours";
+import { useWibNow } from "@/lib/use-wib-clock";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
 
@@ -99,8 +101,10 @@ export function EtalaseDirectoryClient({
   const [query, setQuery] = React.useState(initialQ);
   const [kategori, setKategori] = React.useState(initialKat);
   const [area, setArea] = React.useState(initialArea);
+  const [onlyOpenNow, setOnlyOpenNow] = React.useState(false);
   const [onlySaved, setOnlySaved] = React.useState(false);
   const [showMap, setShowMap] = React.useState(false);
+  const wibNow = useWibNow();
   const savedIds = React.useSyncExternalStore(
     subscribeBookmarks,
     getBookmarksSnapshot,
@@ -138,6 +142,7 @@ export function EtalaseDirectoryClient({
     const qLower = query.trim().toLowerCase();
     return items.filter((u) => {
       if (onlySaved && !savedIds.includes(u.id)) return false;
+      if (onlyOpenNow && wibNow && !getStoreOpenStatus(u.jamBuka, wibNow).isOpen) return false;
       if (kategori && u.kategoriSlug !== kategori) return false;
       if (area && u.lokasiId !== area) return false;
       if (qLower) {
@@ -146,7 +151,7 @@ export function EtalaseDirectoryClient({
       }
       return true;
     });
-  }, [items, query, kategori, area, onlySaved, savedIds]);
+  }, [items, query, kategori, area, onlySaved, onlyOpenNow, wibNow, savedIds]);
 
   const categoryTabs = [{ id: "all", nama: "Semua Kategori", slug: "" }, ...categories];
 
@@ -198,6 +203,21 @@ export function EtalaseDirectoryClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={onlyOpenNow}
+            onClick={() => setOnlyOpenNow((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[var(--radius-pill)] border body-5 cursor-pointer transition-colors",
+              onlyOpenNow
+                ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)] font-semibold"
+                : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)]"
+            )}
+          >
+            <Clock size={16} weight={onlyOpenNow ? "fill" : "regular"} aria-hidden="true" />
+            <span>Buka Sekarang</span>
+          </button>
+
           <button
             type="button"
             aria-pressed={showMap}
@@ -289,6 +309,7 @@ export function EtalaseDirectoryClient({
                 setQuery("");
                 setKategori("");
                 setArea("");
+                setOnlyOpenNow(false);
                 setOnlySaved(false);
               }}
               className="btn btn--secondary w-full"
@@ -326,6 +347,7 @@ export function EtalaseDirectoryClient({
                 setQuery("");
                 setKategori("");
                 setArea("");
+                setOnlyOpenNow(false);
                 setOnlySaved(false);
               }}
             >
@@ -337,6 +359,7 @@ export function EtalaseDirectoryClient({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((umkm) => {
             const isSaved = savedIds.includes(umkm.id);
+            const openStatus = wibNow ? getStoreOpenStatus(umkm.jamBuka, wibNow) : null;
             return (
               <motion.article
                 layout={!prefersReduced}
@@ -359,6 +382,26 @@ export function EtalaseDirectoryClient({
                     />
                   </Link>
 
+                  {openStatus && (
+                    <span
+                      className={cn(
+                        "absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold shadow-[var(--shadow-card)]",
+                        openStatus.isOpen
+                          ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+                          : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)]"
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "h-2 w-2 rounded-full",
+                          openStatus.isOpen ? "bg-[var(--color-success)]" : "bg-[var(--color-muted)]"
+                        )}
+                      />
+                      <span>{openStatus.label}</span>
+                    </span>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => toggleBookmark(umkm.id)}
@@ -375,7 +418,7 @@ export function EtalaseDirectoryClient({
                   </button>
 
                   {umkm.hargaMulai !== null && (
-                    <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono text-[11px] font-semibold text-[var(--color-ink)] num shadow-[var(--shadow-card)]">
+                    <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono text-xs font-semibold text-[var(--color-ink)] num shadow-[var(--shadow-card)]">
                       Mulai {formatRupiah(umkm.hargaMulai)}
                     </span>
                   )}
@@ -384,10 +427,10 @@ export function EtalaseDirectoryClient({
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="caption-4 px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)]">
+                      <span className="caption-4 px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
                         {umkm.kategoriNama}
                       </span>
-                      <span className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)]">
+                      <span className="inline-flex items-center gap-1 caption-4 text-[var(--color-success)]">
                         <CheckCircle size={14} weight="fill" aria-hidden="true" />
                         <span>Terverifikasi</span>
                       </span>
@@ -416,7 +459,7 @@ export function EtalaseDirectoryClient({
                         href={`/etalase/${umkm.slug}`}
                         className="inline-flex items-center gap-1 min-h-[36px] hit-target body-4 text-[var(--color-accent)] no-underline hover:underline"
                       >
-                        <span>Katalog ({umkm.jumlahProduk})</span>
+                        <span>Lihat menu ({umkm.jumlahProduk})</span>
                         <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
                       </Link>
                     </div>

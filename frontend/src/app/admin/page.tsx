@@ -31,21 +31,26 @@ async function AdminPanelContent() {
     lokasis: [],
   }));
 
-  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u) => ({
-    id: u.id,
-    slug: u.slug,
-    namaUsaha: u.namaUsaha,
-    namaPemilik: u.pengguna?.nama || u.namaUsaha,
-    email: u.pengguna?.email || "-",
-    deskripsi: u.deskripsi,
-    kategoriNama: u.kategori?.nama || "-",
-    lokasiNama: u.lokasi?.nama || "-",
-    kontak: u.kontak,
-    fotoSampul: u.fotoSampul,
-    statusVerifikasi: u.statusVerifikasi,
-    catatanAdmin: u.catatanAdmin,
-    jumlahProduk: u.produkCount ?? u.produk?.length ?? 0,
-  }));
+  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u) => {
+    const prices = (u.produk || []).map((p) => p.harga).filter((h) => h > 0);
+    return {
+      id: u.id,
+      slug: u.slug,
+      namaUsaha: u.namaUsaha,
+      namaPemilik: u.pengguna?.nama || u.namaUsaha,
+      email: u.pengguna?.email || "-",
+      deskripsi: u.deskripsi,
+      kategoriNama: u.kategori?.nama || "-",
+      lokasiNama: u.lokasi?.nama || "-",
+      jamBuka: u.jamBuka || "08.00 - 20.00 WIB",
+      kontak: u.kontak,
+      fotoSampul: u.fotoSampul,
+      statusVerifikasi: u.statusVerifikasi,
+      catatanAdmin: u.catatanAdmin,
+      jumlahProduk: u.produkCount ?? u.produk?.length ?? 0,
+      hargaMulai: prices.length > 0 ? Math.min(...prices) : null,
+    };
+  });
 
   const kreatorList: AdminKreatorItem[] = (data.kreators || []).map((k) => ({
     id: k.id,

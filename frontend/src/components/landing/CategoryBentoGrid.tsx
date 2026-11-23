@@ -6,7 +6,7 @@ export function CategoryBentoGrid() {
   return (
     <section
       aria-labelledby="bento-heading"
-      className="py-20 lg:py-28 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)] paper-grain"
+      className="py-20 lg:py-28 bg-studio-clean"
     >
       <div className="container-page relative z-10 flex flex-col gap-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -49,53 +49,32 @@ export function CategoryBentoGrid() {
             </div>
           </article>
 
-          {/* 4-column Dark Editorial Pipeline Diagram Card */}
-          <article className="md:col-span-4 rounded-[var(--radius-card)] border border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)] p-6 flex flex-col justify-between gap-6 shadow-[var(--shadow-elevated)]">
-            <div className="space-y-3">
-              <h3 className="heading-4 font-editorial text-[var(--color-paper)]">
-                Disaring dulu, baru dihitung
-              </h3>
-              <p className="body-6 text-[var(--color-paper-2)]">
-                Kandidat yang tidak memenuhi kategori jasa atau kapasitas tenggat langsung
-                dikeluarkan di tahap awal, bukan disamarkan dengan skor rendah.
-              </p>
+          {/* 4-column Minuman & Kopi Photo Card (Cohesive Editorial Grid) */}
+          <article className="md:col-span-4 surface-interactive overflow-hidden flex flex-col">
+            <div className="relative aspect-[4/3] md:aspect-auto md:flex-1 min-h-[220px] overflow-hidden bg-[var(--color-paper-3)]">
+              <Image
+                src="/images/hero-umkm-kopi.jpg"
+                alt="Minuman kopi susu gula aren dan roti panggang hangat buatan kedai lokal"
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-cover"
+              />
             </div>
-
-            {/* Precision 3-stage SVG decision flow */}
-            <div className="rounded-lg border border-[var(--color-ink-2)] bg-[var(--color-ink-2)] p-4">
-              <svg
-                viewBox="0 0 280 98"
-                className="w-full h-auto text-[var(--color-paper)]"
-                role="img"
-                aria-label="Diagram alur 3 langkah: Saring syarat wajib, normalisasi SAW, lalu keputusan pemilik usaha"
+            <div className="p-5 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <h3 className="title-2 text-[var(--color-ink)]">Kopi, minuman, dan roti pagi</h3>
+                <p className="body-6 text-[var(--color-ink-2)]">
+                  Kedai kopi rumahan, roti panggang hangat, dan jajanan pasar yang bisa dipesan
+                  langsung ke pemiliknya.
+                </p>
+              </div>
+              <Link
+                href="/etalase?kategori=minuman-kopi"
+                className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
               >
-                <g fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.2">
-                  <line x1="20" y1="22" x2="20" y2="76" strokeDasharray="3 3" />
-                </g>
-                <circle cx="20" cy="20" r="6" fill="var(--color-accent)" />
-                <text x="36" y="18" fill="currentColor" fontSize="11" fontWeight="600">
-                  01. Saring Syarat Wajib
-                </text>
-                <text x="36" y="31" fill="currentColor" fillOpacity="0.72" fontSize="9.5">
-                  Kategori cocok dan tersedia sebelum tenggat
-                </text>
-
-                <circle cx="20" cy="50" r="6" fill="var(--color-amber)" />
-                <text x="36" y="48" fill="currentColor" fontSize="11" fontWeight="600">
-                  02. Normalisasi dan Bobot SAW
-                </text>
-                <text x="36" y="61" fill="currentColor" fillOpacity="0.72" fontSize="9.5">
-                  Cost (min/x) dan Benefit (x/max) terbuka
-                </text>
-
-                <circle cx="20" cy="80" r="6" fill="var(--color-paper)" />
-                <text x="36" y="78" fill="currentColor" fontSize="11" fontWeight="600">
-                  03. Keputusan Tetap di Pemilik
-                </text>
-                <text x="36" y="91" fill="currentColor" fillOpacity="0.72" fontSize="9.5">
-                  Tercatat rapi lengkap dengan alasan
-                </text>
-              </svg>
+                <span>Jelajahi kopi &amp; minuman</span>
+                <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
+              </Link>
             </div>
           </article>
 
@@ -146,7 +125,7 @@ export function CategoryBentoGrid() {
                 </p>
               </div>
               <Link
-                href="/etalase?kategori=kriya"
+                href="/etalase?kategori=kriya-kerajinan"
                 className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
               >
                 <span>Jelajahi kriya</span>
@@ -155,38 +134,30 @@ export function CategoryBentoGrid() {
             </div>
           </article>
 
-          <article className="md:col-span-4 surface-card p-6 flex flex-col justify-between gap-5">
-            <div className="space-y-2.5">
-              <h3 className="title-1 text-[var(--color-ink)]">
-                Alasan tertulis bila berbeda dari saran
-              </h3>
-              <p className="body-6 text-[var(--color-ink-2)]">
-                Rekomendasi sistem bukan perintah mutlak. Pemilik usaha bebas memilih kandidat lain
-                sambil mencatat alasan agar riwayat keputusan mudah dievaluasi kemudian.
-              </p>
+          <article className="md:col-span-4 surface-interactive overflow-hidden flex flex-col">
+            <div className="relative aspect-[4/3] overflow-hidden bg-[var(--color-paper-3)]">
+              <Image
+                src="/images/creator-packaging-design.jpg"
+                alt="Contoh rancangan kemasan kopi, label cetak, dan foto produk buatan kreator lokal"
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-cover"
+              />
             </div>
-
-            <div className="space-y-3 pt-4 border-t border-[var(--color-rule)]">
-              <dl className="grid grid-cols-3 gap-2">
-                <div>
-                  <dt className="caption-4">Logo</dt>
-                  <dd className="body-5 text-[var(--color-ink)]">Kemasan</dd>
-                </div>
-                <div>
-                  <dt className="caption-4">Foto</dt>
-                  <dd className="body-5 text-[var(--color-ink)]">Katalog</dd>
-                </div>
-                <div>
-                  <dt className="caption-4">Konten</dt>
-                  <dd className="body-5 text-[var(--color-ink)]">Promosi</dd>
-                </div>
-              </dl>
+            <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <h3 className="title-2 text-[var(--color-ink)]">Jasa foto, kemasan, dan promosi</h3>
+                <p className="body-6 text-[var(--color-ink-2)]">
+                  Fotografer produk, desainer logo, dan pembuat konten di kota yang sama untuk bantu
+                  dagangan tampil makin meyakinkan.
+                </p>
+              </div>
               <Link
-                href="/masuk"
-                className="inline-flex items-center gap-1.5 min-h-[36px] text-[var(--color-accent)] body-4 hover:underline"
+                href="/kreator-lokal"
+                className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
               >
-                <span>Coba alur di ruang kerja</span>
-                <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
+                <span>Jelajahi galeri kreator lokal</span>
+                <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
               </Link>
             </div>
           </article>

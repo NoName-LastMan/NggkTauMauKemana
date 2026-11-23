@@ -32,26 +32,35 @@ interface QuickItem {
 const ITEMS: QuickItem[] = [
   {
     id: "home",
-    label: "Beranda & Simulasi SAW",
-    hint: "Ringkasan platform dan simulasi bobot interaktif",
+    label: "Beranda & Simulasi Pilih Mitra",
+    hint: "Ringkasan katalog lokal dan uji perbandingan mitra",
     group: "Jelajah Publik",
     href: "/",
-    keywords: "beranda home landing saw playground",
+    keywords: "beranda home landing saw playground mitra",
     icon: <House size={18} weight="regular" />,
   },
   {
     id: "etalase",
-    label: "Direktori Etalase UMKM",
-    hint: "Jelajahi usaha terverifikasi di sekitar Anda",
+    label: "Katalog UMKM Terverifikasi",
+    hint: "Jelajahi warung, kedai, dan kerajinan di sekitar Anda",
     group: "Jelajah Publik",
     href: "/etalase",
     keywords: "etalase katalog umkm kopi kuliner batik kriya cari",
     icon: <Storefront size={18} weight="regular" />,
   },
   {
+    id: "kreator-lokal",
+    label: "Galeri Kreator Lokal Semarang",
+    hint: "Lihat portofolio fotografer produk, desainer kemasan, dan konten",
+    group: "Jelajah Publik",
+    href: "/kreator-lokal",
+    keywords: "kreator fotografer desainer kemasan studio lokal portofolio",
+    icon: <Palette size={18} weight="regular" />,
+  },
+  {
     id: "dampak",
-    label: "Dashboard Dampak Lokal",
-    hint: "Statistik agregat transparan dan siap cetak PDF",
+    label: "Data Dampak Lokal",
+    hint: "Statistik agregat transparan dan laporan siap cetak PDF",
     group: "Jelajah Publik",
     href: "/dampak",
     keywords: "dampak statistik laporan pdf sdg grafik",
@@ -59,8 +68,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "masuk",
-    label: "Masuk / Akun Demo 3 Peran",
-    hint: "Akses ruang kerja UMKM, Kreator, atau Admin",
+    label: "Masuk / Coba Akun Demo",
+    hint: "Akses ruang kerja UMKM, Kreator, atau Admin sekali klik",
     group: "Jelajah Publik",
     href: "/masuk",
     keywords: "masuk login akun demo juri daftar",
@@ -68,8 +77,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "umkm-home",
-    label: "Dashboard Pemilik UMKM",
-    hint: "Ringkasan kunjungan, kesiapan etalase, dan aktivitas",
+    label: "Ringkasan Usaha UMKM",
+    hint: "Pantau kunjungan katalog, kelengkapan toko, dan catatan",
     group: "Ruang Kerja UMKM",
     href: "/umkm",
     keywords: "umkm dashboard beranda pemilik usaha",
@@ -77,8 +86,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "umkm-etalase",
-    label: "Kelola Etalase & Studio QR",
-    hint: "Edit profil usaha, katalog produk, dan unduh QR Code",
+    label: "Katalog Produk & QR Meja Kasir",
+    hint: "Edit profil usaha, daftar menu, dan unduh QR Code",
     group: "Ruang Kerja UMKM",
     href: "/umkm/etalase",
     keywords: "qr code produk katalog profil usaha etalase",
@@ -86,8 +95,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "umkm-kreator",
-    label: "Cari Kreator Lokal (SAW)",
-    hint: "Ajukan kebutuhan foto produk, desain kemasan, atau branding",
+    label: "Cari Fotografer & Desainer Lokal",
+    hint: "Ajukan kebutuhan foto produk, desain kemasan, atau promosi",
     group: "Ruang Kerja UMKM",
     href: "/umkm/kreator/permintaan-baru",
     keywords: "kreator desain foto produk brief saw rekomendasi",
@@ -95,8 +104,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "umkm-supplier",
-    label: "Kelola Supplier & Rekomendasi SAW",
-    hint: "Bandingkan pemasok bahan baku secara objektif",
+    label: "Bandingkan Pemasok Bahan Baku",
+    hint: "Kelola dan bandingkan pemasok berdasarkan harga, mutu, dan kirim",
     group: "Ruang Kerja UMKM",
     href: "/umkm/supplier/rekomendasi",
     keywords: "supplier pemasok bahan baku harga kirim saw",
@@ -104,8 +113,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "umkm-stok",
-    label: "Simulasi Stok Harian (What-If)",
-    hint: "Proyeksi stok hemat, rekomendasi, dan aman",
+    label: "Hitung Persiapan Stok Besok",
+    hint: "Perkirakan jumlah porsi hemat, pas, dan cadangan aman",
     group: "Ruang Kerja UMKM",
     href: "/umkm/stok",
     keywords: "stok inventaris harian proyeksi what if",
@@ -113,8 +122,8 @@ const ITEMS: QuickItem[] = [
   },
   {
     id: "umkm-riwayat",
-    label: "Buku Riwayat Keputusan",
-    hint: "Jejak audit lengkap bobot, skor, dan alasan keputusan",
+    label: "Riwayat Pilihan Mitra & Pemasok",
+    hint: "Catatan lengkap bobot, persentase kecocokan, dan alasan pemilik",
     group: "Ruang Kerja UMKM",
     href: "/umkm/riwayat",
     keywords: "riwayat keputusan audit log history",
@@ -287,7 +296,7 @@ export function CommandPalette() {
                   setActiveIndex(0);
                 }}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Cari halaman, simulasi SAW, etalase, atau ruang kerja..."
+                placeholder="Cari katalog UMKM, fitur usaha, atau halaman..."
                 className="w-full bg-transparent text-[var(--color-ink)] placeholder:text-[var(--color-muted)] body-3 focus:outline-none min-h-[36px]"
               />
               <button

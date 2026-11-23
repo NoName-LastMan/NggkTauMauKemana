@@ -26,12 +26,12 @@ async function StockContent() {
             className="inline-flex items-center gap-1.5 min-h-[36px] body-5 text-[var(--color-ink-2)] no-underline hover:text-[var(--color-ink)]"
           >
             <ArrowLeft size={16} weight="regular" aria-hidden="true" />
-            <span>Kembali ke Supplier</span>
+            <span>Kembali ke Daftar Pemasok</span>
           </Link>
-          <h1 className="heading-3 text-[var(--color-ink)]">Estimasi Stok Harian (What-If)</h1>
+          <h1 className="heading-3 text-[var(--color-ink)]">Hitung Persiapan Stok Besok</h1>
           <p className="body-6 text-[var(--color-ink-2)]">
-            Hitung kebutuhan stok harian secara terstruktur untuk menghindari kehabisan barang atau
-            sisa bahan yang terbuang.
+            Perkirakan jumlah porsi atau bahan yang perlu disiapkan besok agar dagangan tidak
+            kehabisan saat ramai maupun tersisa banyak saat sepi.
           </p>
         </div>
 

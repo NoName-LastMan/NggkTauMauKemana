@@ -15,10 +15,10 @@ async function SupplierContent() {
     <AppShell user={session}>
       <div className="space-y-6">
         <div className="space-y-1">
-          <h1 className="heading-3 text-[var(--color-ink)]">Kelola Supplier dan Kriteria</h1>
+          <h1 className="heading-3 text-[var(--color-ink)]">Daftar Pemasok Bahan Baku</h1>
           <p className="body-6 text-[var(--color-ink-2)]">
-            Catat alternatif pemasok bahan baku atau kemasan beserta kriteria harga, kualitas, dan
-            waktu pengiriman.
+            Catat pilihan pemasok bahan baku atau kemasan beserta harga satuan, kualitas, dan lama
+            pengiriman agar mudah dibandingkan.
           </p>
         </div>
         <SupplierManagerClient suppliers={suppliers} />

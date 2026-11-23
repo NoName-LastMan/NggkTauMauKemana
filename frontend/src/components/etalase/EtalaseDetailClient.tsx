@@ -20,6 +20,10 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { formatRupiah, sanitizeContactHref } from "@/lib/validators";
+import { buildGoogleMapsExternalUrl } from "@/lib/maps";
+import { getStoreOpenStatus } from "@/lib/open-hours";
+import { useWibNow } from "@/lib/use-wib-clock";
+import { cn } from "@/lib/cn";
 import {
   buildMultiItemWhatsAppHref,
   calculateOrderEstimate,
@@ -56,6 +60,8 @@ interface EtalaseDetailProps {
 }
 
 export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
+  const wibNow = useWibNow();
+  const openStatus = wibNow ? getStoreOpenStatus(umkm.jamBuka, wibNow) : null;
   const [copiedLink, setCopiedLink] = React.useState(false);
   const [copiedPhone, setCopiedPhone] = React.useState(false);
   const [selectedProduct, setSelectedProduct] = React.useState<ProductItem | null>(null);
@@ -225,10 +231,31 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                 <span className="px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4 text-[var(--color-ink)]">
                   {umkm.kategoriNama}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] caption-4 text-[var(--color-accent)]">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-success-subtle)] caption-4 text-[var(--color-success)]">
                   <CheckCircle size={15} weight="fill" aria-hidden="true" />
                   <span>Terverifikasi Kurator</span>
                 </span>
+                {openStatus && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold",
+                      openStatus.isOpen
+                        ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+                        : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)]"
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        openStatus.isOpen ? "bg-[var(--color-success)]" : "bg-[var(--color-muted)]"
+                      )}
+                    />
+                    <span>
+                      {openStatus.label} ({openStatus.detail})
+                    </span>
+                  </span>
+                )}
                 <span className="caption-4 font-mono num ml-auto">
                   {umkm.jumlahKunjungan.toLocaleString("id-ID")} kunjungan
                 </span>
@@ -246,10 +273,11 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
           >
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="katalog-heading" className="heading-3 text-[var(--color-ink)]">
-                Katalog Produk ({umkm.produk.length})
+                Daftar Menu &amp; Produk ({umkm.produk.length})
               </h2>
               <span className="caption-2">
-                Tambahkan item ke daftar catatan lalu kirim langsung ke WhatsApp pemilik
+                Klik Catat pada produk yang diinginkan, lalu kirim daftar pesanan langsung ke
+                WhatsApp pemilik
               </span>
             </div>
 
@@ -358,6 +386,18 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                 <dt className="caption-4">Alamat Gerai</dt>
                 <dd className="body-5 text-[var(--color-ink)]">{umkm.alamatLengkap}</dd>
                 <dd className="caption-4">{umkm.lokasiNama}</dd>
+                <dd className="pt-1">
+                  <a
+                    href={buildGoogleMapsExternalUrl(
+                      `${umkm.alamatLengkap}, ${umkm.lokasiNama}, Semarang`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="caption-4 text-[var(--color-accent)] font-semibold hover:underline"
+                  >
+                    Lihat lokasi di Google Maps
+                  </a>
+                </dd>
               </div>
             </div>
 
@@ -542,7 +582,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
             ref={qrPosterRef}
             className="p-6 rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-paper)]"
           >
-            <QRCodeSVG value={`${shareUrl}?src=qr`} size={200} bgColor="#FAF8F4" fgColor="#19221A" level="M" />
+            <QRCodeSVG value={`${shareUrl}?src=qr`} size={200} bgColor="#FFFFFF" fgColor="#0A2647" level="M" />
           </div>
           <p className="font-mono text-[var(--text-xs)] text-[var(--color-ink-2)] break-all bg-[var(--color-paper-2)] px-3 py-2 rounded-[8px] border border-[var(--color-rule)] w-full">
             {shareUrl}

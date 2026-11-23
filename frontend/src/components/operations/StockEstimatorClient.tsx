@@ -204,9 +204,10 @@ export function StockEstimatorClient({
         <section className="lg:col-span-5 surface-elevated p-6 space-y-5">
           <div className="border-b border-[var(--color-rule)] pb-3 flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
-              <h2 className="title-1 text-[var(--color-ink)]">Parameter Simulasi Skenario</h2>
+              <h2 className="title-1 text-[var(--color-ink)]">Isi Perkiraan Penjualan Besok</h2>
               <p className="caption-2">
-                Rumus: Perkiraan Permintaan = Rerata Penjualan Historis × Faktor Penyesuaian.
+                Masukkan penjualan harian biasa dan perkiraan suasana besok untuk melihat jumlah
+                yang aman disiapkan.
               </p>
             </div>
             {savedDraftRaw && (
@@ -286,7 +287,7 @@ export function StockEstimatorClient({
           <div className="space-y-3">
             <TactileSlider
               id="stok-faktor"
-              label="Faktor penyesuaian skenario"
+              label="Kondisi keramaian besok"
               min={0.5}
               max={2.0}
               step={0.05}
@@ -383,27 +384,33 @@ export function StockEstimatorClient({
                   href="/umkm/supplier/rekomendasi"
                   className="text-[var(--color-accent)] font-semibold hover:underline shrink-0"
                 >
-                  Bandingkan SAW
+                  Bandingkan Pemasok
                 </Link>
               </div>
             )}
           </div>
         </section>
 
-        {/* Right: Interactive Visual Bar Chart + 3 Stock Options */}
-        <section className="lg:col-span-7 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-4">
-            <div>
-              <h2 className="title-1 text-[var(--color-ink)]">Perbandingan 3 Opsi Persiapan Stok</h2>
-              <p className="caption-2">
-                Proyeksi kebutuhan harian:{" "}
+        {/* Right: Plain Conclusion + Visual Bar Chart + 3 Stock Options */}
+        <section className="lg:col-span-7 space-y-5">
+          <div className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-5 flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="caption-4 text-[var(--color-accent)]">Kesimpulan Cepat untuk Besok</p>
+              <h2 className="title-1 text-[var(--color-ink)]">
+                {activeFinancial && activeFinancial.units > 0
+                  ? `Siapkan tambahan +${activeFinancial.units} unit ${namaProduk}`
+                  : `Stok tersisa (${stokSaatIni} unit) sudah cukup untuk besok`}
+              </h2>
+              <p className="caption-2 text-[var(--color-ink-2)]">
+                Perkiraan laku besok sekitar{" "}
                 <strong className="font-mono num text-[var(--color-ink)]">
                   {estimation.estimatedDemand} unit
                 </strong>{" "}
-                (sudah memperhitungkan {stokSaatIni} stok tersisa).
+                dan Anda masih memiliki sisa{" "}
+                <strong className="font-mono num text-[var(--color-ink)]">{stokSaatIni} unit</strong>.
               </p>
             </div>
-            <Package size={24} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <Package size={24} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-1" />
           </div>
 
           {/* Interactive SVG Visual Comparison Chart */}
