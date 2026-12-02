@@ -125,10 +125,11 @@ type Kreator struct {
 	CatatanAdmin      *string   `gorm:"column:catatanAdmin" json:"catatanAdmin"`
 	DibuatPada        time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
 
-	Pengguna   *Pengguna    `gorm:"foreignKey:PenggunaID" json:"pengguna,omitempty"`
-	Kategori   *Kategori    `gorm:"foreignKey:KategoriID" json:"kategori,omitempty"`
-	Lokasi     *Lokasi      `gorm:"foreignKey:LokasiID" json:"lokasi,omitempty"`
-	Portofolio []Portofolio `gorm:"foreignKey:KreatorID" json:"portofolio,omitempty"`
+	Pengguna   *Pengguna        `gorm:"foreignKey:PenggunaID" json:"pengguna,omitempty"`
+	Kategori   *Kategori        `gorm:"foreignKey:KategoriID" json:"kategori,omitempty"`
+	Lokasi     *Lokasi          `gorm:"foreignKey:LokasiID" json:"lokasi,omitempty"`
+	Portofolio []Portofolio     `gorm:"foreignKey:KreatorID" json:"portofolio,omitempty"`
+	Layanan    []LayananKreator `gorm:"foreignKey:KreatorID" json:"layanan,omitempty"`
 }
 
 func (Kreator) TableName() string {
@@ -159,13 +160,49 @@ type PermintaanJasa struct {
 	KreatorTerpilihID *string   `gorm:"column:kreatorTerpilihId" json:"kreatorTerpilihId"`
 	DibuatPada        time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
 
-	KreatorTerpilih *Kreator       `gorm:"foreignKey:KreatorTerpilihID" json:"kreatorTerpilih,omitempty"`
-	Umkm            *Umkm          `gorm:"foreignKey:UmkmID" json:"umkm,omitempty"`
-	HistoriKerja    []HistoriKerja `gorm:"foreignKey:PermintaanID" json:"historiKerja,omitempty"`
+	KreatorTerpilih *Kreator        `gorm:"foreignKey:KreatorTerpilihID" json:"kreatorTerpilih,omitempty"`
+	Umkm            *Umkm           `gorm:"foreignKey:UmkmID" json:"umkm,omitempty"`
+	HistoriKerja    []HistoriKerja  `gorm:"foreignKey:PermintaanID" json:"historiKerja,omitempty"`
+	Penawaran       []PenawaranJasa `gorm:"foreignKey:PermintaanID" json:"penawaran,omitempty"`
 }
 
 func (PermintaanJasa) TableName() string {
 	return "\"PermintaanJasa\""
+}
+
+type LayananKreator struct {
+	ID           string    `gorm:"column:id;primaryKey" json:"id"`
+	KreatorID    string    `gorm:"column:kreatorId" json:"kreatorId"`
+	Judul        string    `gorm:"column:judul" json:"judul"`
+	Deskripsi    string    `gorm:"column:deskripsi" json:"deskripsi"`
+	Deliverables string    `gorm:"column:deliverables" json:"deliverables"`
+	Harga        int       `gorm:"column:harga" json:"harga"`
+	EstimasiHari int       `gorm:"column:estimasiHari" json:"estimasiHari"`
+	JumlahRevisi int       `gorm:"column:jumlahRevisi" json:"jumlahRevisi"`
+	Aktif        bool      `gorm:"column:aktif" json:"aktif"`
+	DibuatPada   time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
+}
+
+func (LayananKreator) TableName() string {
+	return "\"LayananKreator\""
+}
+
+type PenawaranJasa struct {
+	ID            string    `gorm:"column:id;primaryKey" json:"id"`
+	PermintaanID  string    `gorm:"column:permintaanId" json:"permintaanId"`
+	KreatorID     string    `gorm:"column:kreatorId" json:"kreatorId"`
+	HargaTawaran  int       `gorm:"column:hargaTawaran" json:"hargaTawaran"`
+	EstimasiHari  int       `gorm:"column:estimasiHari" json:"estimasiHari"`
+	PesanProposal string    `gorm:"column:pesanProposal" json:"pesanProposal"`
+	Status        string    `gorm:"column:status" json:"status"` // MENUNGGU | DITERIMA | DITOLAK
+	DibuatPada    time.Time `gorm:"column:dibuatPada" json:"dibuatPada"`
+
+	Kreator    *Kreator        `gorm:"foreignKey:KreatorID" json:"kreator,omitempty"`
+	Permintaan *PermintaanJasa `gorm:"foreignKey:PermintaanID" json:"permintaan,omitempty"`
+}
+
+func (PenawaranJasa) TableName() string {
+	return "\"PenawaranJasa\""
 }
 
 type HistoriKerja struct {

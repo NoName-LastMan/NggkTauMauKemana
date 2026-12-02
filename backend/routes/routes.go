@@ -69,8 +69,11 @@ func SetupRoutes(app *fiber.App) {
 	umkm.Post("/stok", controllers.CreateEstimasiStok)
 
 	// UMKM Permintaan Jasa (Pilar 2)
+	umkm.Get("/permintaan-jasa", controllers.GetUmkmPermintaanList)
 	umkm.Post("/permintaan-jasa", controllers.CreatePermintaanJasa)
 	umkm.Get("/permintaan-jasa/:id", controllers.GetPermintaanJasaDetail)
+	umkm.Get("/permintaan-jasa/:id/penawaran", controllers.GetBriefPenawaran)
+	umkm.Post("/permintaan-jasa/:id/terima-penawaran", controllers.AcceptPenawaran)
 	umkm.Patch("/permintaan-jasa", controllers.RecordWorkCompletion)
 
 	// SAW Commit & Riwayat Keputusan
@@ -89,6 +92,20 @@ func SetupRoutes(app *fiber.App) {
 	kreator.Post("/profil", controllers.CreatePortofolio)
 	kreator.Post("/portofolio", controllers.CreatePortofolio)
 	kreator.Delete("/portofolio/:id", controllers.DeletePortofolio)
+
+	// Paket Layanan (Gigs), Bursa Brief Terbuka, Penawaran, dan Tanggapan Kreator
+	kreator.Get("/layanan", controllers.GetMyLayanan)
+	kreator.Post("/layanan", controllers.CreateLayanan)
+	kreator.Patch("/layanan/:id", controllers.UpdateLayanan)
+	kreator.Delete("/layanan/:id", controllers.DeleteLayanan)
+	kreator.Get("/brief-terbuka", controllers.GetOpenBriefsForKreator)
+	kreator.Get("/penawaran", controllers.GetMyPenawaran)
+	kreator.Post("/penawaran", controllers.CreatePenawaran)
+	kreator.Patch("/permintaan/:id/tanggapan", controllers.RespondToAssignedBrief)
+
+	// Rute Publik Detail Kreator & Layanan (didaftarkan setelah rute statis /kreator/*)
+	api.Get("/kreator/:id/layanan", controllers.GetPublicKreatorLayanan)
+	api.Get("/kreator/:id", controllers.GetKreatorDetail)
 
 	// 7. Admin Area
 	admin := api.Group("/admin", middleware.AuthRequired(), middleware.RequireRoles("ADMIN"))

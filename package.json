@@ -5,6 +5,7 @@
   "description": "Platform Digital UMKM, Ekonomi Kreatif, dan Keputusan Usaha Berbasis Data",
   "scripts": {
     "dev": "npm --prefix frontend run dev",
+    "dev:all": "bash ./dev.sh",
     "build": "npm --prefix frontend run build",
     "frontend:dev": "npm --prefix frontend run dev",
     "frontend:build": "npm --prefix frontend run build",

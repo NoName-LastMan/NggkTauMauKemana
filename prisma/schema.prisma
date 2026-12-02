@@ -145,6 +145,8 @@ model Kreator {
   dibuatPada       DateTime         @default(now())
 
   portofolio       Portofolio[]
+  layanan          LayananKreator[]
+  penawaran        PenawaranJasa[]
   historiKerja     HistoriKerja[]
   permintaanMasuk  PermintaanJasa[] @relation("KreatorTerpilih")
 
@@ -176,9 +178,43 @@ model PermintaanJasa {
   dibuatPada       DateTime @default(now())
 
   historiKerja     HistoriKerja[]
+  penawaran        PenawaranJasa[]
 
   @@index([umkmId])
   @@index([kreatorTerpilihId])
+}
+
+model LayananKreator {
+  id           String   @id @default(cuid())
+  kreatorId    String
+  kreator      Kreator  @relation(fields: [kreatorId], references: [id], onDelete: Cascade)
+  judul        String
+  deskripsi    String
+  deliverables String   // Rincian hasil kerja, dipisah baris/koma
+  harga        Int      // Harga referensi paket dalam Rupiah (BR-06 non-transaksi)
+  estimasiHari Int
+  jumlahRevisi Int      @default(2)
+  aktif        Boolean  @default(true)
+  dibuatPada   DateTime @default(now())
+
+  @@index([kreatorId, aktif])
+}
+
+model PenawaranJasa {
+  id            String         @id @default(cuid())
+  permintaanId  String
+  permintaan    PermintaanJasa @relation(fields: [permintaanId], references: [id], onDelete: Cascade)
+  kreatorId     String
+  kreator       Kreator        @relation(fields: [kreatorId], references: [id], onDelete: Cascade)
+  hargaTawaran  Int
+  estimasiHari  Int
+  pesanProposal String
+  status        String         @default("MENUNGGU") // "MENUNGGU" | "DITERIMA" | "DITOLAK"
+  dibuatPada    DateTime       @default(now())
+
+  @@unique([permintaanId, kreatorId])
+  @@index([permintaanId, status])
+  @@index([kreatorId, status])
 }
 
 model HistoriKerja {

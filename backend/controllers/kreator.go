@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -211,11 +212,17 @@ func DeletePortofolio(c *fiber.Ctx) error {
 func GetKreatorList(c *fiber.Ctx) error {
 	kategoriSlug := c.Query("kategori")
 	lokasiID := c.Query("lokasi")
+	searchQ := strings.TrimSpace(c.Query("q"))
+	maxHargaStr := strings.TrimSpace(c.Query("maxHarga"))
+	maxHariStr := strings.TrimSpace(c.Query("maxHari"))
+	tersediaStr := strings.TrimSpace(c.Query("tersedia"))
+	sortBy := strings.TrimSpace(c.Query("sort"))
 
 	dbQuery := config.DB.Model(&models.Kreator{}).
 		Preload("Kategori").
 		Preload("Lokasi").
 		Preload("Portofolio").
+		Preload("Layanan", `"aktif" = ?`, true).
 		Where(`"statusVerifikasi" = ?`, "TERVERIFIKASI")
 
 	if kategoriSlug != "" && kategoriSlug != "semua" {
@@ -229,8 +236,39 @@ func GetKreatorList(c *fiber.Ctx) error {
 		dbQuery = dbQuery.Where(`"lokasiId" = ?`, lokasiID)
 	}
 
+	if searchQ != "" {
+		likePattern := "%" + searchQ + "%"
+		dbQuery = dbQuery.Where(`("namaStudio" ILIKE ? OR "bio" ILIKE ?)`, likePattern, likePattern)
+	}
+
+	if maxHargaStr != "" {
+		if maxHarga, err := strconv.Atoi(maxHargaStr); err == nil && maxHarga > 0 {
+			dbQuery = dbQuery.Where(`"hargaMulai" <= ?`, maxHarga)
+		}
+	}
+
+	if maxHariStr != "" {
+		if maxHari, err := strconv.Atoi(maxHariStr); err == nil && maxHari > 0 {
+			dbQuery = dbQuery.Where(`"estimasiHari" <= ?`, maxHari)
+		}
+	}
+
+	if tersediaStr == "true" {
+		dbQuery = dbQuery.Where(`"kapasitasTersedia" = ?`, true)
+	}
+
+	orderClause := `"ratingHistori" DESC`
+	switch sortBy {
+	case "termurah":
+		orderClause = `"hargaMulai" ASC, "ratingHistori" DESC`
+	case "tercepat":
+		orderClause = `"estimasiHari" ASC, "ratingHistori" DESC`
+	case "terbaru":
+		orderClause = `"dibuatPada" DESC`
+	}
+
 	var kreators []models.Kreator
-	if err := dbQuery.Order(`"ratingHistori" DESC`).Find(&kreators).Error; err != nil {
+	if err := dbQuery.Order(orderClause).Find(&kreators).Error; err != nil {
 		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memuat daftar kreator.")
 	}
 
