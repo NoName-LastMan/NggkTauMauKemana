@@ -12,11 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type umkmAdminDTO struct {
-	models.Umkm
-	ProdukCount int64 `json:"produkCount"`
-}
-
 type kategoriAdminDTO struct {
 	models.Kategori
 	TerpakaiCount int64 `json:"terpakaiCount"`
@@ -47,23 +42,9 @@ func GetAdminDashboard(c *fiber.Ctx) error {
 		Preload("Kategori").
 		Preload("Lokasi").
 		Preload("Portofolio").
+		Preload("Layanan").
 		Order(`"dibuatPada" DESC`).
 		Find(&kreators)
-
-	var produk []models.Produk
-	config.DB.
-		Preload("Umkm").
-		Order(`"dibuatPada" DESC`).
-		Find(&produk)
-
-	prodCountByUmkm := map[string]int64{}
-	for _, p := range produk {
-		prodCountByUmkm[p.UmkmID]++
-	}
-	umkmDTOs := make([]umkmAdminDTO, len(umkms))
-	for i, u := range umkms {
-		umkmDTOs[i] = umkmAdminDTO{Umkm: u, ProdukCount: prodCountByUmkm[u.ID]}
-	}
 
 	var kategoris []models.Kategori
 	config.DB.Order(`"nama" ASC`).Find(&kategoris)
@@ -105,21 +86,18 @@ func GetAdminDashboard(c *fiber.Ctx) error {
 	}
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
-		"umkms":     umkmDTOs,
+		"umkms":     umkms,
 		"kreators":  kreators,
-		"produk":    produk,
 		"kategoris": katDTOs,
 		"lokasis":   lokDTOs,
 	}, "Dashboard admin berhasil dimuat.")
 }
 
 type VerifikasiRequest struct {
-	Target       string  `json:"target"` // UMKM | KREATOR | PRODUK
+	Target       string  `json:"target"` // UMKM | KREATOR
 	ID           string  `json:"id"`
 	Status       string  `json:"status"` // MENUNGGU | TERVERIFIKASI | DITOLAK
 	CatatanAdmin *string `json:"catatanAdmin"`
-	Aksi         string  `json:"aksi"`     // TOGGLE | HAPUS
-	Tersedia     *bool   `json:"tersedia"` // for TOGGLE
 }
 
 func VerifyEntity(c *fiber.Ctx) error {
@@ -161,25 +139,9 @@ func VerifyEntity(c *fiber.Ctx) error {
 			return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Kreator tidak ditemukan.")
 		}
 		return utils.SendSuccess(c, fiber.StatusOK, nil, "Status verifikasi kreator diperbarui.")
-
-	case "PRODUK":
-		if req.Aksi == "HAPUS" {
-			res := config.DB.Where(`"id" = ?`, req.ID).Delete(&models.Produk{})
-			if res.Error != nil || res.RowsAffected == 0 {
-				return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Produk tidak ditemukan.")
-			}
-			return utils.SendSuccess(c, fiber.StatusOK, nil, "Produk berhasil dihapus.")
-		}
-		if req.Aksi == "TOGGLE" && req.Tersedia != nil {
-			res := config.DB.Model(&models.Produk{}).Where(`"id" = ?`, req.ID).Update("tersedia", *req.Tersedia)
-			if res.Error != nil || res.RowsAffected == 0 {
-				return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Produk tidak ditemukan.")
-			}
-			return utils.SendSuccess(c, fiber.StatusOK, nil, "Ketersediaan produk diperbarui.")
-		}
 	}
 
-	return utils.SendError(c, fiber.StatusBadRequest, "INVALID_TARGET", "Target verifikasi tidak valid.")
+	return utils.SendError(c, fiber.StatusBadRequest, "INVALID_TARGET", "Target verifikasi harus UMKM atau KREATOR.")
 }
 
 type CreateMasterRequest struct {

@@ -56,9 +56,9 @@ func seedBursaFixtures(t *testing.T, db *gorm.DB) {
 	db.Create(&models.Pengguna{ID: "usr_kr2", Nama: "Mas Tara", Email: "tara@test.id", KataSandi: "hash", Peran: "KREATOR", DibuatPada: now, Diperbarui: now})
 
 	db.Create(&models.Umkm{
-		ID: "umkm_1", PenggunaID: "usr_umkm", Slug: "kopi-senja", NamaUsaha: "Kopi Senja",
+		ID: "umkm_1", PenggunaID: "usr_umkm", NamaUsaha: "Kopi Senja",
 		Deskripsi: "Kopi lokal", KategoriID: "kat_umkm", LokasiID: "lok_1",
-		AlamatLengkap: "Jl. Banjarsari", JamBuka: "08:00-21:00", Kontak: "08123456789",
+		AlamatLengkap: "Jl. Banjarsari", Kontak: "08123456789",
 		FotoSampul: "/images/hero-umkm-kopi.jpg", StatusVerifikasi: "TERVERIFIKASI",
 		DibuatPada: now, Diperbarui: now,
 	})

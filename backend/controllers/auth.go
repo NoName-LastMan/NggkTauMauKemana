@@ -92,7 +92,8 @@ func Login(c *fiber.Ctx) error {
 	c.Cookie(buildSessionCookie(c, token, 7*24*60*60))
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
-		"token": token,
+		"token":     token,
+		"workspace": buildWorkspaceContract(user),
 		"user": fiber.Map{
 			"id":      user.ID,
 			"nama":    user.Nama,
@@ -154,24 +155,18 @@ func Register(c *fiber.Ctx) error {
 		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal menyimpan akun pengguna.")
 	}
 
-	slugBase := utils.Slugify(req.NamaUsahaAtauStudio, "usaha")
-	slug := slugBase + "-" + uuid.New().String()[:6]
-
 	if req.Peran == "UMKM" {
 		umkm := models.Umkm{
 			ID:               "umkm_" + uuid.New().String()[:12],
 			PenggunaID:       userID,
-			Slug:             slug,
 			NamaUsaha:        req.NamaUsahaAtauStudio,
-			Deskripsi:        "Profil usaha baru di Pasar Lokal Pintar.",
+			Deskripsi:        "Profil usaha UMKM yang siap naik level bersama kreator lokal.",
 			KategoriID:       req.Kategori,
 			LokasiID:         req.Area,
 			AlamatLengkap:    "-",
-			JamBuka:          "08.00 - 20.00 WIB",
 			Kontak:           req.Kontak,
 			FotoSampul:       "/images/hero-umkm-kopi.jpg",
 			StatusVerifikasi: "MENUNGGU",
-			JumlahKunjungan:  0,
 			DibuatPada:       now,
 			Diperbarui:       now,
 		}
@@ -212,7 +207,8 @@ func Register(c *fiber.Ctx) error {
 	c.Cookie(buildSessionCookie(c, token, 7*24*60*60))
 
 	return utils.SendSuccess(c, fiber.StatusCreated, fiber.Map{
-		"token": token,
+		"token":     token,
+		"workspace": buildWorkspaceContract(user),
 		"user": fiber.Map{
 			"id":    user.ID,
 			"nama":  user.Nama,
@@ -220,6 +216,39 @@ func Register(c *fiber.Ctx) error {
 			"peran": user.Peran,
 		},
 	}, "Pendaftaran berhasil. Akun sedang menunggu verifikasi kurator.")
+}
+
+func buildWorkspaceContract(user models.Pengguna) fiber.Map {
+	switch user.Peran {
+	case "UMKM":
+		return fiber.Map{
+			"role":     "UMKM",
+			"mode":     "PEMBELI",
+			"homePath": "/umkm",
+			"verified": user.Umkm != nil && user.Umkm.StatusVerifikasi == "TERVERIFIKASI",
+		}
+	case "KREATOR":
+		return fiber.Map{
+			"role":     "KREATOR",
+			"mode":     "PENJUAL",
+			"homePath": "/kreator",
+			"verified": user.Kreator != nil && user.Kreator.StatusVerifikasi == "TERVERIFIKASI",
+		}
+	case "ADMIN":
+		return fiber.Map{
+			"role":     "ADMIN",
+			"mode":     "KURATOR",
+			"homePath": "/admin",
+			"verified": true,
+		}
+	default:
+		return fiber.Map{
+			"role":     user.Peran,
+			"mode":     "TAMU",
+			"homePath": "/",
+			"verified": false,
+		}
+	}
 }
 
 func Me(c *fiber.Ctx) error {
@@ -239,13 +268,14 @@ func Me(c *fiber.Ctx) error {
 	}
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
-		"id":      user.ID,
-		"nama":    user.Nama,
-		"email":   user.Email,
-		"peran":   user.Peran,
-		"umkm":    user.Umkm,
-		"kreator": user.Kreator,
-		"admin":   user.Admin,
+		"id":        user.ID,
+		"nama":      user.Nama,
+		"email":     user.Email,
+		"peran":     user.Peran,
+		"workspace": buildWorkspaceContract(user),
+		"umkm":      user.Umkm,
+		"kreator":   user.Kreator,
+		"admin":     user.Admin,
 	}, "Profil pengguna aktif.")
 }
 

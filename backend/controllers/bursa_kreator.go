@@ -26,6 +26,56 @@ func findUmkmByUserID(userID string) (models.Umkm, error) {
 	return umkm, err
 }
 
+// GetPublicLayananList mengembalikan katalog paket jasa (gigs) aktif milik kreator terverifikasi.
+func GetPublicLayananList(c *fiber.Ctx) error {
+	q := strings.TrimSpace(strings.ToLower(c.Query("q")))
+	kategori := strings.TrimSpace(c.Query("kategori"))
+	lokasi := strings.TrimSpace(c.Query("lokasi"))
+	maxHargaStr := strings.TrimSpace(c.Query("maxHarga"))
+
+	db := config.DB.
+		Model(&models.LayananKreator{}).
+		Joins(`JOIN "Kreator" ON "Kreator"."id" = "LayananKreator"."kreatorId"`).
+		Preload("Kreator.Kategori").
+		Preload("Kreator.Lokasi").
+		Preload("Kreator.Portofolio").
+		Where(`"LayananKreator"."aktif" = ? AND "Kreator"."statusVerifikasi" = ?`, true, "TERVERIFIKASI")
+
+	if kategori != "" {
+		var kat models.Kategori
+		if err := config.DB.Where(`"slug" = ? OR "id" = ?`, kategori, kategori).First(&kat).Error; err == nil {
+			db = db.Where(`"Kreator"."kategoriId" = ?`, kat.ID)
+		} else {
+			db = db.Where(`"Kreator"."kategoriId" = ?`, kategori)
+		}
+	}
+
+	if lokasi != "" {
+		db = db.Where(`"Kreator"."lokasiId" = ?`, lokasi)
+	}
+
+	if maxHargaStr != "" {
+		if maxHarga, err := strconv.Atoi(maxHargaStr); err == nil && maxHarga > 0 {
+			db = db.Where(`"LayananKreator"."harga" <= ?`, maxHarga)
+		}
+	}
+
+	if q != "" {
+		like := "%" + q + "%"
+		db = db.Where(
+			`LOWER("LayananKreator"."judul") LIKE ? OR LOWER("LayananKreator"."deskripsi") LIKE ? OR LOWER("Kreator"."namaStudio") LIKE ?`,
+			like, like, like,
+		)
+	}
+
+	var layanan []models.LayananKreator
+	if err := db.Order(`"Kreator"."ratingHistori" DESC, "LayananKreator"."harga" ASC`).Find(&layanan).Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memuat katalog paket jasa.")
+	}
+
+	return utils.SendSuccess(c, fiber.StatusOK, layanan, "Katalog paket jasa berhasil dimuat.")
+}
+
 // GetKreatorDetail mengembalikan profil publik kreator terverifikasi beserta portofolio, paket layanan, dan ulasan kerja tercatat.
 func GetKreatorDetail(c *fiber.Ctx) error {
 	kreatorID := strings.TrimSpace(c.Params("id"))
@@ -47,7 +97,7 @@ func GetKreatorDetail(c *fiber.Ctx) error {
 	var ulasan []models.HistoriKerja
 	config.DB.
 		Preload("Umkm", func(db *gorm.DB) *gorm.DB {
-			return db.Select(`"id", "namaUsaha", "slug", "lokasiId"`)
+			return db.Select(`"id", "namaUsaha", "lokasiId"`)
 		}).
 		Where(`"kreatorId" = ? AND "selesai" = ?`, kreator.ID, true).
 		Order(`"dicatatPada" DESC`).
@@ -248,7 +298,7 @@ func GetOpenBriefsForKreator(c *fiber.Ctx) error {
 
 	dbQuery := config.DB.Model(&models.PermintaanJasa{}).
 		Preload("Umkm", func(db *gorm.DB) *gorm.DB {
-			return db.Select(`"id", "namaUsaha", "slug", "kategoriId", "lokasiId", "statusVerifikasi"`)
+			return db.Select(`"id", "namaUsaha", "kategoriId", "lokasiId", "statusVerifikasi"`)
 		}).
 		Preload("Umkm.Kategori").
 		Preload("Umkm.Lokasi").
@@ -364,7 +414,7 @@ func GetMyPenawaran(c *fiber.Ctx) error {
 	var offers []models.PenawaranJasa
 	if err := config.DB.
 		Preload("Permintaan.Umkm", func(db *gorm.DB) *gorm.DB {
-			return db.Select(`"id", "namaUsaha", "slug", "lokasiId"`)
+			return db.Select(`"id", "namaUsaha", "lokasiId"`)
 		}).
 		Where(`"kreatorId" = ?`, kreator.ID).
 		Order(`"dibuatPada" DESC`).
@@ -445,6 +495,7 @@ func GetUmkmPermintaanList(c *fiber.Ctx) error {
 
 	var briefs []models.PermintaanJasa
 	if err := config.DB.
+		Preload("Layanan").
 		Preload("KreatorTerpilih").
 		Preload("HistoriKerja").
 		Where(`"umkmId" = ?`, umkm.ID).

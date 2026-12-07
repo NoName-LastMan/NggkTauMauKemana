@@ -15,6 +15,7 @@ import (
 )
 
 type CreateBriefRequest struct {
+	LayananID    string `json:"layananId"`
 	KategoriJasa string `json:"kategoriJasa"`
 	Deskripsi    string `json:"deskripsi"`
 	AnggaranMaks int    `json:"anggaranMaks"`
@@ -36,18 +37,67 @@ func CreatePermintaanJasa(c *fiber.Ctx) error {
 		return utils.SendError(c, fiber.StatusBadRequest, "INVALID_BODY", "Format JSON tidak valid.")
 	}
 
-	if strings.TrimSpace(req.Deskripsi) == "" || req.AnggaranMaks <= 0 || req.TenggatHari <= 0 {
-		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Data permintaan jasa tidak lengkap.")
-	}
-
 	var umkm models.Umkm
 	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
 	}
 
+	layananID := strings.TrimSpace(req.LayananID)
+	if layananID != "" {
+		var layanan models.LayananKreator
+		if err := config.DB.
+			Preload("Kreator.Kategori").
+			Where(`"id" = ? AND "aktif" = ?`, layananID, true).
+			First(&layanan).Error; err != nil {
+			return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Paket jasa tidak ditemukan atau sedang nonaktif.")
+		}
+		if layanan.Kreator == nil || layanan.Kreator.StatusVerifikasi != "TERVERIFIKASI" {
+			return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Kreator untuk paket jasa ini belum terverifikasi.")
+		}
+
+		kategori := strings.TrimSpace(req.KategoriJasa)
+		if kategori == "" && layanan.Kreator.Kategori != nil {
+			kategori = layanan.Kreator.Kategori.Nama
+		}
+		deskripsi := strings.TrimSpace(req.Deskripsi)
+		if deskripsi == "" {
+			deskripsi = "Pesanan paket: " + layanan.Judul
+		}
+
+		kreatorID := layanan.KreatorID
+		order := models.PermintaanJasa{
+			ID:                "pmj_" + uuid.New().String()[:12],
+			UmkmID:            umkm.ID,
+			Tipe:              "PAKET_LANGSUNG",
+			LayananID:         &layanan.ID,
+			KategoriJasa:      kategori,
+			Deskripsi:         deskripsi,
+			AnggaranMaks:      layanan.Harga,
+			TenggatHari:       layanan.EstimasiHari,
+			Status:            "DIPILIH",
+			KreatorTerpilihID: &kreatorID,
+			DibuatPada:        time.Now(),
+		}
+		if err := config.DB.Create(&order).Error; err != nil {
+			return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal membuat pesanan paket jasa.")
+		}
+
+		return utils.SendSuccess(c, fiber.StatusCreated, fiber.Map{
+			"id":        order.ID,
+			"tipe":      order.Tipe,
+			"layananId": layanan.ID,
+			"status":    order.Status,
+		}, "Pesanan paket jasa berhasil dikirim ke kreator.")
+	}
+
+	if strings.TrimSpace(req.Deskripsi) == "" || req.AnggaranMaks <= 0 || req.TenggatHari <= 0 {
+		return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Data permintaan jasa tidak lengkap.")
+	}
+
 	brief := models.PermintaanJasa{
 		ID:           "pmj_" + uuid.New().String()[:12],
 		UmkmID:       umkm.ID,
+		Tipe:         "BRIEF",
 		KategoriJasa: strings.TrimSpace(req.KategoriJasa),
 		Deskripsi:    strings.TrimSpace(req.Deskripsi),
 		AnggaranMaks: req.AnggaranMaks,
@@ -61,7 +111,9 @@ func CreatePermintaanJasa(c *fiber.Ctx) error {
 	}
 
 	return utils.SendSuccess(c, fiber.StatusCreated, fiber.Map{
-		"id": brief.ID,
+		"id":     brief.ID,
+		"tipe":   brief.Tipe,
+		"status": brief.Status,
 	}, "Permintaan jasa berhasil diajukan.")
 }
 
@@ -77,6 +129,7 @@ func GetPermintaanJasaDetail(c *fiber.Ctx) error {
 	var brief models.PermintaanJasa
 	if err := config.DB.
 		Preload("Umkm").
+		Preload("Layanan").
 		Preload("KreatorTerpilih").
 		Preload("HistoriKerja").
 		Where(`"id" = ? AND "umkmId" = ?`, id, umkm.ID).

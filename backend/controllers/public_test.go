@@ -2,28 +2,6 @@ package controllers
 
 import "testing"
 
-func TestCanonicalCriterionKey(t *testing.T) {
-	cases := []struct {
-		jenis string
-		raw   string
-		want  string
-	}{
-		{"SUPPLIER", "Harga Satuan", "harga"},
-		{"SUPPLIER", "kualitas", "kualitas"},
-		{"SUPPLIER", "Waktu Kirim", "waktu"},
-		{"SUPPLIER", "waktuKirim", "waktu"},
-		{"KREATOR", "Harga Jasa", "harga"},
-		{"KREATOR", "Rating Histori", "rating"},
-		{"KREATOR", "Kesesuaian Portofolio", "kesesuaian"},
-		{"KREATOR", "unknown", ""},
-	}
-	for _, tc := range cases {
-		if got := canonicalCriterionKey(tc.jenis, tc.raw); got != tc.want {
-			t.Errorf("canonicalCriterionKey(%q, %q) = %q, want %q", tc.jenis, tc.raw, got, tc.want)
-		}
-	}
-}
-
 func TestSanitizeLocalImagePath(t *testing.T) {
 	fallback := "/images/hero-umkm-kopi.jpg"
 	cases := []struct {
@@ -43,4 +21,3 @@ func TestSanitizeLocalImagePath(t *testing.T) {
 		}
 	}
 }
-
