@@ -33,8 +33,8 @@ async function KreatorDirectoryData() {
         <div className="container-page relative z-10 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--color-rule)] pb-7">
             <div className="max-w-[60ch] space-y-2">
-              <p className="caption-4 text-[var(--color-accent)] font-semibold uppercase tracking-wide">
-                Ekosistem Jasa Kreatif Semarang
+              <p className="caption-4 text-[var(--color-accent)] font-medium">
+                Ekosistem jasa kreatif Semarang
               </p>
               <h1 className="heading-2 text-[var(--color-ink)]">
                 Galeri Kreator dan Studio Lokal

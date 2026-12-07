@@ -26,6 +26,11 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { EmptyState } from "@/components/ui/StateViews";
+import {
+  BentoCard,
+  SmoothSplineAreaChart,
+  SparklineKpiCard,
+} from "@/components/ui/BentoDashboardWidgets";
 import { clientApiFetch } from "@/lib/client-api";
 import { buildGoogleMapsExternalUrl, resolveDistrictGeo } from "@/lib/maps";
 import { formatRupiah } from "@/lib/validators";
@@ -387,98 +392,123 @@ export function AdminPanelClient({
         </Link>
       </div>
 
-      {/* KPI Ribbon */}
-      <section aria-label="Ringkasan antrean admin" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1">
-          <p className="caption-1">Menunggu Verifikasi</p>
-          <p className="heading-4 num text-[var(--color-ink)]">{pendingCount}</p>
-          <p className="caption-4">Pengajuan UMKM & Kreator baru</p>
-        </div>
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1">
-          <p className="caption-1">Total UMKM Terdaftar</p>
-          <p className="heading-4 num text-[var(--color-ink)]">{umkmList.length}</p>
-          <p className="caption-4">
-            <span className="num">{umkmList.filter((u) => u.statusVerifikasi === "TERVERIFIKASI").length}</span>{" "}
-            aktif di etalase
-          </p>
-        </div>
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1">
-          <p className="caption-1">Total Kreator Terdaftar</p>
-          <p className="heading-4 num text-[var(--color-ink)]">{kreatorList.length}</p>
-          <p className="caption-4">
-            <span className="num">{kreatorList.filter((k) => k.statusVerifikasi === "TERVERIFIKASI").length}</span>{" "}
-            aktif di bursa SAW
-          </p>
-        </div>
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1">
-          <p className="caption-1">Produk Dalam Katalog</p>
-          <p className="heading-4 num text-[var(--color-ink)]">{produkList.length}</p>
-          <p className="caption-4">
-            <span className="num">{kategoriList.length}</span> kategori &{" "}
-            <span className="num">{lokasiList.length}</span> wilayah
-          </p>
-        </div>
+      {/* 4 Nexora-Style Self-Drawing Sparkline KPI Cards */}
+      <section
+        aria-label="Ringkasan antrean admin"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      >
+        <SparklineKpiCard
+          label="Menunggu Verifikasi"
+          value={pendingCount}
+          trendLabel={`${pendingUmkmCount} UMKM & ${pendingKreatorCount} Kreator`}
+          icon={<Clock size={18} weight="duotone" />}
+          series={[4, 3, 5, 3, 2, Math.max(1, pendingCount)]}
+          accent="rose"
+        />
+        <SparklineKpiCard
+          label="Total UMKM Terdaftar"
+          value={umkmList.length}
+          trendLabel={`${umkmList.filter((u) => u.statusVerifikasi === "TERVERIFIKASI").length} aktif di etalase`}
+          icon={<Storefront size={18} weight="duotone" />}
+          series={[12, 14, 16, 18, 20, Math.max(1, umkmList.length)]}
+          accent="cobalt"
+        />
+        <SparklineKpiCard
+          label="Total Kreator Terdaftar"
+          value={kreatorList.length}
+          trendLabel={`${kreatorList.filter((k) => k.statusVerifikasi === "TERVERIFIKASI").length} aktif di bursa SAW`}
+          icon={<Palette size={18} weight="duotone" />}
+          series={[5, 6, 7, 8, 9, Math.max(1, kreatorList.length)]}
+          accent="iris"
+        />
+        <SparklineKpiCard
+          label="Produk Dalam Katalog"
+          value={produkList.length}
+          trendLabel={`${kategoriList.length} kategori & ${lokasiList.length} wilayah`}
+          icon={<Package size={18} weight="duotone" />}
+          series={[24, 30, 36, 42, 48, Math.max(1, produkList.length)]}
+          accent="emerald"
+        />
       </section>
 
-      {/* Ecosystem Gap Matrix per Semarang District + Session Moderation Log */}
+      {/* Smooth Spline Ecosystem Chart + Session Moderation Log */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section
-          aria-labelledby="kesenjangan-kecamatan-heading"
-          className="lg:col-span-8 surface-card p-5 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
-            <div className="flex items-center gap-2">
-              <MapPin size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 id="kesenjangan-kecamatan-heading" className="title-2 text-[var(--color-ink)]">
-                Kesenjangan Ekosistem per Kecamatan
-              </h2>
-            </div>
-            <span className="caption-4">Perbandingan UMKM aktif vs kreator pendukung</span>
-          </div>
+        <div className="lg:col-span-8 space-y-5">
+          {districtGaps.length >= 2 && (
+            <SmoothSplineAreaChart
+              title="Sebaran Ekosistem UMKM vs Kreator per Kecamatan"
+              subtitle="Perbandingan kepadatan gerai UMKM aktif dan kreator pendukung di wilayah Semarang."
+              primaryLabel="UMKM Aktif"
+              secondaryLabel="Kreator Siap"
+              data={districtGaps.slice(0, 8).map((d) => ({
+                label: d.nama.replace("Semarang ", "Smg "),
+                primary: d.umkmVerified,
+                secondary: d.kreatorVerified,
+                extra: d.ratioGap ? "Minim Kreator" : "Seimbang",
+              }))}
+            />
+          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {districtGaps.map((d) => (
-              <div
-                key={d.id}
-                className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="body-5 font-semibold text-[var(--color-ink)]">{d.nama}</p>
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-[var(--radius-pill)] caption-4 shrink-0",
-                      d.ratioGap
-                        ? "bg-[var(--color-amber-subtle)] text-[var(--color-ink)] font-semibold"
-                        : "bg-[var(--color-success-subtle)] text-[var(--color-success)]"
-                    )}
-                  >
-                    {d.ratioGap ? "Minim Kreator" : "Seimbang"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between caption-4 font-mono num">
-                  <span>{d.umkmVerified} UMKM aktif</span>
-                  <span>{d.kreatorVerified} Kreator</span>
-                </div>
-                <a
-                  href={buildGoogleMapsExternalUrl(resolveDistrictGeo(d.nama, d.kota).query)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
-                >
-                  <span>Cek wilayah di Maps</span>
-                  <ArrowUpRight size={12} weight="regular" aria-hidden="true" />
-                </a>
+          <BentoCard
+            as="section"
+            aria-labelledby="kesenjangan-kecamatan-heading"
+            className="p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
+              <div className="flex items-center gap-2">
+                <MapPin size={18} weight="duotone" aria-hidden="true" className="text-[var(--color-accent)]" />
+                <h2 id="kesenjangan-kecamatan-heading" className="title-2 text-[var(--color-ink)]">
+                  Kesenjangan Ekosistem per Kecamatan
+                </h2>
               </div>
-            ))}
-          </div>
-        </section>
+              <span className="caption-4">Perbandingan UMKM aktif vs kreator pendukung</span>
+            </div>
 
-        <section
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {districtGaps.map((d) => (
+                <div
+                  key={d.id}
+                  className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="body-5 font-semibold text-[var(--color-ink)]">{d.nama}</p>
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-[var(--radius-pill)] caption-4 shrink-0",
+                        d.ratioGap
+                          ? "bg-[var(--color-amber-subtle)] text-[var(--color-amber)] font-semibold"
+                          : "bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+                      )}
+                    >
+                      {d.ratioGap ? "Minim Kreator" : "Seimbang"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between caption-4 font-mono num">
+                    <span>{d.umkmVerified} UMKM aktif</span>
+                    <span>{d.kreatorVerified} Kreator</span>
+                  </div>
+                  <a
+                    href={buildGoogleMapsExternalUrl(resolveDistrictGeo(d.nama, d.kota).query)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
+                  >
+                    <span>Cek wilayah di Maps</span>
+                    <ArrowUpRight size={12} weight="regular" aria-hidden="true" />
+                  </a>
+                </div>
+              ))}
+            </div>
+          </BentoCard>
+        </div>
+
+        <BentoCard
+          as="section"
           aria-labelledby="log-moderasi-heading"
-          className="lg:col-span-4 surface-card p-5 space-y-3"
+          className="lg:col-span-4 p-5 space-y-3 h-fit"
         >
           <div className="flex items-center gap-2 border-b border-[var(--color-rule)] pb-3">
-            <ClockCounterClockwise size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <ClockCounterClockwise size={18} weight="duotone" aria-hidden="true" className="text-[var(--color-accent)]" />
             <h2 id="log-moderasi-heading" className="title-2 text-[var(--color-ink)]">
               Log Aktivitas Kurasi
             </h2>
@@ -499,7 +529,7 @@ export function AdminPanelClient({
               ))}
             </ul>
           )}
-        </section>
+        </BentoCard>
       </div>
 
       {/* Feedback Banner */}
@@ -546,9 +576,9 @@ export function AdminPanelClient({
               aria-selected={selected}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "relative min-h-[44px] px-4 py-2 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
+                "relative min-h-[44px] px-4 py-2 rounded-xl border body-5 cursor-pointer transition-colors",
                 selected
-                  ? "text-[var(--color-paper)] border-[var(--color-ink)]"
+                  ? "text-[var(--color-ink)] font-bold border-transparent"
                   : "bg-[var(--surface-elevated)] text-[var(--color-ink-2)] border-[var(--color-rule)] hover:bg-[var(--color-paper-2)]"
               )}
             >
@@ -556,7 +586,7 @@ export function AdminPanelClient({
                 <motion.span
                   layoutId={reduced ? undefined : "admin-active-tab"}
                   transition={{ duration: reduced ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-[var(--radius-input)] bg-[var(--color-ink)]"
+                  className="absolute inset-0 rounded-xl bg-attitude-pill"
                 />
               )}
               <span className="relative z-10">{tab.label}</span>

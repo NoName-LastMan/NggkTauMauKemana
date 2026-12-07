@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
+  ArrowUpRight,
   Copy,
   DownloadSimple,
+  Palette,
   Plus,
   Trash,
   CheckCircle,
@@ -17,9 +20,16 @@ import {
 } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { BentoCard } from "@/components/ui/BentoDashboardWidgets";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { ImageUploadInput } from "@/components/ui/ImageUploadInput";
 import { clientApiFetch } from "@/lib/client-api";
+import {
+  STOREFRONT_THEMES,
+  resolveStorefrontTheme,
+  type StorefrontThemeId,
+} from "@/lib/storefront-themes";
+import { StorefrontLivePreview } from "@/components/themes/StorefrontLivePreview";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
 
@@ -45,6 +55,7 @@ interface UmkmProfileData {
   jamBuka: string;
   kontak: string;
   fotoSampul: string;
+  temaEtalase?: string;
   statusVerifikasi: string;
   jumlahKunjungan: number;
 }
@@ -92,6 +103,10 @@ export function UmkmEtalaseManager({
   const [jamBuka, setJamBuka] = React.useState(umkm.jamBuka);
   const [kontak, setKontak] = React.useState(umkm.kontak);
   const [fotoSampul, setFotoSampul] = React.useState(umkm.fotoSampul || IMAGE_PRESETS[0].value);
+  const [temaEtalase, setTemaEtalase] = React.useState<StorefrontThemeId>(
+    resolveStorefrontTheme(umkm.temaEtalase).id
+  );
+  const [savingTheme, setSavingTheme] = React.useState(false);
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [profileMsg, setProfileMsg] = React.useState<string | null>(null);
   const [profileErr, setProfileErr] = React.useState<string | null>(null);
@@ -155,11 +170,12 @@ export function UmkmEtalaseManager({
             jamBuka,
             kontak,
             fotoSampul,
+            temaEtalase,
           }),
         },
         "Gagal menyimpan profil etalase."
       );
-      setProfileMsg("Profil etalase berhasil diperbarui.");
+      setProfileMsg("Profil dan paket tema etalase berhasil diperbarui.");
       router.refresh();
     } catch (err) {
       setProfileErr(
@@ -169,6 +185,39 @@ export function UmkmEtalaseManager({
       setSavingProfile(false);
     }
   }
+
+  async function handleApplyThemeNow(nextThemeId: StorefrontThemeId) {
+    setTemaEtalase(nextThemeId);
+    setProfileErr(null);
+    setProfileMsg(null);
+    setSavingTheme(true);
+    try {
+      await clientApiFetch(
+        "/api/umkm/etalase",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ temaEtalase: nextThemeId }),
+        },
+        "Gagal menyimpan paket tema etalase."
+      );
+      const chosen = resolveStorefrontTheme(nextThemeId);
+      setProfileMsg(`Paket tema "${chosen.name}" berhasil diterapkan ke halaman toko publik Anda.`);
+      router.refresh();
+    } catch (err) {
+      setProfileErr(err instanceof Error ? err.message : "Gagal memperbarui paket tema toko.");
+    } finally {
+      setSavingTheme(false);
+    }
+  }
+
+  const activeThemeSpec = resolveStorefrontTheme(temaEtalase);
+  const previewSampleProd = produkList[0] || {
+    id: "sample",
+    nama: "Produk Unggulan Gerai",
+    harga: 22000,
+    deskripsi: "Contoh tampilan kartu menu di etalase publik.",
+    foto: fotoSampul || IMAGE_PRESETS[0].value,
+  };
 
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault();
@@ -309,7 +358,120 @@ export function UmkmEtalaseManager({
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      {/* Studio Paket Tema & Desain Toko Tanpa Coding */}
+      <BentoCard as="section" aria-labelledby="studio-tema-heading" className="p-6 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[var(--color-rule)] pb-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-accent)]">
+              <Palette size={15} weight="fill" aria-hidden="true" />
+              <span>Paket Tema Siap Pakai Tanpa Coding</span>
+            </div>
+            <h2 id="studio-tema-heading" className="title-1 text-[var(--color-ink)]">
+              Pilih Paket Tema &amp; Desain Toko Publik Anda
+            </h2>
+            <p className="body-6 text-[var(--color-ink-2)] max-w-[64ch]">
+              Klik salah satu dari {STOREFRONT_THEMES.length} paket tema siap pakai (termasuk edisi
+              Brutalist Grid, Sky Cerulean, dan Nusantara) untuk mengatur desain katalog publik secara
+              instan.
+            </p>
+          </div>
+
+          <Link
+            href={`/etalase/${umkm.slug}`}
+            className="btn btn--secondary btn--sm shrink-0 self-start md:self-auto"
+          >
+            <span>Buka Etalase Publik</span>
+            <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: 8 Selectable Theme Packages */}
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {STOREFRONT_THEMES.map((theme, idx) => {
+              const selected = temaEtalase === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  disabled={savingTheme}
+                  onClick={() => handleApplyThemeNow(theme.id)}
+                  aria-pressed={selected}
+                  className={cn(
+                    "relative text-left p-4 rounded-[12px] transition-colors cursor-pointer flex flex-col justify-between gap-3",
+                    selected
+                      ? "brutalist-card bg-[var(--color-paper-2)] border-[var(--color-accent)]"
+                      : "fx-offset-interactive"
+                  )}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-bold num text-[var(--color-muted)] mr-1">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {theme.swatches.map((hex) => (
+                          <span
+                            key={hex}
+                            aria-hidden="true"
+                            className="h-4 w-4 rounded-[4px] border border-[var(--color-rule-2)]"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                      <span
+                        className={cn(
+                          "px-2 py-0.5 rounded-[6px] text-[11px] font-bold",
+                          selected
+                            ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                            : "fx-bevel-light text-[var(--color-ink-2)]"
+                        )}
+                      >
+                        {selected ? "Aktif" : theme.badge}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="title-3 text-[var(--color-ink)]">{theme.name}</p>
+                      <p className="caption-2 mt-0.5 line-clamp-2">{theme.description}</p>
+                    </div>
+                  </div>
+
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-accent)]">
+                    <CheckCircle size={14} weight={selected ? "fill" : "duotone"} aria-hidden="true" />
+                    <span>
+                      {selected
+                        ? savingTheme
+                          ? "Menyimpan tema..."
+                          : "Tema sedang dipakai"
+                        : "Klik untuk terapkan"}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right: Shared Live Morphing Storefront Preview */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24">
+            <StorefrontLivePreview
+              theme={activeThemeSpec}
+              storeName={namaUsaha || umkm.namaUsaha}
+              storeSlug={umkm.slug}
+              description={deskripsi}
+              openHours={jamBuka}
+              coverImage={fotoSampul || IMAGE_PRESETS[0].value}
+              sampleProduct={{
+                nama: previewSampleProd.nama,
+                harga: previewSampleProd.harga,
+                foto: previewSampleProd.foto || fotoSampul || IMAGE_PRESETS[0].value,
+              }}
+            />
+          </div>
+        </div>
+      </BentoCard>
+
       {/* Top Share & QR Studio */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-6 space-y-6">
@@ -458,13 +620,13 @@ export function UmkmEtalaseManager({
 
           <div
             ref={qrWrapperRef}
-            className="mx-auto p-5 rounded-[12px] bg-[var(--color-paper)] border border-[var(--color-rule)]"
+            className="mx-auto p-5 rounded-[12px] bg-[var(--color-paper-elevated)] text-[var(--color-ink)] border border-[var(--color-rule)]"
           >
             <QRCodeSVG
               value={`${publicUrl}?src=qr`}
               size={176}
-              bgColor="#FFFFFF"
-              fgColor="#0A2647"
+              bgColor="transparent"
+              fgColor="currentColor"
               level="M"
             />
           </div>
@@ -692,12 +854,12 @@ export function UmkmEtalaseManager({
               <p className="title-2 font-editorial text-current mt-0.5">{namaUsaha}</p>
             </div>
 
-            <div className="inline-flex flex-col items-center p-4 rounded-[10px] border border-[var(--color-rule)] bg-[var(--surface-elevated)]">
+            <div className="inline-flex flex-col items-center p-4 rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-ink)]">
               <QRCodeSVG
                 value={`${publicUrl}?src=qr`}
                 size={posterStyle === "stiker" ? 148 : 188}
-                bgColor="#FFFFFF"
-                fgColor="#0A2647"
+                bgColor="transparent"
+                fgColor="currentColor"
                 level="M"
               />
             </div>

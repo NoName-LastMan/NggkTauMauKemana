@@ -7,9 +7,11 @@ import type {
   ApiKategori,
   ApiKreator,
   ApiKreatorDashboard,
+  ApiLayananKreator,
   ApiLogKeputusan,
   ApiLokasi,
   ApiMeResponse,
+  ApiPenawaranJasa,
   ApiPermintaanJasa,
   ApiProduk,
   ApiSupplier,
@@ -24,12 +26,15 @@ interface ShowcaseStore {
   lokasis: ApiLokasi[];
   umkms: ApiUmkm[];
   kreators: ApiKreator[];
+  layanan: ApiLayananKreator[];
+  penawaran: ApiPenawaranJasa[];
   suppliers: ApiSupplier[];
   briefs: ApiPermintaanJasa[];
   historiKerja: ApiHistoriKerja[];
   logs: ApiLogKeputusan[];
   stok: ApiEstimasiStok[];
   visitChannels: { qr: number; direktori: number; tautan: number };
+  registeredAccounts: Array<ShowcaseDemoAccount & { password: string }>;
 }
 
 function createInitialStore(): ShowcaseStore {
@@ -60,6 +65,7 @@ function createInitialStore(): ShowcaseStore {
     jamBuka: "07.00 - 21.30 WIB",
     kontak: "081234567890",
     fotoSampul: "/images/hero-umkm-kopi.jpg",
+    temaEtalase: "cobalt",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 284,
@@ -119,6 +125,7 @@ function createInitialStore(): ShowcaseStore {
     jamBuka: "08.00 - 19.00 WIB",
     kontak: "081228899001",
     fotoSampul: "/images/umkm-kuliner-sambal.jpg",
+    temaEtalase: "kuliner",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 196,
@@ -169,6 +176,7 @@ function createInitialStore(): ShowcaseStore {
     jamBuka: "09.30 - 20.00 WIB",
     kontak: "081355667788",
     fotoSampul: "/images/umkm-batik-tenun.jpg",
+    temaEtalase: "midnight",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 241,
@@ -368,7 +376,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Raya Sekaran No. 9, Kec. Gunungpati",
     jamBuka: "09.00 - 17.30 WIB",
     kontak: "085711223344",
-    fotoSampul: "/images/umkm-kriya-fashion.jpg",
+    fotoSampul: "/images/umkm-kriya-rotan.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 163,
@@ -382,7 +390,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Nampan Rotan Anyam Diameter 28cm",
         harga: 85000,
         deskripsi: "Anyaman rotan rapat berlapis pelindung aman untuk saji makanan.",
-        foto: "/images/umkm-kriya-fashion.jpg",
+        foto: "/images/umkm-kriya-rotan.jpg",
         tersedia: true,
       },
       {
@@ -400,7 +408,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Dompet Lipat Kulit Sapi Nabati",
         harga: 190000,
         deskripsi: "Jahitan benang lilin tangan dengan 6 slot kartu rapi.",
-        foto: "/images/umkm-kriya-fashion.jpg",
+        foto: "/images/umkm-tas-kulit-sepatu.jpg",
         tersedia: true,
       },
     ],
@@ -468,7 +476,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Raya Gunungpati KM 4, Kec. Gunungpati",
     jamBuka: "08.00 - 20.00 WIB",
     kontak: "081390887766",
-    fotoSampul: "/images/creator-packaging-design.jpg",
+    fotoSampul: "/images/umkm-kopi-sangrai.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 189,
@@ -482,7 +490,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Arabika Merbabu Washed 200g",
         harga: 74000,
         deskripsi: "Profil sangrai medium dengan aroma jeruk manis dan cokelat ringan.",
-        foto: "/images/creator-packaging-design.jpg",
+        foto: "/images/umkm-kopi-sangrai.jpg",
         tersedia: true,
       },
       {
@@ -500,7 +508,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Paket Seduh Rumahan (Biji + Filter)",
         harga: 145000,
         deskripsi: "Dua bungkus biji sangrai segar 200g lengkap dengan kertas saring.",
-        foto: "/images/creator-packaging-design.jpg",
+        foto: "/images/umkm-kopi-sangrai.jpg",
         tersedia: true,
       },
     ],
@@ -718,7 +726,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Soekarno Hatta No. 89, Kec. Pedurungan",
     jamBuka: "07.30 - 19.30 WIB",
     kontak: "081390112244",
-    fotoSampul: "/images/umkm-lumpia-semarang.jpg",
+    fotoSampul: "/images/umkm-bandeng-presto.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 268,
@@ -732,7 +740,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Bandeng Presto Vakum (Isi 2 Ekor)",
         harga: 62000,
         deskripsi: "Termasuk 2 bungkus sambal bajak khas siap santap bersama nasi hangat.",
-        foto: "/images/umkm-lumpia-semarang.jpg",
+        foto: "/images/umkm-bandeng-presto.jpg",
         tersedia: true,
       },
       {
@@ -741,7 +749,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Otak Otak Bandeng Bakar",
         harga: 48000,
         deskripsi: "Daging bandeng halus dibumbui santan dan rempah lalu dibungkus daun pisang.",
-        foto: "/images/umkm-kuliner-sambal.jpg",
+        foto: "/images/umkm-bandeng-presto.jpg",
         tersedia: true,
       },
       {
@@ -768,7 +776,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Ngesrep Timur V No. 19, Kec. Banyumanik",
     jamBuka: "06.00 - 15.00 WIB",
     kontak: "085641223399",
-    fotoSampul: "/images/umkm-jamu-rempah.jpg",
+    fotoSampul: "/images/umkm-susu-kedelai-tahu.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 149,
@@ -782,7 +790,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Susu Kedelai Murni Gula Batu 500ml",
         harga: 14000,
         deskripsi: "Tekstur lembut tidak langu, dimasak segar tiap pukul 04.30 pagi.",
-        foto: "/images/umkm-jamu-rempah.jpg",
+        foto: "/images/umkm-susu-kedelai-tahu.jpg",
         tersedia: true,
       },
       {
@@ -791,7 +799,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Susu Kedelai Jahe Hangat 500ml",
         harga: 16000,
         deskripsi: "Perpaduan sari kedelai dan rebusan jahe geprek penghangat badan.",
-        foto: "/images/umkm-jamu-rempah.jpg",
+        foto: "/images/umkm-susu-kedelai-tahu.jpg",
         tersedia: true,
       },
       {
@@ -800,7 +808,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Tahu Sutera Putih Segar (1 Kotak)",
         harga: 18000,
         deskripsi: "Isi 8 potong tahu lembut siap kukus, sup, atau goreng tepung.",
-        foto: "/images/umkm-kue-pasar.jpg",
+        foto: "/images/umkm-susu-kedelai-tahu.jpg",
         tersedia: true,
       },
     ],
@@ -818,7 +826,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Sukun Raya No. 27, Kec. Banyumanik",
     jamBuka: "09.00 - 19.00 WIB",
     kontak: "081325009988",
-    fotoSampul: "/images/umkm-batik-tenun.jpg",
+    fotoSampul: "/images/umkm-kebaya-bordir.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 192,
@@ -832,7 +840,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Kebaya Encim Katun Bordir Halus",
         harga: 225000,
         deskripsi: "Katun sejuk menyerap keringat dengan bordir bunga kecil di tepi kancing.",
-        foto: "/images/umkm-batik-tenun.jpg",
+        foto: "/images/umkm-kebaya-bordir.jpg",
         tersedia: true,
       },
       {
@@ -850,7 +858,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Blus Katun Toyobo Kerah Shanghai",
         harga: 160000,
         deskripsi: "Potongan rapi berlengan 7/8 cocok untuk kerja kantor dan pertemuan.",
-        foto: "/images/umkm-batik-tenun.jpg",
+        foto: "/images/umkm-kebaya-bordir.jpg",
         tersedia: true,
       },
     ],
@@ -868,7 +876,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Mulawarman Selatan No. 11, Kec. Tembalang",
     jamBuka: "07.00 - 18.00 WIB",
     kontak: "081215443322",
-    fotoSampul: "/images/hero-umkm-kopi.jpg",
+    fotoSampul: "/images/umkm-sourdough-granola.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 204,
@@ -882,7 +890,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Country Sourdough Loaf 500g",
         harga: 45000,
         deskripsi: "Kulit garing karamel dengan remah lembut beraroma gandum utuh.",
-        foto: "/images/hero-umkm-kopi.jpg",
+        foto: "/images/umkm-sourdough-granola.jpg",
         tersedia: true,
       },
       {
@@ -891,7 +899,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Granola Madu Kayu Manis 250g",
         harga: 52000,
         deskripsi: "Campuran oat panggang, kacang mede, biji labu, dan madu bunga lokal.",
-        foto: "/images/creator-packaging-design.jpg",
+        foto: "/images/umkm-sourdough-granola.jpg",
         tersedia: true,
       },
       {
@@ -900,7 +908,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Cinnamon Roll Gula Palem (Isi 4)",
         harga: 48000,
         deskripsi: "Roti gulung kayu manis lembut dipanggang tiap pagi dengan glasir tipis.",
-        foto: "/images/hero-umkm-kopi.jpg",
+        foto: "/images/umkm-sourdough-granola.jpg",
         tersedia: true,
       },
     ],
@@ -912,13 +920,13 @@ function createInitialStore(): ShowcaseStore {
     slug: "lilin-sabun-kalimas",
     namaUsaha: "Lilin Aromaterapi & Sabun Alami Kalimas",
     deskripsi:
-      "Kriya rumahan lilin lilin kedelai beraroma minyak atsiri serai dan melati serta sabun batang minyak kelapa alami untuk bingkisan.",
+      "Kriya rumahan lilin kedelai beraroma minyak atsiri serai dan melati serta sabun batang minyak kelapa alami untuk bingkisan.",
     kategoriId: katKriya.id,
     lokasiId: lokTengah.id,
     alamatLengkap: "Jl. Pemuda Gg. Kalimas No. 8, Kec. Semarang Tengah",
     jamBuka: "09.30 - 18.30 WIB",
     kontak: "081802334455",
-    fotoSampul: "/images/umkm-keramik-indigo.jpg",
+    fotoSampul: "/images/umkm-lilin-sabun.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 178,
@@ -932,7 +940,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Lilin Soy Wax Aroma Serai & Jeruk",
         harga: 68000,
         deskripsi: "Dituang ke gelas keramik pakai ulang dengan durasi nyala hingga 35 jam.",
-        foto: "/images/umkm-keramik-indigo.jpg",
+        foto: "/images/umkm-lilin-sabun.jpg",
         tersedia: true,
       },
       {
@@ -941,7 +949,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Sabun Batang Minyak Kelapa & Kopi",
         harga: 32000,
         deskripsi: "Membantu mengangkat sel kulit mati secara lembut tanpa deterjen keras.",
-        foto: "/images/umkm-kayu-ukir.jpg",
+        foto: "/images/umkm-lilin-sabun.jpg",
         tersedia: true,
       },
       {
@@ -950,7 +958,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Paket Kado 2 Lilin & 1 Sabun Alami",
         harga: 155000,
         deskripsi: "Dikemas kotak kraft pita kain siap diberikan untuk hadiah rekan.",
-        foto: "/images/creator-packaging-design.jpg",
+        foto: "/images/umkm-lilin-sabun.jpg",
         tersedia: true,
       },
     ],
@@ -968,7 +976,7 @@ function createInitialStore(): ShowcaseStore {
     alamatLengkap: "Jl. Fatmawati No. 134, Kec. Pedurungan",
     jamBuka: "09.00 - 20.00 WIB",
     kontak: "085290118877",
-    fotoSampul: "/images/umkm-kue-pasar.jpg",
+    fotoSampul: "/images/umkm-cokelat-mete.jpg",
     statusVerifikasi: "TERVERIFIKASI",
     catatanAdmin: null,
     jumlahKunjungan: 167,
@@ -982,7 +990,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Dark Chocolate 70% Kakao Jawa 80g",
         harga: 36000,
         deskripsi: "Rasa cokelat pekat dengan catatan aroma buah kering alami.",
-        foto: "/images/creator-packaging-design.jpg",
+        foto: "/images/umkm-cokelat-mete.jpg",
         tersedia: true,
       },
       {
@@ -991,7 +999,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Kacang Mete Panggang Madu 200g",
         harga: 64000,
         deskripsi: "Mete utuh renyah dipanggang tipis bersama madu dan garam laut.",
-        foto: "/images/umkm-kuliner-sambal.jpg",
+        foto: "/images/umkm-cokelat-mete.jpg",
         tersedia: true,
       },
       {
@@ -1000,7 +1008,7 @@ function createInitialStore(): ShowcaseStore {
         nama: "Choco Almond Clusters Toples 180g",
         harga: 49000,
         deskripsi: "Irisan kacang almond panggang dibalut cokelat hitam renyah.",
-        foto: "/images/umkm-kue-pasar.jpg",
+        foto: "/images/umkm-cokelat-mete.jpg",
         tersedia: true,
       },
     ],
@@ -1128,9 +1136,9 @@ function createInitialStore(): ShowcaseStore {
         {
           id: "pf-3",
           kreatorId: "kr-bima",
-          judul: "Katalog Toples Sambal & Bumbu Dapur",
-          ringkasan: "Pengambilan sudut atas dan detail tekstur sambal tanpa pantulan kaca.",
-          gambar: "/images/umkm-kuliner-sambal.jpg",
+          judul: "Sesi Foto Kuliner Klepon, Lapis & Sambal",
+          ringkasan: "Pengambilan sudut atas dengan reflektor kain linen untuk menu warung & catering.",
+          gambar: "/images/kreator-food-shoot.jpg",
           tahun: 2026,
         },
       ],
@@ -1186,7 +1194,7 @@ function createInitialStore(): ShowcaseStore {
           kreatorId: "kr-sari",
           judul: "Koleksi Foto Tote Bag & Kriya Rotan",
           ringkasan: "8 foto gaya hidup di permukaan kayu dan linen untuk etalase daring.",
-          gambar: "/images/umkm-kriya-fashion.jpg",
+          gambar: "/images/umkm-kriya-rotan.jpg",
           tahun: 2026,
         },
       ],
@@ -1326,7 +1334,7 @@ function createInitialStore(): ShowcaseStore {
           kreatorId: "kr-nadia",
           judul: "Seri Video Cerita Dapur Kedai Kopi",
           ringkasan: "3 video vertikal berdurasi 30 detik menyoroti proses seduh harian.",
-          gambar: "/images/creator-studio-session.jpg",
+          gambar: "/images/kreator-video-reels.jpg",
           tahun: 2026,
         },
       ],
@@ -1779,12 +1787,40 @@ function createInitialStore(): ShowcaseStore {
       umkmPending2,
     ],
     kreators,
+    layanan: [
+      {
+        id: "lay-karsa-1",
+        kreatorId: kreators[0].id,
+        judul: "Paket Foto Katalog Menu UMKM (10 Foto HD)",
+        deskripsi: "Pemotretan studio pencahayaan alami siap unggah ke etalase & media sosial.",
+        deliverables: "10 foto resolusi tinggi, koreksi warna, 2x revisi minor",
+        harga: 165000,
+        estimasiHari: 3,
+        jumlahRevisi: 2,
+        aktif: true,
+        dibuatPada: "2026-11-10T08:00:00.000Z",
+      },
+      {
+        id: "lay-karsa-2",
+        kreatorId: kreators[0].id,
+        judul: "Foto Hero Banner & Kemasan Produk",
+        deskripsi: "Komposisi penataan properti kayu & kain untuk foto sampul toko unggulan.",
+        deliverables: "5 foto hero rasio 16:10 + 4:3, siap cetak poster QR",
+        harga: 220000,
+        estimasiHari: 4,
+        jumlahRevisi: 2,
+        aktif: true,
+        dibuatPada: "2026-11-14T09:00:00.000Z",
+      },
+    ],
+    penawaran: [],
     suppliers,
     briefs,
     historiKerja: [histori1, histori2],
     logs,
     stok,
     visitChannels: { qr: 42, direktori: 31, tautan: 27 },
+    registeredAccounts: [],
   };
 }
 
@@ -1823,8 +1859,134 @@ export function authenticateShowcaseAccount(
   password: string
 ): ShowcaseDemoAccount | null {
   const cleanEmail = email.trim().toLowerCase();
-  if (password !== "LokalPintar2026!") return null;
-  return DEMO_ACCOUNTS.find((a) => a.email === cleanEmail) ?? null;
+  if (password === "LokalPintar2026!") {
+    const seeded = DEMO_ACCOUNTS.find((a) => a.email === cleanEmail);
+    if (seeded) return seeded;
+  }
+  const store = getShowcaseStore();
+  const reg = store.registeredAccounts.find(
+    (a) => a.email === cleanEmail && a.password === password
+  );
+  if (reg) {
+    return { id: reg.id, nama: reg.nama, email: reg.email, peran: reg.peran };
+  }
+  return null;
+}
+
+export function registerShowcaseAccount(
+  body: Record<string, unknown>
+):
+  | { account: ShowcaseDemoAccount; me: ApiMeResponse }
+  | { status: number; error: string } {
+  const store = getShowcaseStore();
+  const nama = String(body.nama || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  const peran = String(body.peran || "").toUpperCase();
+  const namaUsahaAtauStudio = String(body.namaUsahaAtauStudio || "").trim();
+  const kategoriId = String(body.kategori || "").trim();
+  const lokasiId = String(body.area || "").trim();
+  const kontak = String(body.kontak || "").trim();
+
+  if (
+    nama.length < 3 ||
+    !email.includes("@") ||
+    password.length < 8 ||
+    namaUsahaAtauStudio.length < 3 ||
+    !kategoriId ||
+    !lokasiId
+  ) {
+    return {
+      status: 400,
+      error:
+        "Data pendaftaran belum lengkap (nama, email, sandi minimal 8 karakter, usaha/studio, kategori, dan wilayah wajib diisi).",
+    };
+  }
+  if (peran !== "UMKM" && peran !== "KREATOR") {
+    return { status: 400, error: "Peran harus berupa UMKM atau KREATOR." };
+  }
+
+  const emailTaken =
+    DEMO_ACCOUNTS.some((a) => a.email === email) ||
+    store.registeredAccounts.some((a) => a.email === email) ||
+    store.umkms.some((u) => u.pengguna?.email.toLowerCase() === email) ||
+    store.kreators.some((k) => k.pengguna?.email.toLowerCase() === email);
+  if (emailTaken) {
+    return { status: 409, error: "Email sudah terdaftar. Silakan gunakan email lain." };
+  }
+
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const userId = `usr-${suffix}`;
+  const account: ShowcaseDemoAccount = {
+    id: userId,
+    nama,
+    email,
+    peran,
+  };
+  store.registeredAccounts.push({ ...account, password });
+
+  const lokasi = store.lokasis.find((l) => l.id === lokasiId) ?? store.lokasis[0];
+
+  if (peran === "UMKM") {
+    const kategori =
+      store.kategoris.find((k) => k.id === kategoriId) ??
+      store.kategoris.find((k) => k.untuk === "UMKM") ??
+      store.kategoris[0];
+    const slugBase =
+      namaUsahaAtauStudio
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "usaha";
+    const newUmkm: ApiUmkm = {
+      id: `umkm-${suffix}`,
+      penggunaId: userId,
+      slug: `${slugBase}-${suffix.slice(-4)}`,
+      namaUsaha: namaUsahaAtauStudio,
+      deskripsi: "Profil usaha baru terdaftar di ekosistem Pasar Lokal Pintar Semarang.",
+      kategoriId: kategori.id,
+      lokasiId: lokasi.id,
+      alamatLengkap: lokasi.nama,
+      jamBuka: "08.00 - 20.00 WIB",
+      kontak: kontak || "-",
+      fotoSampul: "/images/hero-umkm-kopi.jpg",
+      temaEtalase: "cobalt",
+      statusVerifikasi: "MENUNGGU",
+      catatanAdmin: null,
+      jumlahKunjungan: 0,
+      pengguna: { id: userId, nama, email, peran: "UMKM" },
+      kategori,
+      lokasi,
+      produk: [],
+    };
+    store.umkms = [...store.umkms, newUmkm];
+  } else {
+    const kategori =
+      store.kategoris.find((k) => k.id === kategoriId) ??
+      store.kategoris.find((k) => k.untuk === "KREATOR") ??
+      store.kategoris[0];
+    const newKreator: ApiKreator = {
+      id: `kr-${suffix}`,
+      penggunaId: userId,
+      namaStudio: namaUsahaAtauStudio,
+      bio: "Kreator lokal siap bermitra dengan UMKM Semarang.",
+      kategoriId: kategori.id,
+      lokasiId: lokasi.id,
+      hargaMulai: 150000,
+      estimasiHari: 3,
+      kapasitasTersedia: true,
+      ratingHistori: 4.6,
+      kontak: kontak || "-",
+      statusVerifikasi: "MENUNGGU",
+      catatanAdmin: null,
+      pengguna: { id: userId, nama, email, peran: "KREATOR" },
+      kategori,
+      lokasi,
+      portofolio: [],
+    };
+    store.kreators = [...store.kreators, newKreator];
+  }
+
+  return { account, me: buildShowcaseMe(email) };
 }
 
 function verifyShowcaseRole(
@@ -1846,7 +2008,36 @@ function verifyShowcaseRole(
 
 export function buildShowcaseMe(identityHint?: string | null): ApiMeResponse {
   const store = getShowcaseStore();
-  const hint = (identityHint || "").toLowerCase();
+  const hint = (identityHint || "").trim().toLowerCase();
+
+  if (hint) {
+    const exactUmkm = store.umkms.find(
+      (u) => u.pengguna?.email.toLowerCase() === hint || u.penggunaId.toLowerCase() === hint
+    );
+    if (exactUmkm) {
+      return {
+        id: exactUmkm.penggunaId,
+        nama: exactUmkm.pengguna?.nama || exactUmkm.namaUsaha,
+        email: exactUmkm.pengguna?.email || hint,
+        peran: "UMKM",
+        umkm: exactUmkm,
+      };
+    }
+
+    const exactKreator = store.kreators.find(
+      (k) => k.pengguna?.email.toLowerCase() === hint || k.penggunaId.toLowerCase() === hint
+    );
+    if (exactKreator) {
+      return {
+        id: exactKreator.penggunaId,
+        nama: exactKreator.pengguna?.nama || exactKreator.namaStudio,
+        email: exactKreator.pengguna?.email || hint,
+        peran: "KREATOR",
+        kreator: exactKreator,
+      };
+    }
+  }
+
   if (hint.includes("admin")) {
     return {
       id: "usr-admin",
@@ -1857,20 +2048,22 @@ export function buildShowcaseMe(identityHint?: string | null): ApiMeResponse {
     };
   }
   if (hint.includes("rina") || hint.includes("kreator")) {
+    const rinaKr = store.kreators.find((k) => k.id === "kr-rina") ?? store.kreators[0];
     return {
       id: "usr-rina",
       nama: "Rina Wulandari",
       email: "rina@studiokarsa.id",
       peran: "KREATOR",
-      kreator: store.kreators[0],
+      kreator: rinaKr,
     };
   }
+  const andiUmkm = store.umkms.find((u) => u.id === "umkm-senja") ?? store.umkms[0];
   return {
     id: "usr-andi",
     nama: "Andi Prasetyo",
     email: "andi@kopisenja.id",
     peran: "UMKM",
-    umkm: store.umkms[0],
+    umkm: andiUmkm,
   };
 }
 
@@ -1993,19 +2186,135 @@ export function resolveShowcaseEndpoint(
   if (upperMethod === "GET" && pathname === "/kreator/list") {
     const kat = sp.get("kategori") || "";
     const lok = sp.get("lokasi") || "";
-    const filtered = store.kreators.filter((k) => {
-      if (k.statusVerifikasi !== "TERVERIFIKASI") return false;
-      if (kat && k.kategori?.slug !== kat && k.kategoriId !== kat) return false;
-      if (lok && k.lokasiId !== lok) return false;
-      return true;
-    });
+    const q = (sp.get("q") || "").trim().toLowerCase();
+    const maxHarga = Number(sp.get("maxHarga") || 0);
+    const maxHari = Number(sp.get("maxHari") || 0);
+    const tersediaOnly = sp.get("tersedia") === "true";
+    const filtered = store.kreators
+      .filter((k) => {
+        if (k.statusVerifikasi !== "TERVERIFIKASI") return false;
+        if (kat && kat !== "semua" && k.kategori?.slug !== kat && k.kategoriId !== kat) return false;
+        if (lok && lok !== "semua" && k.lokasiId !== lok) return false;
+        if (tersediaOnly && !k.kapasitasTersedia) return false;
+        if (maxHarga > 0 && k.hargaMulai > maxHarga) return false;
+        if (maxHari > 0 && k.estimasiHari > maxHari) return false;
+        if (q && !`${k.namaStudio} ${k.bio}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .map((k) => ({
+        ...k,
+        layanan: store.layanan.filter((l) => l.kreatorId === k.id && l.aktif),
+      }));
     return { status: 200, data: filtered };
+  }
+
+  // Public Kreator Detail & Public Layanan (Gigs) — registered before protected /kreator/* guard
+  const RESERVED_KREATOR_SLUGS = new Set([
+    "dashboard",
+    "profil",
+    "portofolio",
+    "layanan",
+    "brief-terbuka",
+    "penawaran",
+    "permintaan",
+  ]);
+  const pubLayananMatch = pathname.match(/^\/kreator\/([^/]+)\/layanan$/);
+  if (upperMethod === "GET" && pubLayananMatch && !RESERVED_KREATOR_SLUGS.has(pubLayananMatch[1])) {
+    const krId = decodeURIComponent(pubLayananMatch[1]);
+    const kr = store.kreators.find((k) => k.id === krId && k.statusVerifikasi === "TERVERIFIKASI");
+    if (!kr) return { status: 404, error: "Kreator tidak ditemukan atau belum terverifikasi." };
+    const list = store.layanan
+      .filter((l) => l.kreatorId === kr.id && l.aktif)
+      .sort((a, b) => a.harga - b.harga);
+    return { status: 200, data: list };
+  }
+
+  const pubKrMatch = pathname.match(/^\/kreator\/([^/]+)$/);
+  if (upperMethod === "GET" && pubKrMatch && !RESERVED_KREATOR_SLUGS.has(pubKrMatch[1])) {
+    const krId = decodeURIComponent(pubKrMatch[1]);
+    const kr = store.kreators.find((k) => k.id === krId && k.statusVerifikasi === "TERVERIFIKASI");
+    if (!kr) return { status: 404, error: "Kreator tidak ditemukan atau belum terverifikasi." };
+    const ulasan = store.historiKerja.filter((h) => h.kreatorId === kr.id && h.selesai);
+    return {
+      status: 200,
+      data: {
+        kreator: {
+          ...kr,
+          layanan: store.layanan.filter((l) => l.kreatorId === kr.id && l.aktif),
+        },
+        totalSelesai: ulasan.length,
+        totalUlasan: ulasan.length,
+        ulasan,
+      },
+    };
   }
 
   if (upperMethod === "GET" && pathname === "/auth/me") {
     const auth = verifyShowcaseRole(token);
     if ("error" in auth) return auth.error;
     return { status: 200, data: buildShowcaseMe(auth.session.email || auth.session.peran) };
+  }
+
+  if (upperMethod === "POST" && pathname === "/auth/ajukan-ulang") {
+    const auth = verifyShowcaseRole(token, ["UMKM", "KREATOR"]);
+    if ("error" in auth) return auth.error;
+    const namaBaru = String(body?.namaUsahaAtauStudio || "").trim();
+    const deskripsiBaru = String(body?.deskripsi || "").trim();
+    const kontakBaru = String(body?.kontak || "").trim();
+
+    if (auth.session.peran === "UMKM") {
+      const idx = store.umkms.findIndex(
+        (u) =>
+          u.penggunaId === auth.session.userId ||
+          u.pengguna?.email.toLowerCase() === auth.session.email?.toLowerCase()
+      );
+      if (idx < 0) return { status: 404, error: "Profil UMKM tidak ditemukan." };
+      if (store.umkms[idx].statusVerifikasi !== "DITOLAK") {
+        return {
+          status: 400,
+          error: "Pengajuan ulang hanya berlaku untuk akun yang ditolak kurator.",
+        };
+      }
+      store.umkms[idx] = {
+        ...store.umkms[idx],
+        statusVerifikasi: "MENUNGGU",
+        catatanAdmin: null,
+        ...(namaBaru ? { namaUsaha: namaBaru } : {}),
+        ...(deskripsiBaru ? { deskripsi: deskripsiBaru } : {}),
+        ...(kontakBaru ? { kontak: kontakBaru } : {}),
+      };
+      return {
+        status: 200,
+        data: store.umkms[idx],
+        message: "Perbaikan profil UMKM dikirim kembali ke antrean kurasi.",
+      };
+    }
+
+    const idx = store.kreators.findIndex(
+      (k) =>
+        k.penggunaId === auth.session.userId ||
+        k.pengguna?.email.toLowerCase() === auth.session.email?.toLowerCase()
+    );
+    if (idx < 0) return { status: 404, error: "Profil kreator tidak ditemukan." };
+    if (store.kreators[idx].statusVerifikasi !== "DITOLAK") {
+      return {
+        status: 400,
+        error: "Pengajuan ulang hanya berlaku untuk akun yang ditolak kurator.",
+      };
+    }
+    store.kreators[idx] = {
+      ...store.kreators[idx],
+      statusVerifikasi: "MENUNGGU",
+      catatanAdmin: null,
+      ...(namaBaru ? { namaStudio: namaBaru } : {}),
+      ...(deskripsiBaru ? { bio: deskripsiBaru } : {}),
+      ...(kontakBaru ? { kontak: kontakBaru } : {}),
+    };
+    return {
+      status: 200,
+      data: store.kreators[idx],
+      message: "Perbaikan profil kreator dikirim kembali ke antrean kurasi.",
+    };
   }
 
   // Protected UMKM routes (strict HMAC + UMKM role check)
@@ -2015,15 +2324,24 @@ export function resolveShowcaseEndpoint(
   }
 
   if (upperMethod === "GET" && pathname === "/umkm/dashboard") {
-    const umkm = store.umkms[0];
+    const sess = token ? decodeSessionToken(token) : null;
+    const umkm =
+      (sess
+        ? store.umkms.find(
+            (u) =>
+              u.penggunaId === sess.userId ||
+              u.pengguna?.email.toLowerCase() === sess.email?.toLowerCase()
+          )
+        : undefined) ?? store.umkms[0];
+    const isSeededOwner = umkm.id === store.umkms[0].id;
     const dash: ApiUmkmDashboard = {
       umkm,
       productCount: umkm.produk?.length || 0,
-      supplierCount: store.suppliers.length,
-      decisionCount: store.logs.length,
-      visitChannels: { ...store.visitChannels },
-      activeBriefs: store.briefs,
-      recentLogs: store.logs.slice(0, 5),
+      supplierCount: isSeededOwner ? store.suppliers.length : 0,
+      decisionCount: isSeededOwner ? store.logs.length : 0,
+      visitChannels: isSeededOwner ? { ...store.visitChannels } : { qr: 0, direktori: 0, tautan: 0 },
+      activeBriefs: isSeededOwner ? store.briefs : store.briefs.filter((b) => b.umkmId === umkm.id),
+      recentLogs: isSeededOwner ? store.logs.slice(0, 5) : [],
     };
     return { status: 200, data: dash };
   }
@@ -2079,6 +2397,7 @@ export function resolveShowcaseEndpoint(
       ...(body?.jamBuka ? { jamBuka: String(body.jamBuka) } : {}),
       ...(body?.kontak ? { kontak: String(body.kontak) } : {}),
       ...(body?.fotoSampul ? { fotoSampul: String(body.fotoSampul) } : {}),
+      ...(body?.temaEtalase ? { temaEtalase: String(body.temaEtalase) } : {}),
     };
     return { status: 200, data: store.umkms[0] };
   }
@@ -2168,6 +2487,14 @@ export function resolveShowcaseEndpoint(
     }
   }
 
+  if (upperMethod === "GET" && pathname === "/umkm/permintaan-jasa") {
+    const list = store.briefs.map((b) => ({
+      ...b,
+      jumlahPenawaran: store.penawaran.filter((p) => p.permintaanId === b.id).length,
+    }));
+    return { status: 200, data: list };
+  }
+
   if (upperMethod === "POST" && pathname === "/umkm/permintaan-jasa") {
     const reqItem: ApiPermintaanJasa = {
       id: `req-${Date.now()}`,
@@ -2185,6 +2512,43 @@ export function resolveShowcaseEndpoint(
     return { status: 201, data: reqItem };
   }
 
+  const briefOffersMatch = pathname.match(/^\/umkm\/permintaan-jasa\/([^/]+)\/penawaran$/);
+  if (upperMethod === "GET" && briefOffersMatch) {
+    const briefId = decodeURIComponent(briefOffersMatch[1]);
+    const list = store.penawaran
+      .filter((p) => p.permintaanId === briefId)
+      .map((p) => ({
+        ...p,
+        kreator: store.kreators.find((k) => k.id === p.kreatorId),
+      }));
+    return { status: 200, data: list };
+  }
+
+  const acceptOfferMatch = pathname.match(/^\/umkm\/permintaan-jasa\/([^/]+)\/terima-penawaran$/);
+  if (upperMethod === "POST" && acceptOfferMatch) {
+    const briefId = decodeURIComponent(acceptOfferMatch[1]);
+    const penawaranId = String(body?.penawaranId || "");
+    const bIdx = store.briefs.findIndex((b) => b.id === briefId);
+    const offer = store.penawaran.find((p) => p.id === penawaranId && p.permintaanId === briefId);
+    if (bIdx < 0 || !offer) return { status: 404, error: "Penawaran atau permintaan jasa tidak ditemukan." };
+    if (store.briefs[bIdx].status !== "MENINJAU" || store.briefs[bIdx].kreatorTerpilihId) {
+      return { status: 409, error: "Permintaan jasa ini sudah memiliki kreator terpilih." };
+    }
+    const chosenKr = store.kreators.find((k) => k.id === offer.kreatorId);
+    store.briefs[bIdx] = {
+      ...store.briefs[bIdx],
+      kreatorTerpilihId: offer.kreatorId,
+      kreatorTerpilih: chosenKr,
+      status: "DIPILIH",
+    };
+    store.penawaran = store.penawaran.map((p) =>
+      p.permintaanId === briefId
+        ? { ...p, status: p.id === offer.id ? "DITERIMA" : "DITOLAK" }
+        : p
+    );
+    return { status: 200, data: store.briefs[bIdx] };
+  }
+
   const reqMatch = pathname.match(/^\/umkm\/permintaan-jasa\/([^/]+)$/);
   if (upperMethod === "GET" && reqMatch) {
     const id = decodeURIComponent(reqMatch[1]);
@@ -2193,7 +2557,25 @@ export function resolveShowcaseEndpoint(
     return { status: 200, data: found };
   }
 
-  if (upperMethod === "POST" && pathname === "/saw/commit") {
+  if (upperMethod === "POST" && (pathname === "/saw/commit" || pathname === "/umkm/saw/commit")) {
+    const chosenId = String(body?.alternatifTerpilihId || body?.pilihanAkhirId || "");
+    const refId = body?.referensiId ? String(body.referensiId) : null;
+    if (body?.jenis === "KREATOR" && refId && chosenId) {
+      const bIdx = store.briefs.findIndex((b) => b.id === refId);
+      if (bIdx >= 0) {
+        store.briefs[bIdx] = {
+          ...store.briefs[bIdx],
+          status: "DIPILIH",
+          kreatorTerpilihId: chosenId,
+          kreatorTerpilih: store.kreators.find((k) => k.id === chosenId),
+        };
+      }
+      store.penawaran = store.penawaran.map((p) =>
+        p.permintaanId === refId
+          ? { ...p, status: p.kreatorId === chosenId ? "DITERIMA" : "DITOLAK" }
+          : p
+      );
+    }
     const newLog: ApiLogKeputusan = {
       id: `log-${Date.now()}`,
       penggunaId: "usr-andi",
@@ -2224,10 +2606,24 @@ export function resolveShowcaseEndpoint(
   }
 
   if (upperMethod === "GET" && pathname === "/kreator/dashboard") {
+    const sess = token ? decodeSessionToken(token) : null;
+    const kreator =
+      (sess
+        ? store.kreators.find(
+            (k) =>
+              k.penggunaId === sess.userId ||
+              k.pengguna?.email.toLowerCase() === sess.email?.toLowerCase()
+          )
+        : undefined) ?? store.kreators[0];
+    const isSeededKr = kreator.id === store.kreators[0].id;
     const dash: ApiKreatorDashboard = {
-      kreator: store.kreators[0],
-      activeBriefs: store.briefs,
-      history: store.historiKerja,
+      kreator,
+      activeBriefs: isSeededKr
+        ? store.briefs
+        : store.briefs.filter((b) => b.kreatorTerpilihId === kreator.id),
+      history: isSeededKr
+        ? store.historiKerja
+        : store.historiKerja.filter((h) => h.kreatorId === kreator.id),
       opportunityRadar: [
         { lokasiId: "lok-tembalang", lokasiNama: "Kec. Tembalang", kategoriJasa: "Foto Produk", jumlahBrief: 3, kreatorAktif: 1 },
         { lokasiId: "lok-pedurungan", lokasiNama: "Kec. Pedurungan", kategoriJasa: "Foto Produk", jumlahBrief: 2, kreatorAktif: 0 },
@@ -2277,6 +2673,132 @@ export function resolveShowcaseEndpoint(
     const id = decodeURIComponent(pfMatch[1]);
     store.kreators[0].portofolio = (store.kreators[0].portofolio || []).filter((p) => p.id !== id);
     return { status: 200, data: { deleted: true } };
+  }
+
+  // Kreator Layanan (Gigs), Open Briefs, Proposals, & Brief Responses
+  if (upperMethod === "GET" && pathname === "/kreator/layanan") {
+    return {
+      status: 200,
+      data: store.layanan.filter((l) => l.kreatorId === store.kreators[0].id),
+    };
+  }
+
+  if (upperMethod === "POST" && pathname === "/kreator/layanan") {
+    const item: ApiLayananKreator = {
+      id: `lay-${Date.now()}`,
+      kreatorId: store.kreators[0].id,
+      judul: String(body?.judul || "Paket Layanan Kreatif"),
+      deskripsi: String(body?.deskripsi || ""),
+      deliverables: String(body?.deliverables || "File siap pakai"),
+      harga: Number(body?.harga || 150000),
+      estimasiHari: Number(body?.estimasiHari || 3),
+      jumlahRevisi: body?.jumlahRevisi !== undefined ? Number(body.jumlahRevisi) : 2,
+      aktif: body?.aktif !== undefined ? Boolean(body.aktif) : true,
+      dibuatPada: new Date().toISOString(),
+    };
+    store.layanan = [item, ...store.layanan];
+    return { status: 201, data: item };
+  }
+
+  const layIdMatch = pathname.match(/^\/kreator\/layanan\/([^/]+)$/);
+  if (layIdMatch) {
+    const id = decodeURIComponent(layIdMatch[1]);
+    if (upperMethod === "PATCH") {
+      const idx = store.layanan.findIndex((l) => l.id === id && l.kreatorId === store.kreators[0].id);
+      if (idx < 0) return { status: 404, error: "Paket layanan tidak ditemukan." };
+      store.layanan[idx] = {
+        ...store.layanan[idx],
+        ...(body?.judul ? { judul: String(body.judul) } : {}),
+        ...(body?.deskripsi ? { deskripsi: String(body.deskripsi) } : {}),
+        ...(body?.deliverables ? { deliverables: String(body.deliverables) } : {}),
+        ...(body?.harga ? { harga: Number(body.harga) } : {}),
+        ...(body?.estimasiHari ? { estimasiHari: Number(body.estimasiHari) } : {}),
+        ...(body?.jumlahRevisi !== undefined ? { jumlahRevisi: Number(body.jumlahRevisi) } : {}),
+        ...(body?.aktif !== undefined ? { aktif: Boolean(body.aktif) } : {}),
+      };
+      return { status: 200, data: store.layanan[idx] };
+    }
+    if (upperMethod === "DELETE") {
+      store.layanan = store.layanan.filter((l) => !(l.id === id && l.kreatorId === store.kreators[0].id));
+      return { status: 200, data: { deleted: true } };
+    }
+  }
+
+  if (upperMethod === "GET" && pathname === "/kreator/brief-terbuka") {
+    const myKrId = store.kreators[0].id;
+    const openList = store.briefs
+      .filter((b) => b.status === "MENINJAU" && !b.kreatorTerpilihId)
+      .map((b) => {
+        const myOffer = store.penawaran.find(
+          (p) => p.permintaanId === b.id && p.kreatorId === myKrId
+        );
+        return {
+          ...b,
+          sudahMenawar: Boolean(myOffer),
+          statusPenawaran: myOffer?.status,
+        };
+      });
+    return { status: 200, data: openList };
+  }
+
+  if (upperMethod === "GET" && pathname === "/kreator/penawaran") {
+    const myKrId = store.kreators[0].id;
+    return {
+      status: 200,
+      data: store.penawaran
+        .filter((p) => p.kreatorId === myKrId)
+        .map((p) => ({
+          ...p,
+          permintaan: store.briefs.find((b) => b.id === p.permintaanId),
+        })),
+    };
+  }
+
+  if (upperMethod === "POST" && pathname === "/kreator/penawaran") {
+    const myKrId = store.kreators[0].id;
+    const permintaanId = String(body?.permintaanId || "");
+    const brief = store.briefs.find((b) => b.id === permintaanId);
+    if (!brief) return { status: 404, error: "Permintaan jasa tidak ditemukan." };
+    if (brief.status !== "MENINJAU" || brief.kreatorTerpilihId) {
+      return { status: 409, error: "Permintaan jasa ini sudah tidak terbuka." };
+    }
+    if (store.penawaran.some((p) => p.permintaanId === permintaanId && p.kreatorId === myKrId)) {
+      return { status: 409, error: "Anda sudah mengirim penawaran untuk brief ini." };
+    }
+    const offer: ApiPenawaranJasa = {
+      id: `pnw-${Date.now()}`,
+      permintaanId,
+      kreatorId: myKrId,
+      hargaTawaran: Number(body?.hargaTawaran || 175000),
+      estimasiHari: Number(body?.estimasiHari || 3),
+      pesanProposal: String(body?.pesanProposal || ""),
+      status: "MENUNGGU",
+      dibuatPada: new Date().toISOString(),
+    };
+    store.penawaran = [offer, ...store.penawaran];
+    return { status: 201, data: offer };
+  }
+
+  const respBriefMatch = pathname.match(/^\/kreator\/permintaan\/([^/]+)\/tanggapan$/);
+  if (upperMethod === "PATCH" && respBriefMatch) {
+    const briefId = decodeURIComponent(respBriefMatch[1]);
+    const aksi = String(body?.aksi || "").toUpperCase();
+    const myKrId = store.kreators[0].id;
+    const idx = store.briefs.findIndex((b) => b.id === briefId && b.kreatorTerpilihId === myKrId);
+    if (idx < 0) return { status: 404, error: "Permintaan jasa tidak ditemukan." };
+    if (aksi === "TOLAK") {
+      store.briefs[idx] = {
+        ...store.briefs[idx],
+        kreatorTerpilihId: null,
+        kreatorTerpilih: undefined,
+        status: "MENINJAU",
+      };
+      store.penawaran = store.penawaran.map((p) => {
+        if (p.permintaanId !== briefId) return p;
+        return { ...p, status: p.kreatorId === myKrId ? "DITOLAK" : "MENUNGGU" };
+      });
+    }
+    return { status: 200, data: store.briefs[idx] };
   }
 
   // Protected Admin routes

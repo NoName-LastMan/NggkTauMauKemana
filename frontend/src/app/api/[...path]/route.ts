@@ -4,6 +4,7 @@ import { signSessionToken } from "@/lib/auth/token";
 import {
   authenticateShowcaseAccount,
   buildShowcaseMe,
+  registerShowcaseAccount,
   resolveShowcaseEndpoint,
 } from "@/lib/showcase-fallback";
 
@@ -165,14 +166,50 @@ async function handleApiProxy(
     }
 
     if (method === "POST" && subPath === "/auth/register") {
-      return NextResponse.json(
+      const reg = registerShowcaseAccount(jsonBody || {});
+      if ("error" in reg) {
+        return NextResponse.json(
+          { success: false, error: { message: reg.error } },
+          { status: reg.status }
+        );
+      }
+
+      const token = signSessionToken({
+        userId: reg.account.id,
+        peran: reg.account.peran,
+        nama: reg.account.nama,
+        email: reg.account.email,
+      });
+
+      if (!token) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: { message: "SESSION_SECRET belum dikonfigurasi pada server." },
+          },
+          { status: 503 }
+        );
+      }
+
+      const res = NextResponse.json(
         {
           success: true,
-          message: "Pendaftaran dicatat dalam mode pratinjau lokal.",
-          data: { statusVerifikasi: "MENUNGGU" },
+          message: "Pendaftaran berhasil. Akun sedang menunggu verifikasi kurator.",
+          data: {
+            token,
+            user: reg.me,
+          },
         },
         { status: 201 }
       );
+      res.cookies.set(COOKIE_NAME, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.COOKIE_SECURE === "true",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+      return res;
     }
 
     const token =

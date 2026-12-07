@@ -26,9 +26,36 @@ Disusun untuk **Lomba Web Application Techcomfest 2027 (Politeknik Negeri Semara
 
 | Pilar | Fitur Utama | Nilai Tambah Inovatif |
 | :--- | :--- | :--- |
-| **01. Akses Pasar (Etalase UMKM)** | Direktori publik terverifikasi (`/etalase`), detail etalase (`/etalase/[slug]`), kontak WhatsApp per produk, simpan favorit lokal, unggah foto produk & sampul terkompresi. | **Peta Klaster Wilayah SVG Interaktif** (0 biaya API eksternal), **Studio Poster Meja Kasir QR** (3 gaya siap cetak PDF/SVG), dan pelacakan sumber kunjungan (`qr`, `direktori`, `tautan`). |
-| **02. Ekonomi Kreatif (Bursa Kreator)** | Pengajuan brief kebutuhan jasa (logo, kemasan, foto produk, konten), penilaian kesesuaian portofolio (1–5), manajemen kapasitas & portofolio kreator (`/kreator`). | **SAW Robustness Meter (±15%) & Simulator Uji Titik Balik**, **Smart Brief WhatsApp + Lembar Kesepakatan Kerja (MoU 1-Halaman Siap Cetak)** untuk perlindungan *Decent Work* (SDG 8), serta pembaruan `ratingHistori` otomatis dari pekerjaan selesai. |
-| **03. Efisiensi Operasional & Tata Kelola** | Manajemen supplier bahan baku, mesin SAW Supplier (`/umkm/supplier/rekomendasi`), Buku Riwayat Keputusan (`/umkm/riwayat`), Dashboard Dampak Publik (`/dampak`), dan Panel Kurasi Admin (`/admin`). | **Simulasi Stok Harian (What-If)** dengan 5 preset kalender lokal (*Hujan Deras, Hari Biasa, Akhir Pekan, Gajian, Promo/Libur*) + proyeksi **Modal HPP, Laba Kotor & Risiko Sisa (Rp)** + auto-save draft, ekspor CSV/PDF, **Slider *Before/After* Visual**, **Command Palette (`Ctrl+K`)**, serta dukungan PWA (`/manifest.webmanifest`). |
+| **01. Akses Pasar (Etalase UMKM)** | Marketplace *search-first* (`/`, `/etalase`), detail etalase (`/etalase/[slug]`), kontak WhatsApp multi-item (0% komisi), simpan favorit, *Mobile Bottom Dock*. | **Studio Paket Tema & Desain Toko Tanpa Coding** (`Cobalt Modern`, `Midnight Boutique`, `Blush Kuliner`, `Galeri Bersih`), **Peta Klaster SVG**, & **Studio Poster QR Meja Kasir**. |
+| **02. Ekonomi Kreatif (Bursa Kreator Dua Arah)** | Galeri kreator publik (`/kreator-lokal`), **Paket Layanan (*Gigs*)**, **Bursa Brief Terbuka UMKM**, **Proposal Penawaran Kreator**, dan penilaian kesesuaian portofolio (1–5). | **SAW Robustness Meter (±15%) & Titik Balik**, **Grafik Radar & Matriks Normalisasi**, **MoU 1-Halaman Siap Cetak** (*Decent Work* SDG 8), serta pembaruan `ratingHistori` otomatis. |
+| **03. Efisiensi Operasional & Bento Dashboard** | **Bento Dashboard (Mode Malam & Terang)** untuk UMKM, Kreator, & Admin dengan grafik gelombang ganda hidup (`SmoothSplineAreaChart`) dan kartu KPI *sparkline*. | **Simulasi Stok Harian (What-If)** + proyeksi **Modal HPP & Laba Kotor**, Buku Riwayat & Evaluasi Pasca-Keputusan (`/umkm/riwayat`), serta Laporan Dampak SDG 8 (`/dampak`). |
+
+---
+
+## Cara Kerja & Alur Kerja Ekosistem (*End-to-End Workflow*)
+
+```mermaid
+flowchart TD
+    subgraph P1["1. Alur Pembeli & Etalase UMKM (0% Komisi)"]
+      B1["Pembeli cari produk / kecamatan"] --> B2["Buka Toko Bertema (/etalase/slug) atau Scan QR Kasir"]
+      B2 --> B3["Klik + Catat pada menu pilihan"]
+      B3 --> B4["Kirim daftar pesanan langsung ke WhatsApp Pemilik"]
+    end
+
+    subgraph P2["2. Alur Dua Arah UMKM <-> Kreator & Metode SAW"]
+      U1["UMKM buat Brief Kebutuhan Jasa"] --> M1["Tampil di Bursa Brief Terbuka Kreator"]
+      M1 --> K1["Kreator kirim Proposal Harga & Estimasi"]
+      K1 --> U2["UMKM terima Proposal ATAU bandingkan via SAW"]
+      U1 -->|"Penyaringan syarat wajib + Normalisasi SAW"| U2
+      U2 --> K2["Kreator konfirmasi & koordinasi via WhatsApp + MoU"]
+      K2 --> U3["Pekerjaan selesai -> Rating memperbarui skor SAW otomatis"]
+    end
+
+    subgraph P3["3. Alur Operasional & Tata Kelola"]
+      O1["UMKM bandingkan Pemasok via SAW & hitung Stok Harian"] --> O2["Tercatat di Buku Riwayat Keputusan"]
+      A1["Kurator Admin verifikasi UMKM/Kreator & pantau Kesenjangan Kecamatan"] --> A2["Metrik terpublikasi di Laporan Dampak SDG 8 (/dampak)"]
+    end
+```
 
 ---
 

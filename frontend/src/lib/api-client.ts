@@ -86,6 +86,7 @@ export interface ApiUmkm {
   jamBuka: string;
   kontak: string;
   fotoSampul: string;
+  temaEtalase?: string;
   statusVerifikasi: "MENUNGGU" | "TERVERIFIKASI" | "DITOLAK";
   catatanAdmin: string | null;
   jumlahKunjungan: number;
@@ -124,6 +125,38 @@ export interface ApiKreator {
   kategori?: ApiKategori;
   lokasi?: ApiLokasi;
   portofolio?: ApiPortofolio[];
+  layanan?: ApiLayananKreator[];
+}
+
+export interface ApiLayananKreator {
+  id: string;
+  kreatorId: string;
+  judul: string;
+  deskripsi: string;
+  deliverables: string;
+  harga: number;
+  estimasiHari: number;
+  jumlahRevisi: number;
+  aktif: boolean;
+  dibuatPada?: string;
+}
+
+export interface ApiPenawaranJasa {
+  id: string;
+  permintaanId: string;
+  kreatorId: string;
+  hargaTawaran: number;
+  estimasiHari: number;
+  pesanProposal: string;
+  status: "MENUNGGU" | "DITERIMA" | "DITOLAK";
+  dibuatPada: string;
+  kreator?: ApiKreator;
+  permintaan?: ApiPermintaanJasa;
+}
+
+export interface ApiOpenBriefForKreator extends ApiPermintaanJasa {
+  sudahMenawar: boolean;
+  statusPenawaran?: string;
 }
 
 export interface ApiHistoriKerja {
@@ -298,53 +331,51 @@ export async function apiFetch<T>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
+  let res: Response;
   try {
-    const res = await fetch(url, {
+    res = await fetch(url, {
       ...restOptions,
       headers,
       cache: "no-store",
       signal: restOptions.signal ?? AbortSignal.timeout(8000),
     });
-
-    if (!res.ok) {
-      let payload: unknown = null;
-      try {
-        payload = await res.json();
-      } catch {
-        // fallback
-      }
-      throw new Error(extractApiErrorMessage(payload, res.status));
-    }
-
-    const json = (await res.json()) as ApiResponse<T>;
-    return json.data;
-  } catch (err) {
+  } catch (networkErr) {
     // Only use showcase fallback on network/connection failure when Go backend :8080 is offline
-    const isHttpError = err instanceof Error && err.message.startsWith("HTTP Error ");
-    if (!isHttpError) {
-      let parsedBody: Record<string, unknown> | null = null;
-      if (typeof restOptions.body === "string") {
-        try {
-          parsedBody = JSON.parse(restOptions.body) as Record<string, unknown>;
-        } catch {
-          parsedBody = null;
-        }
-      }
-      const fallback = resolveShowcaseEndpoint(
-        restOptions.method || "GET",
-        path,
-        parsedBody,
-        token
-      );
-      if (fallback) {
-        if (fallback.status >= 400) {
-          throw new Error(fallback.error || `HTTP Error ${fallback.status}`);
-        }
-        return fallback.data as T;
+    let parsedBody: Record<string, unknown> | null = null;
+    if (typeof restOptions.body === "string") {
+      try {
+        parsedBody = JSON.parse(restOptions.body) as Record<string, unknown>;
+      } catch {
+        parsedBody = null;
       }
     }
-    throw err;
+    const fallback = resolveShowcaseEndpoint(
+      restOptions.method || "GET",
+      path,
+      parsedBody,
+      token
+    );
+    if (fallback) {
+      if (fallback.status >= 400) {
+        throw new Error(fallback.error || `HTTP Error ${fallback.status}`);
+      }
+      return fallback.data as T;
+    }
+    throw networkErr;
   }
+
+  if (!res.ok) {
+    let payload: unknown = null;
+    try {
+      payload = await res.json();
+    } catch {
+      // fallback
+    }
+    throw new Error(extractApiErrorMessage(payload, res.status));
+  }
+
+  const json = (await res.json()) as ApiResponse<T>;
+  return json.data;
 }
 
 export async function getPublicKategori(untuk?: string) {
@@ -409,6 +440,21 @@ export async function getPermintaanDetail(id: string, token: string) {
 
 export async function getKreatorDashboard(token: string) {
   return apiFetch<ApiKreatorDashboard>("/kreator/dashboard", { token });
+}
+
+export async function getOpenBriefsForKreator(token: string) {
+  return apiFetch<ApiOpenBriefForKreator[]>("/kreator/brief-terbuka", { token });
+}
+
+export async function getKreatorLayanan(token: string) {
+  return apiFetch<ApiLayananKreator[]>("/kreator/layanan", { token });
+}
+
+export async function getBriefPenawaran(briefId: string, token: string) {
+  return apiFetch<ApiPenawaranJasa[]>(
+    `/umkm/permintaan-jasa/${encodeURIComponent(briefId)}/penawaran`,
+    { token }
+  );
 }
 
 export async function getAdminDashboard(token: string) {

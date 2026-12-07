@@ -2,9 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
-import { Field } from "@/components/ui/Field";
-import { Button } from "@/components/ui/Button";
+import {
+  CheckCircle,
+  FileText,
+  Palette,
+  Storefront,
+  WarningCircle,
+  WhatsappLogo,
+} from "@phosphor-icons/react";
+import { HaloSubmitButton } from "@/components/ui/MotionPrimitives";
 import { clientApiFetch } from "@/lib/client-api";
 
 interface ResubmitVerificationFormProps {
@@ -28,12 +34,16 @@ export function ResubmitVerificationForm({
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
 
+  const RoleIcon = peran === "UMKM" ? Storefront : Palette;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     if (nama.trim().length < 3 || kontak.trim().length < 9) {
-      setError("Isi nama usaha/studio (minimal 3 huruf) dan nomor WhatsApp aktif (minimal 9 digit).");
+      setError(
+        "Isi nama usaha atau studio (minimal 3 huruf) dan nomor WhatsApp aktif (minimal 9 digit)."
+      );
       return;
     }
 
@@ -61,92 +71,115 @@ export function ResubmitVerificationForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="pt-4 border-t border-[var(--color-rule)] space-y-4"
-    >
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        <h2 className="title-2 text-[var(--color-ink)]">Perbaiki Profil &amp; Ajukan Ulang</h2>
+        <h3 className="title-2 text-[var(--color-ink)]">
+          Perbaiki Profil dan Ajukan Verifikasi Ulang
+        </h3>
         <p className="caption-2">
-          Sesuaikan data sesuai catatan kurator di atas agar akun dapat ditinjau ulang.
+          Sesuaikan informasi berikut berdasarkan catatan kurator agar profil segera ditinjau
+          kembali.
         </p>
       </div>
 
-      {error && (
+      {error ? (
         <div
           role="alert"
-          className="p-3 rounded-[8px] border border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-error)] body-6 flex items-center gap-2"
+          className="p-3.5 rounded-[16px] border border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-error)] text-sm flex items-start gap-2.5"
         >
-          <WarningCircle size={18} weight="regular" aria-hidden="true" />
+          <WarningCircle size={18} weight="fill" aria-hidden="true" className="shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
-      )}
+      ) : null}
 
-      {success && (
+      {success ? (
         <div
           role="status"
-          className="p-3 rounded-[8px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-ink)] body-6 flex items-center gap-2"
+          className="p-3.5 rounded-[16px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-ink)] text-sm flex items-start gap-2.5"
         >
           <CheckCircle
             size={18}
             weight="fill"
             aria-hidden="true"
-            className="text-[var(--color-accent)]"
+            className="text-[var(--color-accent)] shrink-0 mt-0.5"
           />
           <span>{success}</span>
         </div>
-      )}
+      ) : null}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field
-          id="resubmit-nama"
-          label={peran === "UMKM" ? "Nama usaha UMKM" : "Nama studio kreator"}
-          required
-        >
-          {(props) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="halo-field group flex items-center gap-3 px-3.5 py-2.5">
+          <span className="halo-field-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]">
+            <RoleIcon size={19} weight="duotone" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <label
+              htmlFor="resubmit-nama"
+              className="block text-xs font-semibold text-[var(--color-muted)]"
+            >
+              {peran === "UMKM" ? "Nama Usaha UMKM" : "Nama Studio Kreator"}
+            </label>
             <input
-              {...props}
+              id="resubmit-nama"
+              required
               value={nama}
               onChange={(e) => setNama(e.target.value)}
-              className="input-field"
+              className="w-full bg-transparent pt-0.5 text-[15px] font-medium text-[var(--color-ink)] focus:outline-none"
             />
-          )}
-        </Field>
-        <Field id="resubmit-kontak" label="Nomor WhatsApp aktif" required>
-          {(props) => (
+          </div>
+        </div>
+
+        <div className="halo-field group flex items-center gap-3 px-3.5 py-2.5">
+          <span className="halo-field-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]">
+            <WhatsappLogo size={19} weight="duotone" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <label
+              htmlFor="resubmit-kontak"
+              className="block text-xs font-semibold text-[var(--color-muted)]"
+            >
+              Nomor WhatsApp Aktif
+            </label>
             <input
-              {...props}
+              id="resubmit-kontak"
               type="tel"
+              required
               value={kontak}
               onChange={(e) => setKontak(e.target.value)}
-              className="input-field"
+              className="w-full bg-transparent pt-0.5 text-[15px] font-medium text-[var(--color-ink)] focus:outline-none"
             />
-          )}
-        </Field>
+          </div>
+        </div>
       </div>
 
-      <Field
-        id="resubmit-desc"
-        label={peran === "UMKM" ? "Deskripsi usaha" : "Bio & keahlian studio"}
-        required
-      >
-        {(props) => (
+      <div className="halo-field group flex items-start gap-3 px-3.5 py-3">
+        <span className="halo-field-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]">
+          <FileText size={19} weight="duotone" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <label
+            htmlFor="resubmit-desc"
+            className="block text-xs font-semibold text-[var(--color-muted)]"
+          >
+            {peran === "UMKM" ? "Deskripsi Usaha dan Produk Utama" : "Bio dan Keahlian Studio"}
+          </label>
           <textarea
-            {...props}
+            id="resubmit-desc"
+            required
             rows={3}
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
-            className="input-field py-2.5 min-h-[84px]"
+            className="w-full bg-transparent pt-1 text-sm font-medium text-[var(--color-ink)] focus:outline-none resize-y min-h-[76px]"
           />
-        )}
-      </Field>
-
-      <div className="flex justify-end">
-        <Button type="submit" variant="primary" loading={saving}>
-          {saving ? "Mengirim..." : "Simpan Perbaikan & Ajukan Verifikasi Ulang"}
-        </Button>
+        </div>
       </div>
+
+      <HaloSubmitButton
+        loading={saving}
+        idleLabel="Kirim Ulang ke Antrean Kurator"
+        busyLabel="Mengirim perbaikan..."
+        className="sm:w-auto sm:gap-5"
+      />
     </form>
   );
 }
-

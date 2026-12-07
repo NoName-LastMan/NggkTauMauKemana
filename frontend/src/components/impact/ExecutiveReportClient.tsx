@@ -256,12 +256,11 @@ export function ExecutiveReportClient({ data }: { data: ExecutiveReportData }) {
               </span>
             </div>
             <h1 className="heading-3 text-[var(--color-ink)]">
-              Laporan Dampak Eksekutif Ekosistem Ekonomi Lokal (SDG 8)
+              Laporan Dampak Pasar Lokal
             </h1>
             <p className="body-6 text-[var(--color-ink-2)] max-w-[65ch]">
-              Ringkasan agregat kinerja etalase digital UMKM terverifikasi, kolaborasi jasa
-              kreatif lokal, dan transparansi pendukung keputusan metode Simple Additive Weighting
-              (SAW).
+              Ringkasan eksekutif ekosistem ekonomi lokal (SDG 8) mencakup kinerja etalase UMKM
+              terverifikasi, kolaborasi kreator, dan pendukung keputusan SAW.
             </p>
           </div>
 

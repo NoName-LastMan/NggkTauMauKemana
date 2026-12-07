@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
+    optimizePackageImports: ["@phosphor-icons/react"],
     staticGenerationMaxConcurrency: 1,
     staticGenerationMinPagesPerWorker: 100,
   },

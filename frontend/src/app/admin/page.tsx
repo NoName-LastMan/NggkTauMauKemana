@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
 import { getAdminDashboard } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
+import { WorkspaceGreetingBanner } from "@/components/ui/BentoDashboardWidgets";
 import {
   AdminPanelClient,
   type AdminKategoriItem,
@@ -96,13 +97,15 @@ async function AdminPanelContent() {
   return (
     <AppShell user={session}>
       <div className="space-y-6">
-        <div className="border-b border-[var(--color-rule)] pb-5 space-y-1.5">
-          <h1 className="heading-3 text-[var(--color-ink)]">Panel Kurasi & Master Admin</h1>
-          <p className="body-6 text-[var(--color-ink-2)] max-w-[65ch]">
-            Verifikasi pendaftaran UMKM serta kreator jasa, moderasi produk publik, dan kelola
-            referensi kategori maupun wilayah kecamatan.
-          </p>
-        </div>
+        <WorkspaceGreetingBanner
+          userName={session.nama}
+          headline="Panel Kurasi & Master Ekosistem"
+          badgeText="Kurator Kota Semarang"
+          subtitle="Verifikasi pendaftaran UMKM serta kreator jasa, moderasi produk publik, dan pantau keseimbangan ekosistem per kecamatan."
+          quote="Kurasi yang cermat menjaga kepercayaan warga pada pelaku usaha lokal."
+          actionLabel="Laporan Dampak SDG 8"
+          actionHref="/dampak"
+        />
 
         <AdminPanelClient
           umkmList={umkmList}

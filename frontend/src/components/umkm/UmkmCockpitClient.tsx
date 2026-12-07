@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowUpRight,
-  ChartBar,
   CheckCircle,
   Copy,
   DownloadSimple,
@@ -16,10 +15,12 @@ import {
   Palette,
   Printer,
   QrCode,
-  Sparkle,
-  TrendUp,
   WarningCircle,
 } from "@phosphor-icons/react";
+import {
+  BentoCard,
+  SmoothSplineAreaChart,
+} from "@/components/ui/BentoDashboardWidgets";
 import { clientApiFetch } from "@/lib/client-api";
 import { formatRupiah } from "@/lib/validators";
 import { cn } from "@/lib/cn";
@@ -96,7 +97,6 @@ export function UmkmCockpitClient({
   const [availabilityOverrides, setAvailabilityOverrides] = React.useState<Record<string, boolean>>({});
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
   const [toggleNote, setToggleNote] = React.useState<string | null>(null);
-  const [selectedDayIdx, setSelectedDayIdx] = React.useState<number>(5); // Sabtu default highlight
 
   const products = React.useMemo(
     () =>
@@ -139,12 +139,16 @@ export function UmkmCockpitClient({
     () => buildWeeklySeries(visitChannels),
     [visitChannels]
   );
-  const maxDayTotal = Math.max(...weeklySeries.map((d) => d.total), 1);
-  const totalWeekVisits = weeklySeries.reduce((sum, d) => sum + d.total, 0);
-  const activeDay = weeklySeries[selectedDayIdx] || weeklySeries[5];
-  const totalChannelsRaw = visitChannels.qr + visitChannels.direktori + visitChannels.tautan;
-  const qrSharePct =
-    totalChannelsRaw > 0 ? Math.round((visitChannels.qr / totalChannelsRaw) * 100) : 0;
+  const splineData = React.useMemo(
+    () =>
+      weeklySeries.map((d) => ({
+        label: d.day,
+        primary: d.qr + d.direktori,
+        secondary: d.tautan,
+        extra: `Total ${d.total} sesi`,
+      })),
+    [weeklySeries]
+  );
 
   React.useEffect(() => {
     return () => {
@@ -283,187 +287,24 @@ export function UmkmCockpitClient({
   }
 
   return (
-    <div className="space-y-8">
-      {/* 1. Smart Daily Priority Agenda */}
-      <section
-        aria-labelledby="agenda-prioritas-heading"
-        className="surface-elevated p-5 sm:p-6 space-y-5"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-4">
-          <div className="space-y-1">
-            <p className="caption-4 text-[var(--color-accent)] font-semibold uppercase tracking-wide">
-              Asisten Bisnis Harian
-            </p>
-            <h2 id="agenda-prioritas-heading" className="title-1 text-[var(--color-ink)]">
-              Halo {ownerName.split(" ")[0]}, ini agenda prioritas gerai hari ini
-            </h2>
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4 font-semibold self-start sm:self-auto">
-            <Lightning size={14} weight="fill" aria-hidden="true" />
-            <span>{agendaItems.length} rekomendasi siap dikerjakan</span>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {agendaItems.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 flex flex-col justify-between gap-3.5"
-            >
-              <div className="space-y-2">
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-pill)] caption-4 font-semibold",
-                    item.tone === "amber"
-                      ? "bg-[var(--color-amber-subtle)] text-[var(--color-ink)]"
-                      : item.tone === "success"
-                      ? "bg-[var(--color-success-subtle)] text-[var(--color-success)]"
-                      : "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
-                  )}
-                >
-                  {item.tone === "amber" ? (
-                    <WarningCircle size={13} weight="fill" aria-hidden="true" />
-                  ) : item.tone === "success" ? (
-                    <Palette size={13} weight="regular" aria-hidden="true" />
-                  ) : (
-                    <Package size={13} weight="regular" aria-hidden="true" />
-                  )}
-                  <span>{item.badge}</span>
-                </span>
-                <h3 className="body-4 text-[var(--color-ink)]">{item.title}</h3>
-                <p className="caption-2 text-[var(--color-ink-2)]">{item.detail}</p>
-              </div>
-
-              <Link
-                href={item.href}
-                className="inline-flex items-center gap-1 body-5 text-[var(--color-accent)] font-semibold hover:underline"
-              >
-                <span>{item.cta}</span>
-                <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
-              </Link>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. 7-Day Visit Trend Chart + Quick Menu Availability Control */}
+    <div className="space-y-6">
+      {/* 1. Nexora-Style Bento Row: Smooth Dual-Spline Area Chart + Quick Menu Availability */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* 7-Day SVG Visit Trend Chart */}
-        <section
-          aria-labelledby="tren-kunjungan-heading"
-          className="lg:col-span-7 surface-card p-5 sm:p-6 flex flex-col justify-between gap-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <ChartBar size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-                <h2 id="tren-kunjungan-heading" className="title-2 text-[var(--color-ink)]">
-                  Tren Kunjungan 7 Hari Terakhir
-                </h2>
-              </div>
-              <p className="caption-2">
-                Estimasi sebaran 7 hari dari total kunjungan kanal Anda. Klik hari untuk rincian.
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-success-subtle)] text-[var(--color-success)] caption-4 font-semibold font-mono num">
-              <TrendUp size={14} weight="bold" aria-hidden="true" />
-              <span>QR {qrSharePct}% dari kanal</span>
-            </span>
-          </div>
-
-          {/* Interactive Stacked SVG Bar Chart */}
-          <div className="space-y-3">
-            <div className="grid grid-cols-7 gap-2 items-end h-44 pt-4 px-2 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
-              {weeklySeries.map((pt, idx) => {
-                const selected = idx === selectedDayIdx;
-                const totalHeightPct = Math.max(16, Math.round((pt.total / maxDayTotal) * 100));
-                const qrPct = Math.round((pt.qr / pt.total) * 100);
-                const dirPct = Math.round((pt.direktori / pt.total) * 100);
-                const tauPct = Math.max(0, 100 - qrPct - dirPct);
-
-                return (
-                  <button
-                    key={pt.day}
-                    type="button"
-                    onClick={() => setSelectedDayIdx(idx)}
-                    aria-pressed={selected}
-                    aria-label={`${pt.day}: ${pt.total} kunjungan (${pt.qr} QR, ${pt.direktori} direktori, ${pt.tautan} WhatsApp)`}
-                    className="h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer focus:outline-none"
-                  >
-                    <span
-                      className={cn(
-                        "caption-4 font-mono num transition-colors",
-                        selected ? "text-[var(--color-accent)] font-semibold" : "text-[var(--color-muted)]"
-                      )}
-                    >
-                      {pt.total}
-                    </span>
-                    <div
-                      className={cn(
-                        "w-full max-w-[34px] rounded-t-[6px] overflow-hidden flex flex-col justify-end border transition-all",
-                        selected
-                          ? "border-[var(--color-accent)] ring-2 ring-[var(--color-accent-subtle)]"
-                          : "border-transparent opacity-85 group-hover:opacity-100"
-                      )}
-                      style={{ height: `${totalHeightPct}%` }}
-                    >
-                      <div
-                        className="w-full bg-[var(--color-accent-2)]"
-                        style={{ height: `${tauPct}%` }}
-                      />
-                      <div
-                        className="w-full bg-[var(--color-success)]"
-                        style={{ height: `${dirPct}%` }}
-                      />
-                      <div
-                        className="w-full bg-[var(--color-accent)]"
-                        style={{ height: `${qrPct}%` }}
-                      />
-                    </div>
-                    <span
-                      className={cn(
-                        "caption-4 pb-1",
-                        selected ? "text-[var(--color-ink)] font-semibold" : "text-[var(--color-ink-2)]"
-                      )}
-                    >
-                      {pt.day}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] px-4 py-3">
-              <div className="space-y-0.5">
-                <p className="caption-4 text-[var(--color-muted)]">
-                  Rincian hari {activeDay.day} (Total pekan: {totalWeekVisits} sesi)
-                </p>
-                <p className="body-4 font-mono num text-[var(--color-ink)]">
-                  {activeDay.total} kunjungan tercatat
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 caption-4 font-mono num">
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[var(--color-accent)]" />
-                  <span>QR {activeDay.qr}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[var(--color-success)]" />
-                  <span>Direktori {activeDay.direktori}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[var(--color-accent-2)]" />
-                  <span>WA {activeDay.tautan}</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+        <div className="lg:col-span-7">
+          <SmoothSplineAreaChart
+            title="Aktivitas Kunjungan & Interaksi Pelanggan"
+            subtitle="Gelombang pindai QR & direktori dibanding klik WhatsApp selama 7 hari terakhir."
+            primaryLabel="QR & Direktori"
+            secondaryLabel="Klik WhatsApp"
+            data={splineData}
+          />
+        </div>
 
         {/* Quick 1-Click Menu Availability & Margin Snapshot */}
-        <section
+        <BentoCard
+          as="section"
           aria-labelledby="kontrol-menu-cepat-heading"
-          className="lg:col-span-5 surface-card p-5 sm:p-6 space-y-4"
+          className="lg:col-span-5 p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
             <div className="space-y-0.5">
@@ -480,7 +321,7 @@ export function UmkmCockpitClient({
           {toggleNote && (
             <p
               role="status"
-              className="rounded-[8px] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-3 py-2 caption-4 text-[var(--color-ink)]"
+              className="rounded-xl border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-3 py-2 caption-4 text-[var(--color-ink)]"
             >
               {toggleNote}
             </p>
@@ -498,7 +339,7 @@ export function UmkmCockpitClient({
                 return (
                   <li key={prod.id} className="py-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative h-11 w-11 shrink-0 rounded-[8px] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
+                      <div className="relative h-11 w-11 shrink-0 rounded-xl overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
                         <Image
                           src={prod.foto || umkm.fotoSampul}
                           alt={prod.nama}
@@ -536,13 +377,77 @@ export function UmkmCockpitClient({
               })}
             </ul>
           )}
-        </section>
+        </BentoCard>
       </div>
 
+      {/* 2. Smart Daily Priority Agenda */}
+      <BentoCard
+        as="section"
+        aria-labelledby="agenda-prioritas-heading"
+        className="p-5 sm:p-6 space-y-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-4">
+          <div className="space-y-1">
+            <p className="caption-4 text-[var(--color-craft)] font-semibold">
+              Prioritas Harian Otomatis
+            </p>
+            <h2 id="agenda-prioritas-heading" className="title-1 text-[var(--color-ink)]">
+              Halo {ownerName.split(" ")[0]}, ini agenda prioritas gerai hari ini
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4 font-semibold self-start sm:self-auto">
+            <Lightning size={14} weight="fill" aria-hidden="true" />
+            <span>{agendaItems.length} rekomendasi siap dikerjakan</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {agendaItems.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 sm:p-5 flex flex-col justify-between gap-3.5"
+            >
+              <div className="space-y-2">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--radius-pill)] caption-4 font-semibold",
+                    item.tone === "amber"
+                      ? "bg-[var(--color-amber-subtle)] text-[var(--color-amber)]"
+                      : item.tone === "success"
+                      ? "bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+                      : "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
+                  )}
+                >
+                  {item.tone === "amber" ? (
+                    <WarningCircle size={13} weight="fill" aria-hidden="true" />
+                  ) : item.tone === "success" ? (
+                    <Palette size={13} weight="regular" aria-hidden="true" />
+                  ) : (
+                    <Package size={13} weight="regular" aria-hidden="true" />
+                  )}
+                  <span>{item.badge}</span>
+                </span>
+                <h3 className="body-4 text-[var(--color-ink)]">{item.title}</h3>
+                <p className="caption-2 text-[var(--color-ink-2)]">{item.detail}</p>
+              </div>
+
+              <Link
+                href={item.href}
+                className="inline-flex items-center gap-1 body-5 text-[var(--color-accent)] font-semibold hover:underline"
+              >
+                <span>{item.cta}</span>
+                <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
+              </Link>
+            </div>
+          ))}
+        </div>
+      </BentoCard>
+
       {/* 3. Studio Poster Promo & QR Meja Kasir (Live Preview) */}
-      <section
+      <BentoCard
+        as="section"
         aria-labelledby="poster-promo-studio-heading"
-        className="surface-elevated p-5 sm:p-6 space-y-6"
+        className="p-5 sm:p-6 space-y-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--color-rule)] pb-4">
           <div className="space-y-1">
@@ -662,7 +567,7 @@ export function UmkmCockpitClient({
                   className={cn(
                     "min-h-[40px] px-3 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
                     posterVariant === "porcelain"
-                      ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)] font-semibold"
+                      ? "border-[var(--color-accent)] bg-attitude-pill text-[var(--color-ink)] font-semibold"
                       : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)]"
                   )}
                 >
@@ -672,39 +577,48 @@ export function UmkmCockpitClient({
             </div>
           </div>
 
-          {/* Live Poster Preview */}
+          {/* Live Poster Preview (Explicit physical print colors so Dark Bento never inverts text) */}
           <div className="lg:col-span-7">
             <div
               className={cn(
-                "printable-sheet rounded-[var(--radius-card)] border p-5 sm:p-6 shadow-[var(--shadow-elevated)] transition-colors",
+                "printable-sheet rounded-[var(--radius-card)] border p-5 sm:p-6 transition-colors",
                 posterVariant === "ocean"
-                  ? "border-[var(--color-accent)] bg-[var(--color-ink)] text-[var(--color-paper)]"
-                  : "border-[var(--color-rule-2)] bg-[var(--color-paper)] text-[var(--color-ink)]"
+                  ? "border-[var(--halo-stage-border)] bg-attitude-hero text-[var(--color-accent-ink)]"
+                  : "border-[var(--poster-porcelain-border)] bg-[var(--poster-porcelain-bg)] text-[var(--poster-porcelain-ink)]"
               )}
             >
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
                 <div className="sm:col-span-7 space-y-3">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] caption-4 font-semibold",
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] text-xs font-bold",
                       posterVariant === "ocean"
-                        ? "bg-[var(--color-accent-2)] text-[var(--color-paper)]"
+                        ? "halo-pill-ctrl text-[var(--att-rose)]"
                         : "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
                     )}
                   >
-                    <Sparkle size={13} weight="fill" aria-hidden="true" />
+                    <QrCode size={13} weight="fill" aria-hidden="true" />
                     <span>{umkm.namaUsaha}</span>
                   </span>
 
-                  <h3 className="heading-4 leading-tight">{promoHeadline}</h3>
+                  <h3
+                    className={cn(
+                      "heading-4 leading-tight",
+                      posterVariant === "ocean"
+                        ? "text-[var(--color-accent-ink)]"
+                        : "text-[var(--poster-porcelain-ink)]"
+                    )}
+                  >
+                    {promoHeadline}
+                  </h3>
 
                   {selectedProduct && (
                     <div
                       className={cn(
                         "rounded-[10px] p-3 flex items-center gap-3 border",
                         posterVariant === "ocean"
-                          ? "border-[var(--color-accent-2)] bg-[var(--color-accent)]"
-                          : "border-[var(--color-rule)] bg-[var(--color-paper-2)]"
+                          ? "border-[var(--halo-pill-border)] bg-[var(--att-midnight)] text-[var(--color-accent-ink)]"
+                          : "border-[var(--store-blush-border)] bg-[var(--print-paper-tint)] text-[var(--poster-porcelain-ink)]"
                       )}
                     >
                       <div className="relative h-14 w-14 shrink-0 rounded-[8px] overflow-hidden">
@@ -727,8 +641,10 @@ export function UmkmCockpitClient({
 
                   <p
                     className={cn(
-                      "caption-2",
-                      posterVariant === "ocean" ? "text-[var(--color-paper-2)]" : "text-[var(--color-ink-2)]"
+                      "text-sm leading-snug",
+                      posterVariant === "ocean"
+                        ? "text-[var(--color-on-navy-muted)]"
+                        : "text-[var(--poster-porcelain-muted)]"
                     )}
                   >
                     {promoSubline}
@@ -738,20 +654,22 @@ export function UmkmCockpitClient({
                 <div className="sm:col-span-5 flex flex-col items-center gap-2.5">
                   <div
                     ref={qrBoxRef}
-                    className="p-3.5 rounded-[12px] bg-[var(--color-paper)] text-[var(--color-ink)] border border-[var(--color-rule)] shadow-[var(--shadow-card)]"
+                    className="p-3.5 rounded-[12px] bg-[var(--print-paper-tint)] text-[var(--poster-porcelain-ink)] border border-[var(--poster-porcelain-border)] shadow-[var(--shadow-card)]"
                   >
                     <QRCodeSVG
                       value={qrTargetUrl}
                       size={136}
                       level="M"
-                      fgColor="currentColor"
-                      bgColor="transparent"
+                      fgColor="#00033D"
+                      bgColor="#FFFFFF"
                     />
                   </div>
                   <p
                     className={cn(
-                      "caption-4 text-center font-mono",
-                      posterVariant === "ocean" ? "text-[var(--color-paper-2)]" : "text-[var(--color-ink-2)]"
+                      "text-xs text-center font-mono font-semibold",
+                      posterVariant === "ocean"
+                        ? "text-[var(--color-on-navy-muted)]"
+                        : "text-[var(--poster-porcelain-muted)]"
                     )}
                   >
                     Pindai QR Etalase Resmi
@@ -761,7 +679,7 @@ export function UmkmCockpitClient({
             </div>
           </div>
         </div>
-      </section>
+      </BentoCard>
     </div>
   );
 }

@@ -6,10 +6,8 @@ import {
   Package,
   ClockCounterClockwise,
   CheckCircle,
-  Clock,
   ArrowUpRight,
   Eye,
-  Sparkle,
   QrCode,
 } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
@@ -23,6 +21,12 @@ import {
 } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
+import {
+  BentoCard,
+  CircularFocusMeter,
+  SparklineKpiCard,
+  WorkspaceGreetingBanner,
+} from "@/components/ui/BentoDashboardWidgets";
 import { SkeletonRows } from "@/components/ui/StateViews";
 import { UmkmCockpitClient } from "@/components/umkm/UmkmCockpitClient";
 
@@ -61,49 +65,103 @@ async function UmkmDashboardContent() {
   ];
   const doneCount = readinessSteps.filter((s) => s.done).length;
   const readinessPct = Math.round((doneCount / readinessSteps.length) * 100);
+  const visitBase = Math.max(12, Math.round((umkm.jumlahKunjungan || 48) / 6));
 
   return (
     <AppShell user={session}>
-      <div className="space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--color-rule)] pb-6">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="heading-2 text-[var(--color-ink)]">{umkm.namaUsaha}</h1>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4">
-                {umkm.statusVerifikasi === "TERVERIFIKASI" ? (
-                  <>
-                    <CheckCircle size={14} weight="fill" className="text-[var(--color-accent)]" />
-                    <span className="text-[var(--color-accent)]">Etalase Publik Aktif</span>
-                  </>
-                ) : (
-                  <>
-                    <Clock size={14} weight="regular" className="text-[var(--color-amber)]" />
-                    <span>Menunggu Verifikasi Kurator</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <p className="body-6 text-[var(--color-ink-2)]">
-              {umkm.kategori?.nama || "UMKM Lokal"} / {umkm.lokasi?.nama || "Wilayah Lokal"} / Buka{" "}
-              {umkm.jamBuka}
-            </p>
-          </div>
+      <div className="space-y-6">
+        {/* Nexora + Attitude 3D Greeting Banner */}
+        <WorkspaceGreetingBanner
+          userName={session.nama}
+          headline={umkm.namaUsaha}
+          badgeText={
+            umkm.statusVerifikasi === "TERVERIFIKASI"
+              ? "Etalase Publik Aktif"
+              : "Menunggu Verifikasi Kurator"
+          }
+          subtitle={`${umkm.kategori?.nama || "UMKM Lokal"} • ${umkm.lokasi?.nama || "Kota Semarang"} • Buka ${umkm.jamBuka}`}
+          quote="Konsistensi kualitas, tampilan toko rapi, dan respons cepat membangun pelanggan setia."
+          actionLabel="Atur Paket Tema Toko"
+          actionHref="/umkm/etalase"
+        />
 
+        {/* Quick Top Action Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="caption-2">
+            Ringkasan performa toko, tren kunjungan 7 hari, dan kontrol cepat menu etalase Anda.
+          </p>
           <div className="flex flex-wrap items-center gap-2.5">
             {umkm.statusVerifikasi === "TERVERIFIKASI" && (
-              <Button href={`/etalase/${umkm.slug}`} variant="secondary" size="md">
-                <Eye size={18} weight="regular" aria-hidden="true" />
-                <span>Pratinjau Etalase Publik</span>
+              <Button href={`/etalase/${umkm.slug}`} variant="secondary" size="sm">
+                <Eye size={16} weight="regular" aria-hidden="true" />
+                <span>Pratinjau Toko Publik</span>
               </Button>
             )}
-            <Button href="/umkm/kreator/permintaan-baru" variant="primary" size="md">
-              <Palette size={18} weight="regular" aria-hidden="true" />
+            <Button href="/umkm/kreator/permintaan-baru" variant="primary" size="sm">
+              <Palette size={16} weight="regular" aria-hidden="true" />
               <span>Cari Fotografer &amp; Desainer</span>
             </Button>
           </div>
         </div>
 
-        {/* Daily Business Cockpit: Agenda, 7-Day Visit Chart, Quick Menu Toggle & Promo Poster Studio */}
+        {/* 4 Nexora-Style Self-Drawing Sparkline KPI Cards */}
+        <section
+          aria-label="Ringkasan operasional UMKM"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        >
+          <SparklineKpiCard
+            label="Produk di Etalase"
+            value={produkCount}
+            trendLabel="0% potongan komisi"
+            icon={<Storefront size={18} weight="duotone" />}
+            series={[
+              Math.max(1, produkCount - 3),
+              Math.max(1, produkCount - 2),
+              Math.max(1, produkCount - 2),
+              Math.max(1, produkCount - 1),
+              Math.max(1, produkCount),
+              Math.max(2, produkCount),
+            ]}
+            accent="cobalt"
+            href="/umkm/etalase"
+          />
+          <SparklineKpiCard
+            label="Kunjungan Etalase"
+            value={(umkm.jumlahKunjungan || 0).toLocaleString("id-ID")}
+            trendLabel="Tumbuh via QR & Direktori"
+            icon={<Eye size={18} weight="duotone" />}
+            series={[
+              Math.round(visitBase * 0.65),
+              Math.round(visitBase * 0.78),
+              Math.round(visitBase * 0.72),
+              Math.round(visitBase * 0.9),
+              Math.round(visitBase * 1.05),
+              Math.round(visitBase * 1.22),
+            ]}
+            accent="iris"
+            href={`/etalase/${umkm.slug}`}
+          />
+          <SparklineKpiCard
+            label="Pilihan Pemasok"
+            value={supplierCount}
+            trendLabel="Siap dibandingkan SAW"
+            icon={<Package size={18} weight="duotone" />}
+            series={[2, 3, 3, 4, Math.max(4, supplierCount - 1), Math.max(4, supplierCount)]}
+            accent="emerald"
+            href="/umkm/supplier/rekomendasi"
+          />
+          <SparklineKpiCard
+            label="Keputusan SAW"
+            value={decisionCount}
+            trendLabel="Riwayat transparan"
+            icon={<ClockCounterClockwise size={18} weight="duotone" />}
+            series={[1, 1, 2, 3, Math.max(3, decisionCount), Math.max(4, decisionCount + 1)]}
+            accent="rose"
+            href="/umkm/riwayat"
+          />
+        </section>
+
+        {/* Daily Business Cockpit: Spline Chart, Quick Menu Toggle, Agenda & Promo Poster Studio */}
         <UmkmCockpitClient
           ownerName={session.nama}
           umkm={umkm}
@@ -114,106 +172,67 @@ async function UmkmDashboardContent() {
           visitChannels={visitChannels}
         />
 
-        {/* Storefront Digital Readiness Meter */}
-        <section
+        {/* Alex OS Circular Focus Meter + Digital Readiness Bento */}
+        <BentoCard
+          as="section"
           aria-label="Indikator kesiapan digital usaha"
-          className="surface-elevated p-5 space-y-4"
+          className="p-5 sm:p-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkle size={18} weight="fill" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 className="title-3 text-[var(--color-ink)]">Kesiapan Digital Usaha</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5">
+              <CircularFocusMeter
+                percent={readinessPct}
+                label="Kesiapan Digital Usaha"
+                sublabel={`${doneCount} dari ${readinessSteps.length} langkah fondasi digital toko Anda sudah aktif.`}
+              />
             </div>
-            <span className="font-mono text-[var(--text-sm)] font-semibold text-[var(--color-accent)] num">
-              {doneCount}/{readinessSteps.length} langkah ({readinessPct}%)
-            </span>
-          </div>
 
-          <div className="h-2.5 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[var(--color-accent)] transition-opacity duration-300"
-              style={{ width: `${readinessPct}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {readinessSteps.map((step) => (
-              <Link
-                key={step.label}
-                href={step.href}
-                className="p-2.5 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-rule-2)] flex items-center gap-2 no-underline transition-colors"
-              >
-                <CheckCircle
-                  size={16}
-                  weight={step.done ? "fill" : "regular"}
-                  aria-hidden="true"
-                  className={step.done ? "text-[var(--color-accent)] shrink-0" : "text-[var(--color-muted)] shrink-0"}
-                />
-                <span className={step.done ? "caption-4 text-[var(--color-ink)]" : "caption-4"}>
-                  {step.label}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Executive Operational Metrics */}
-        <section aria-label="Ringkasan operasional UMKM" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="surface-card p-5 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="caption-4">Produk di Etalase</p>
-              <Storefront size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {readinessSteps.map((step) => (
+                <Link
+                  key={step.label}
+                  href={step.href}
+                  className="p-3.5 rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] hover:border-[var(--color-accent)] flex items-center justify-between gap-2.5 no-underline transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle
+                      size={18}
+                      weight={step.done ? "fill" : "regular"}
+                      aria-hidden="true"
+                      className={
+                        step.done
+                          ? "text-[var(--color-success)] shrink-0"
+                          : "text-[var(--color-muted)] shrink-0"
+                      }
+                    />
+                    <span className="body-5 font-semibold text-[var(--color-ink)] truncate">
+                      {step.label}
+                    </span>
+                  </span>
+                  <span
+                    className={
+                      step.done
+                        ? "px-2 py-0.5 rounded-full bg-[var(--color-success-subtle)] text-[var(--color-success)] text-[11px] font-bold shrink-0"
+                        : "px-2 py-0.5 rounded-full bg-[var(--color-accent-subtle)] text-[var(--color-accent)] text-[11px] font-bold shrink-0"
+                    }
+                  >
+                    {step.done ? "Selesai" : "Lengkapi"}
+                  </span>
+                </Link>
+              ))}
             </div>
-            <p className="heading-3 font-mono num text-[var(--color-ink)]">{produkCount}</p>
-            <Link href="/umkm/etalase" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Kelola produk dan QR
-            </Link>
           </div>
-
-          <div className="surface-card p-5 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="caption-4">Kunjungan Etalase</p>
-              <Eye size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
-            </div>
-            <p className="heading-3 font-mono num text-[var(--color-ink)]">
-              {(umkm.jumlahKunjungan || 0).toLocaleString("id-ID")}
-            </p>
-            <Link href="/umkm/etalase" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Bagikan tautan publik
-            </Link>
-          </div>
-
-          <div className="surface-card p-5 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="caption-4">Pilihan Pemasok</p>
-              <Package size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
-            </div>
-            <p className="heading-3 font-mono num text-[var(--color-ink)]">{supplierCount}</p>
-            <Link href="/umkm/supplier/rekomendasi" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Bandingkan pemasok
-            </Link>
-          </div>
-
-          <div className="surface-card p-5 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="caption-4">Keputusan Tersimpan</p>
-              <ClockCounterClockwise size={18} weight="regular" className="text-[var(--color-accent)]" aria-hidden="true" />
-            </div>
-            <p className="heading-3 font-mono num text-[var(--color-ink)]">{decisionCount}</p>
-            <Link href="/umkm/riwayat" className="caption-4 text-[var(--color-accent)] hover:underline inline-block">
-              Buka riwayat lengkap
-            </Link>
-          </div>
-        </section>
+        </BentoCard>
 
         {/* Storefront Visit Channel Analytics (QR vs Direktori vs Tautan WA) */}
-        <section
+        <BentoCard
+          as="section"
           aria-labelledby="umkm-kanal-heading"
-          className="surface-card p-5 sm:p-6 space-y-4"
+          className="p-5 sm:p-6 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <QrCode size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+              <QrCode size={18} weight="duotone" aria-hidden="true" className="text-[var(--color-accent)]" />
               <h2 id="umkm-kanal-heading" className="title-2 text-[var(--color-ink)]">
                 Sumber Kunjungan Etalase Anda
               </h2>
@@ -222,7 +241,7 @@ async function UmkmDashboardContent() {
               href="/umkm/etalase"
               className="caption-4 text-[var(--color-accent)] hover:underline"
             >
-              Cetak Poster QR Meja Kasir
+              Buka Paket Tema &amp; QR Toko
             </Link>
           </div>
 
@@ -242,16 +261,19 @@ async function UmkmDashboardContent() {
                 return (
                   <div
                     key={ch.key}
-                    className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-2"
+                    className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-2"
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="caption-4 text-[var(--color-ink)]">{ch.label}</span>
                       <span className="body-4 font-mono num text-[var(--color-ink)]">{pct}%</span>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-[var(--color-paper)] overflow-hidden">
+                    <div className="h-2 w-full rounded-full bg-[var(--color-paper-3)] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--color-accent)]"
-                        style={{ width: `${Math.max(4, pct)}%` }}
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(4, pct)}%`,
+                          background: "var(--grad-attitude-3)",
+                        }}
                       />
                     </div>
                     <p className="caption-4 num">{ch.count} sesi tercatat</p>
@@ -260,11 +282,11 @@ async function UmkmDashboardContent() {
               })}
             </div>
           )}
-        </section>
+        </BentoCard>
 
         {/* Active Creator Requests & Latest Decisions */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <section className="lg:col-span-7 surface-card p-5 sm:p-6 space-y-4">
+          <BentoCard as="section" className="lg:col-span-7 p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
               <h2 className="title-2 text-[var(--color-ink)]">Permintaan Jasa Kreator Aktif</h2>
               <Link
@@ -287,7 +309,7 @@ async function UmkmDashboardContent() {
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="body-4 text-[var(--color-ink)]">{req.kategoriJasa}</span>
-                        <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4">
+                        <span className="px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4 font-semibold">
                           {req.status}
                         </span>
                       </div>
@@ -310,9 +332,9 @@ async function UmkmDashboardContent() {
                 ))}
               </ul>
             )}
-          </section>
+          </BentoCard>
 
-          <section className="lg:col-span-5 surface-card p-5 sm:p-6 space-y-4">
+          <BentoCard as="section" className="lg:col-span-5 p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
               <h2 className="title-2 text-[var(--color-ink)]">Keputusan Terbaru</h2>
               <Link href="/umkm/riwayat" className="body-5 text-[var(--color-accent)] hover:underline">
@@ -329,7 +351,7 @@ async function UmkmDashboardContent() {
                 {recentLogs.map((log) => (
                   <li key={log.id} className="py-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="caption-4 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)]">
+                      <span className="caption-4 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
                         {log.jenis === "KREATOR" ? "Bursa Kreator" : "Supplier"}
                       </span>
                       <time className="caption-4 num">
@@ -361,25 +383,8 @@ async function UmkmDashboardContent() {
                 <span>Simulasi Stok</span>
               </Button>
             </div>
-          </section>
+          </BentoCard>
         </div>
-
-        {/* Quick QR Studio Banner */}
-        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Storefront size={22} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
-            <div>
-              <h2 className="title-3 text-[var(--color-ink)]">Bagikan Etalase Lewat QR Code Gerai</h2>
-              <p className="body-6 text-[var(--color-ink-2)]">
-                Unduh gambar QR Code untuk ditempel di meja kasir atau kemasan agar pembeli mudah
-                menemukan katalog Anda.
-              </p>
-            </div>
-          </div>
-          <Button href="/umkm/etalase" variant="secondary" size="md">
-            Buka Studio QR Code
-          </Button>
-        </section>
       </div>
     </AppShell>
   );

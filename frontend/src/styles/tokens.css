@@ -1,7 +1,8 @@
-/* Hallmark · shape: Stage Showcase · genre: editorial · theme: custom · job: try · idea: "Etalase UMKM lokal bertemu mesin keputusan SAW yang transparan dan dapat ditelusuri" · vibe: "ocean navy editorial (#0A2647, #205295) di atas mist slate tenang (#DDE6ED) dan kartu putih bersih"
- * paper: #F2F5F9 · accent: #205295 · display: Instrument Serif + Geist · body: Geist · hero: stage lima kolom teks dan tujuh kolom foto kopi dalam bingkai studio putih · nav: floating pill · footer: mast · imagery: photographs, the product · signature: katalog filter langsung + slider bobot SAW interaktif + command palette · axes: light/editorial-serif-grotesk/ocean-navy · posture: committed · contrast: pass · fold: pass · v4.1.0 */
+/* Hallmark · shape: Marketplace Bento · genre: modern-minimal · theme: custom · job: try · idea: "Marketplace UMKM Semarang search-first bertemu Bento Dashboard dan Studio Tema Toko tanpa coding" · vibe: "attitude electric cobalt (#0033FF, #0600AB, #00033D) dengan sorotan periwinkle iris (#977DFF) dan blush pearl (#F2E6EE, #FFCCF2)"
+ * paper: #F7F8FC · accent: #0033FF · display: Plus Jakarta Sans · body: Geist · hero: architectural cobalt banner + 8 category strip · nav: search-first bar + mobile dock · footer: midnight mast · v5.1.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · Cobalt-Anchored Attitude + Nexora Bento system; lifted all halo/auth tokens into :root, stripped neon blur blobs and scaling image zooms · v5.1.0 */
 @theme static {
-  /* Type scale aligned with Tailwind steps & landing-page-design */
+  /* Type scale */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -10,78 +11,190 @@
   --text-2xl: 1.5rem;
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
-  --text-5xl: 3rem;
-  --text-6xl: 3.75rem;
-  --text-display-s: clamp(2.35rem, 4vw + 0.5rem, 3.25rem);
-  --text-display: clamp(2.75rem, 4.8vw + 0.85rem, 4.25rem);
-  --text-section: clamp(2.15rem, 2.8vw + 1rem, 3.35rem);
-  --text-title: clamp(1.125rem, 0.5vw + 1rem, 1.5rem);
-  --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.25rem);
+  --text-5xl: 2.75rem;
+  --text-6xl: 3.5rem;
+  --text-display-s: clamp(1.75rem, 2.5vw + 0.75rem, 2.5rem);
+  --text-display: clamp(1.95rem, 3vw + 0.85rem, 2.95rem);
+  --text-section: clamp(1.65rem, 2vw + 0.85rem, 2.35rem);
+  --text-title: clamp(1.0625rem, 0.35vw + 0.95rem, 1.35rem);
+  --text-lead: clamp(1rem, 0.25vw + 0.92rem, 1.125rem);
 
-  /* Weighted decelerating motion curve */
+  /* Motion Physics Curves (120fps GPU, zero bounce overshoot) */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* Curated Swatch System: Row 3 Col 3 (#0A2647, #144272, #205295, #2C74B3) + Row 3 Col 1 (#DDE6ED, #9DB2BF, #526D82, #27374D) */
-  --color-paper: #F2F5F9;
-  --color-paper-elevated: #FFFFFF;
-  --color-paper-2: #DDE6ED;
-  --color-paper-3: #C9D7E3;
-  --color-ink: #0A2647;
-  --color-ink-2: #27374D;
-  --color-muted: #526D82;
-  --color-rule: #CAD6E2;
-  --color-rule-2: #9DB2BF;
-  --color-accent: #205295;
-  --color-accent-hover: #144272;
-  --color-accent-deep: #0A2647;
-  --color-accent-sky: #2C74B3;
-  --color-accent-subtle: #E6EFF8;
-  --color-accent-ink: #FFFFFF;
-  --color-focus: #2C74B3;
-  --color-amber: #B86B00;
-  --color-amber-subtle: #FEF6E4;
-  --color-error: #C62828;
-  --color-error-subtle: #FDECEC;
-  --color-success: #0E7C6B;
-  --color-success-subtle: #E3F4F4;
-  --surface-canvas-base: #E7EEF6;
-  --surface-band-light: rgba(246, 249, 253, 0.62);
-  --surface-band-mist: rgba(219, 230, 241, 0.66);
-  --surface-band-indigo: rgba(10, 38, 71, 0.92);
-  --surface-glass-card: rgba(255, 255, 255, 0.78);
-  --surface-glass-elevated: rgba(255, 255, 255, 0.86);
-  --surface-glass-border: rgba(157, 178, 191, 0.48);
-  --surface-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --surface-nav-glass: rgba(255, 255, 255, 0.78);
+  /* Official ATTITUDE Swatch Palette (used as discrete tokens) */
+  --att-pearl: #F2E6EE;
+  --att-rose: #FFCCF2;
+  --att-iris: #977DFF;
+  --att-cobalt: #0033FF;
+  --att-ultra: #0600AB;
+  --att-midnight: #00033D;
 
-  /* Typography */
-  --font-editorial: var(--font-instrument-serif), "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-display: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+  /* Single-Hue Cobalt-Anchored Architectural Gradients (no purple-pink gradient washes) */
+  --grad-attitude-1: linear-gradient(135deg, #001B8A 0%, #0033FF 100%);
+  --grad-attitude-2: linear-gradient(135deg, #00033D 0%, #0600AB 54%, #0033FF 100%);
+  --grad-attitude-3: linear-gradient(135deg, #0600AB 0%, #0033FF 100%);
+  --grad-attitude-4: linear-gradient(145deg, #00033D 0%, #040080 55%, #0033FF 100%);
+
+  /* Zona A: Stone Brutalist + Electric Cobalt Light Tokens */
+  --color-paper: #F4F3EE;
+  --color-paper-elevated: #FCFBF7;
+  --color-paper-warm: #F9F3F8;
+  --color-paper-warm-2: #EBDCE7;
+  --color-paper-2: #EAE9E1;
+  --color-paper-3: #DEDCD2;
+  --color-ink: #0A0E29;
+  --color-ink-2: #2B3256;
+  --color-muted: #565F84;
+  --color-rule: #DAD8CD;
+  --color-rule-2: #B9B6A8;
+  --color-accent: #0033FF;
+  --color-accent-hover: #0600AB;
+  --color-accent-deep: #00033D;
+  --color-accent-sky: #977DFF;
+  --color-accent-subtle: #EBF0FF;
+  --color-accent-ink: #FCFDFF;
+  --color-focus: #0033FF;
+  --color-craft: #4B1ED4;
+  --color-craft-subtle: #F2E6EE;
+  --color-amber: #B45309;
+  --color-amber-subtle: #FEF3C7;
+  --color-error: #C81E3A;
+  --color-error-subtle: #FFF4F6;
+  --btn-danger-bg: #FFF1F3;
+  --btn-danger-ink: #9F1239;
+  --btn-danger-border: #BE123C;
+  --btn-danger-hover: #FFE4E8;
+  --color-success: #0B7A5C;
+  --color-success-subtle: #E6F6F1;
+
+  /* Halo Auth & Onboarding Gateway Surface Tokens */
+  --halo-canvas-bg: linear-gradient(180deg, #F3F5FC 0%, #E9EDFA 100%);
+  --halo-field-bg: #F3F5FC;
+  --halo-field-hover: #E9EDFA;
+  --halo-focus-ring: 0 0 0 4px rgba(0, 51, 255, 0.12);
+  --halo-stage-grid: rgba(242, 230, 238, 0.065);
+  --halo-stage-border: rgba(151, 125, 255, 0.28);
+  --halo-pill-bg: rgba(252, 253, 255, 0.14);
+  --halo-pill-border: rgba(252, 253, 255, 0.24);
+  --halo-scrim-photo: linear-gradient(180deg, rgba(8, 11, 26, 0.08) 0%, rgba(8, 11, 26, 0.88) 100%);
+
+  /* Deep Midnight Abyss Band Tokens (#00033D) */
+  --color-on-navy: #F7F6FC;
+  --color-on-navy-muted: #C2C8EA;
+  --color-navy-surface: #09114A;
+  --color-navy-surface-2: #121D66;
+  --color-navy-rule: rgba(151, 125, 255, 0.24);
+  --color-navy-gold: #FFCCF2;
+
+  /* Solid Section Surface Aliases */
+  --surface-canvas-base: #F4F3EE;
+  --surface-band-light: #FCFBF7;
+  --surface-band-warm: #F8F3FA;
+  --surface-band-mist: #EAE9E1;
+  --surface-band-indigo: #00033D;
+  --surface-nav-solid: #FCFBF7;
+  --surface-sidebar-solid: #0B0F24;
+  --surface-bento-dark: #080B1A;
+  --surface-bento-card: #10152B;
+  --surface-bento-well: #151C38;
+  --surface-spotlight: radial-gradient(340px circle at var(--spot-x, 50%) var(--spot-y, 0%), rgba(0, 51, 255, 0.1), transparent 65%);
+  --print-paper-tint: #FCFDFF;
+  --print-surface-2: #F4F6FA;
+  --print-rule-tint: #DCE2F0;
+  --poster-porcelain-bg: #FCF6FA;
+  --poster-porcelain-border: #DFE4F2;
+  --poster-porcelain-ink: #00033D;
+  --poster-porcelain-muted: #4E5578;
+  --store-blush-border: #E6D2E0;
+  --store-blush-body: #3E334B;
+  --store-blush-meta: #564863;
+  --store-dark-bg: #0A0D18;
+  --store-dark-border: #232C4B;
+  --chart-primary: #3861FF;
+  --chart-secondary: #977DFF;
+  --chart-emerald: #10B981;
+  --chart-craft: #4B1ED4;
+
+  /* Sky Cerulean ("Небо · 7 оттенков") Catalog System */
+  --sky-1: #04202E;
+  --sky-2: #0A3C55;
+  --sky-3: #0F5E83;
+  --sky-4: #1786B4;
+  --sky-5: #4FB3DA;
+  --sky-6: #98D5EE;
+  --sky-7: #E1F2FA;
+  --sky-elevated: #F5FBFE;
+  --sky-band-2: #CFEAF6;
+  --sky-ink-on-light: #04202E;
+  --sky-ink-2-on-light: #0A3C55;
+  --sky-ink-muted-on-light: #0F5E83;
+  --sky-ink-on-dark: #F5FBFE;
+  --sky-ink-soft-on-dark: #98D5EE;
+  --sky-rule: rgba(10, 60, 85, 0.16);
+  --sky-rule-2: rgba(23, 134, 180, 0.42);
+  --sky-dark-rule: rgba(152, 213, 238, 0.22);
+  --sky-grid-line: rgba(152, 213, 238, 0.08);
+  --shadow-sky-card: 0 2px 6px rgba(4, 32, 46, 0.05), 0 10px 26px -12px rgba(15, 94, 131, 0.16);
+  --shadow-sky-elevated: 0 8px 20px -4px rgba(4, 32, 46, 0.09), 0 22px 44px -16px rgba(15, 94, 131, 0.24);
+  --shadow-sky-btn: 0 3px 10px -2px rgba(10, 60, 85, 0.28);
+  --grad-sky-abyss: linear-gradient(135deg, #04202E 0%, #0A3C55 54%, #0F5E83 100%);
+  --grad-sky-cerulean: linear-gradient(135deg, #0A3C55 0%, #0F5E83 42%, #1786B4 78%, #4FB3DA 100%);
+  --grad-sky-strata: linear-gradient(90deg, #04202E 0%, #0A3C55 18%, #0F5E83 36%, #1786B4 54%, #4FB3DA 72%, #98D5EE 88%, #E1F2FA 100%);
+
+  /* Typography: Full Modern Sans-Serif (Plus Jakarta Sans + Geist + Geist Mono) */
+  --font-editorial: var(--font-jakarta), "Plus Jakarta Sans", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
-  --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
 
-  /* Radii & Editorial Ocean-Navy Tinted Elevation Shadows */
-  --radius-card: 14px;
+  /* Friendly Soft Marketplace & Bento Radii (16px cards, 10px controls) */
+  --radius-card: 16px;
+  --radius-halo: 28px;
   --radius-input: 10px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 3px rgba(10, 38, 71, 0.06), 0 4px 12px -4px rgba(20, 66, 114, 0.07);
-  --shadow-elevated: 0 2px 6px -1px rgba(10, 38, 71, 0.07), 0 14px 32px -12px rgba(20, 66, 114, 0.14);
-  --shadow-float: 0 8px 20px -4px rgba(10, 38, 71, 0.11), 0 24px 48px -16px rgba(10, 38, 71, 0.20);
-  --shadow-btn-primary: 0 2px 6px -1px rgba(10, 38, 71, 0.28);
-  --shadow-btn-primary-hover: 0 8px 20px -6px rgba(10, 38, 71, 0.42);
-  --shadow-slider-thumb: 0 2px 6px rgba(10, 38, 71, 0.26);
-  --color-backdrop: rgba(10, 38, 71, 0.48);
-  --tracking-display: -0.02em;
+  --shadow-card: 0 1px 3px rgba(0, 3, 61, 0.04), 0 4px 12px -4px rgba(0, 51, 255, 0.05);
+  --shadow-elevated: 0 4px 12px -2px rgba(0, 3, 61, 0.07), 0 18px 36px -12px rgba(0, 51, 255, 0.14);
+  --shadow-float: 0 10px 24px -6px rgba(0, 3, 61, 0.12), 0 28px 54px -16px rgba(0, 3, 61, 0.22);
+  --shadow-btn-primary: 0 2px 8px -1px rgba(0, 51, 255, 0.28);
+  --shadow-btn-primary-hover: 0 8px 22px -4px rgba(0, 51, 255, 0.44);
+  --shadow-slider-thumb: 0 2px 6px rgba(0, 51, 255, 0.3);
+  --color-backdrop: rgba(0, 3, 61, 0.56);
+  --tracking-display: -0.025em;
+
+  /* Brutalist Architectural Grid + Tactile Figma Effects (Zero Visual Noise) */
+  --brutal-ink-line: #0A0E29;
+  --brutal-paper-surface: #F4F3EE;
+  --brutal-citron: #D8FF3E;
+  --brutal-citron-ink: #0A0E29;
+  --brutal-citron-border: #0A0E29;
+  --brutal-dot: rgba(10, 14, 41, 0.08);
+  --brutal-grid-light: rgba(10, 14, 41, 0.06);
+  --brutal-grid-dark: rgba(242, 230, 238, 0.08);
+  --fx-bevel-light: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -2px 0 rgba(10, 14, 41, 0.08);
+  --fx-bevel-cobalt: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -2px 0 rgba(0, 3, 61, 0.34);
+  --fx-bevel-dark: inset 0 1px 0 rgba(242, 230, 238, 0.2), inset 0 -2px 0 rgba(0, 1, 22, 0.52);
+  --fx-inner-well-light: inset 0 2px 5px rgba(10, 14, 41, 0.08), inset 0 1px 1px rgba(10, 14, 41, 0.05);
+  --fx-inner-well-dark: inset 0 2px 6px rgba(0, 1, 22, 0.62), inset 0 1px 0 rgba(242, 230, 238, 0.08);
+  --fx-glass-sheen-grad: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 44%, transparent 45%);
+  --fx-glass-dark-bg: rgba(9, 17, 74, 0.72);
+  --fx-glass-light-bg: rgba(252, 253, 255, 0.84);
+  --fx-offset-hard: 4px 4px 0 0 #0A0E29;
+  --fx-offset-hard-sm: 3px 3px 0 0 #0A0E29;
+  --fx-offset-hard-cobalt: 4px 4px 0 0 #0033FF;
+  --fx-offset-hard-active: 2px 2px 0 0 #0A0E29;
+  --fx-offset-hard-cobalt-active: 2px 2px 0 0 #0033FF;
 }
 
 :root {
   color-scheme: light;
 
-  /* 3-tier surface semantic aliases */
   --surface-canvas: var(--color-paper);
   --surface-elevated: var(--color-paper-elevated);
   --surface-recessed: var(--color-paper-2);
@@ -109,19 +222,26 @@
   --space-3xl: 96px;
   --space-4xl: 144px;
 
-  /* Durations */
+  /* Precision Motion Durations */
+  --dur-press: 90ms;
+  --dur-out: 130ms;
+  --dur-in: 160ms;
   --dur-micro: 150ms;
-  --dur-short: 260ms;
+  --dur-card: 200ms;
+  --dur-slide: 240ms;
+  --dur-short: 240ms;
   --dur-long: 460ms;
+  --dur-media: 560ms;
 
   /* Layout & Z-Layers */
-  --container: 1360px;
-  --gutter: 64px;
-  --gap-columns: 32px;
-  --section-gap-s: 96px;
-  --section-gap: 128px;
-  --section-gap-l: 160px;
-  --banner-height: 72px;
+  --container: 1340px;
+  --gutter: 40px;
+  --gap-columns: 24px;
+  --section-gap-s: 64px;
+  --section-gap: 96px;
+  --section-gap-l: 120px;
+  --banner-height: 70px;
+  --mobile-dock-h: 72px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;
@@ -133,21 +253,109 @@
   --rule-hair: 1px;
 }
 
-@media (max-width: 60rem) {
+/* Zona B: Nexora x Helios x Alex OS Dark Bento Workspace Theme */
+.workspace-scope[data-workspace-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #080B1A;
+  --color-paper-elevated: #10152B;
+  --color-paper-warm: #161A36;
+  --color-paper-warm-2: rgba(151, 125, 255, 0.24);
+  --color-paper-2: #151C38;
+  --color-paper-3: #1E274D;
+  --color-ink: #F5F4FC;
+  --color-ink-2: #C2C8E6;
+  --color-muted: #8892BC;
+  --color-rule: rgba(151, 125, 255, 0.16);
+  --color-rule-2: rgba(151, 125, 255, 0.34);
+  --color-accent: #3861FF;
+  --color-accent-hover: #0033FF;
+  --color-accent-subtle: rgba(0, 51, 255, 0.24);
+  --color-accent-ink: #FCFDFF;
+  --color-focus: #977DFF;
+  --color-craft: #FFCCF2;
+  --color-craft-subtle: rgba(255, 204, 242, 0.14);
+  --color-amber: #FBBF24;
+  --color-amber-subtle: rgba(251, 191, 36, 0.14);
+  --color-error: #FB7185;
+  --color-error-subtle: rgba(251, 113, 133, 0.15);
+  --color-success: #34D399;
+  --color-success-subtle: rgba(52, 211, 153, 0.14);
+  --surface-canvas: #080B1A;
+  --surface-elevated: #10152B;
+  --surface-recessed: #151C38;
+  --surface-sidebar-solid: #0C1023;
+  --surface-nav-solid: #0C1023;
+  --shadow-card: 0 4px 20px -4px rgba(0, 2, 32, 0.55);
+  --shadow-elevated: 0 14px 36px -8px rgba(0, 3, 61, 0.72);
+  --shadow-btn-primary: 0 4px 16px -2px rgba(0, 51, 255, 0.45);
+}
+
+.workspace-scope[data-workspace-theme="light"] {
+  color-scheme: light;
+  --surface-sidebar-solid: #F0F2FA;
+  --surface-nav-solid: #FCFDFF;
+}
+
+/* Catalog Sky-Cerulean Scope (Maximized 7-Shade Sky System for Catalog & Etalase Surfaces) */
+.catalog-sky-scope {
+  color-scheme: light;
+  --color-paper: var(--sky-7);
+  --color-paper-elevated: var(--sky-elevated);
+  --color-paper-2: var(--sky-band-2);
+  --color-paper-3: var(--sky-6);
+  --color-paper-warm: var(--sky-elevated);
+  --color-paper-warm-2: var(--sky-6);
+  --surface-band-light: var(--sky-elevated);
+  --surface-band-mist: var(--sky-7);
+  --surface-canvas: var(--sky-7);
+  --surface-elevated: var(--sky-elevated);
+  --surface-recessed: var(--sky-band-2);
+  --surface-primary: var(--sky-7);
+  --surface-secondary: var(--sky-band-2);
+  --surface-tertiary: var(--sky-6);
+  --color-ink: var(--sky-1);
+  --color-ink-2: var(--sky-2);
+  --color-muted: var(--sky-3);
+  --text-primary: var(--sky-1);
+  --text-secondary: var(--sky-2);
+  --text-tertiary: var(--sky-3);
+  --color-rule: var(--sky-rule);
+  --color-rule-2: var(--sky-rule-2);
+  --border-primary: var(--sky-rule);
+  --border-strong: var(--sky-rule-2);
+  --color-accent: var(--sky-3);
+  --color-accent-hover: var(--sky-2);
+  --color-accent-subtle: var(--sky-6);
+  --color-accent-ink: var(--sky-elevated);
+  --action-primary: var(--sky-3);
+  --action-primary-hover: var(--sky-2);
+  --action-primary-ink: var(--sky-elevated);
+  --color-focus: var(--sky-4);
+  --color-craft: var(--sky-2);
+  --color-craft-subtle: var(--sky-5);
+  --shadow-card: var(--shadow-sky-card);
+  --shadow-elevated: var(--shadow-sky-elevated);
+  --shadow-btn-primary: var(--shadow-sky-btn);
+  --shadow-btn-primary-hover: var(--shadow-sky-elevated);
+  --shadow-slider-thumb: 0 2px 6px rgba(15, 94, 131, 0.32);
+}
+
+@media (max-width: 64rem) {
   :root {
     --gutter: 24px;
-    --section-gap-s: 64px;
-    --section-gap: 80px;
-    --section-gap-l: 96px;
+    --section-gap-s: 56px;
+    --section-gap: 72px;
+    --section-gap-l: 88px;
   }
 }
 
 @media (max-width: 40rem) {
   :root {
     --gutter: 16px;
-    --section-gap-s: 48px;
-    --section-gap: 64px;
-    --section-gap-l: 80px;
+    --section-gap-s: 44px;
+    --section-gap: 56px;
+    --section-gap-l: 72px;
     --gap-columns: 16px;
+    --banner-height: 62px;
   }
 }

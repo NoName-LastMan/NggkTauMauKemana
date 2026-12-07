@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle, WarningCircle, Sparkle } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Lightning, WarningCircle } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { clientApiFetch } from "@/lib/client-api";
@@ -212,7 +212,7 @@ export function CreatorBriefWizard({
           {/* 1-Click Guided Brief Templates */}
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 caption-4 text-[var(--color-accent)]">
-              <Sparkle size={14} weight="fill" aria-hidden="true" />
+              <Lightning size={14} weight="fill" aria-hidden="true" />
               <span>Template brief cepat (isi otomatis, bebas disunting)</span>
             </div>
             <div className="flex flex-wrap gap-2">

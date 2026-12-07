@@ -20,11 +20,17 @@ import {
 } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import {
+  BentoCard,
+  CircularFocusMeter,
+  SparklineKpiCard,
+} from "@/components/ui/BentoDashboardWidgets";
 import { ImageUploadInput } from "@/components/ui/ImageUploadInput";
 import { clientApiFetch } from "@/lib/client-api";
 import { buildGoogleMapsExternalUrl, resolveDistrictGeo } from "@/lib/maps";
 import { formatRupiah, sanitizeContactHref } from "@/lib/validators";
 import { cn } from "@/lib/cn";
+import type { ApiLayananKreator, ApiOpenBriefForKreator } from "@/lib/api-client";
 
 interface KreatorProfile {
   id: string;
@@ -105,6 +111,8 @@ export function KreatorWorkspaceClient({
   locations,
   opportunityRadar = [],
   history = [],
+  openBriefs = [],
+  layananList = [],
   peers = [],
 }: {
   kreator: KreatorProfile;
@@ -114,6 +122,8 @@ export function KreatorWorkspaceClient({
   locations: SelectOption[];
   opportunityRadar?: OpportunityRadarItem[];
   history?: CreatorWorkHistory[];
+  openBriefs?: ApiOpenBriefForKreator[];
+  layananList?: ApiLayananKreator[];
   peers?: CreatorPeerBenchmark[];
 }) {
   const router = useRouter();
@@ -134,6 +144,21 @@ export function KreatorWorkspaceClient({
   const [ringkasanKarya, setRingkasanKarya] = React.useState("");
   const [gambarKarya, setGambarKarya] = React.useState(PORTFOLIO_IMAGE_PRESETS[0].value);
   const [addingKarya, setAddingKarya] = React.useState(false);
+
+  // Paket Layanan (Gig) state
+  const [judulLayanan, setJudulLayanan] = React.useState("");
+  const [deliverablesLayanan, setDeliverablesLayanan] = React.useState("");
+  const [hargaLayanan, setHargaLayanan] = React.useState(String(kreator.hargaMulai));
+  const [hariLayanan, setHariLayanan] = React.useState(String(kreator.estimasiHari));
+  const [addingLayanan, setAddingLayanan] = React.useState(false);
+
+  // Proposal Penawaran ke Brief Terbuka state
+  const [activeBidBriefId, setActiveBidBriefId] = React.useState<string | null>(null);
+  const [bidHarga, setBidHarga] = React.useState(String(kreator.hargaMulai));
+  const [bidHari, setBidHari] = React.useState(String(kreator.estimasiHari));
+  const [bidPesan, setBidPesan] = React.useState("");
+  const [sendingBid, setSendingBid] = React.useState(false);
+  const [respondingBriefId, setRespondingBriefId] = React.useState<string | null>(null);
 
   // Real SAW Competitiveness & Studio Metrics
   const sameCategoryPeers = React.useMemo(() => {
@@ -281,58 +306,158 @@ export function KreatorWorkspaceClient({
     }
   }
 
+  async function handleAddLayanan(e: React.FormEvent) {
+    e.preventDefault();
+    if (judulLayanan.trim().length < 3 || Number(hargaLayanan) <= 0) return;
+    setErr(null);
+    setMsg(null);
+    setAddingLayanan(true);
+    try {
+      await clientApiFetch(
+        "/api/kreator/layanan",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            judul: judulLayanan.trim(),
+            deskripsi: `Paket layanan resmi dari ${namaStudio}.`,
+            deliverables: deliverablesLayanan.trim() || "File siap unggah + 2x revisi minor",
+            harga: Number(hargaLayanan),
+            estimasiHari: Math.max(1, Number(hariLayanan) || 3),
+            jumlahRevisi: 2,
+          }),
+        },
+        "Gagal menambahkan paket layanan."
+      );
+      setJudulLayanan("");
+      setDeliverablesLayanan("");
+      setMsg("Paket layanan baru berhasil dipublikasikan ke direktori kreator.");
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal menyimpan paket layanan.");
+    } finally {
+      setAddingLayanan(false);
+    }
+  }
+
+  async function handleDeleteLayanan(id: string) {
+    setErr(null);
+    setMsg(null);
+    try {
+      await clientApiFetch(
+        `/api/kreator/layanan/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+        "Gagal menghapus paket layanan."
+      );
+      setMsg("Paket layanan berhasil dihapus.");
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal menghapus paket layanan.");
+    }
+  }
+
+  async function handleSendProposal(e: React.FormEvent, briefId: string) {
+    e.preventDefault();
+    if (bidPesan.trim().length < 5 || Number(bidHarga) <= 0) return;
+    setErr(null);
+    setMsg(null);
+    setSendingBid(true);
+    try {
+      await clientApiFetch(
+        "/api/kreator/penawaran",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            permintaanId: briefId,
+            hargaTawaran: Number(bidHarga),
+            estimasiHari: Math.max(1, Number(bidHari) || 3),
+            pesanProposal: bidPesan.trim(),
+          }),
+        },
+        "Gagal mengirim penawaran ke UMKM."
+      );
+      setActiveBidBriefId(null);
+      setBidPesan("");
+      setMsg("Proposal penawaran berhasil dikirim ke pemilik UMKM.");
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal mengirim proposal penawaran.");
+    } finally {
+      setSendingBid(false);
+    }
+  }
+
+  async function handleRespondBrief(briefId: string, aksi: "TERIMA" | "TOLAK") {
+    setErr(null);
+    setMsg(null);
+    setRespondingBriefId(briefId);
+    try {
+      await clientApiFetch(
+        `/api/kreator/permintaan/${encodeURIComponent(briefId)}/tanggapan`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ aksi }),
+        },
+        "Gagal memperbarui tanggapan brief."
+      );
+      setMsg(
+        aksi === "TERIMA"
+          ? "Penunjukan dikonfirmasi. Silakan lanjutkan koordinasi pengerjaan via WhatsApp."
+          : "Penunjukan dikembalikan ke bursa terbuka agar UMKM dapat memilih kandidat lain."
+      );
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Gagal mengirim tanggapan brief.");
+    } finally {
+      setRespondingBriefId(null);
+    }
+  }
+
   return (
-    <div className="space-y-8">
-      {/* 1. Studio Career Stats + Quick Slot Switch */}
-      <section aria-label="Statistik studio kreator" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface-card p-5 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className="caption-4">Brief Masuk Aktif</p>
-            <Briefcase size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-          </div>
-          <p className="heading-3 font-mono num text-[var(--color-ink)]">{requests.length}</p>
-          <p className="caption-4">Permintaan UMKM Semarang</p>
-        </div>
-
-        <div className="surface-card p-5 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className="caption-4">Ketepatan Proyek</p>
-            <CheckCircle size={18} weight="fill" aria-hidden="true" className="text-[var(--color-success)]" />
-          </div>
-          <p className="heading-3 font-mono num text-[var(--color-ink)]">{onTimePct}%</p>
-          <p className="caption-4">{completedHistory.length} proyek tercatat selesai</p>
-        </div>
-
-        <div className="surface-card p-5 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className="caption-4">Rating Histori UMKM</p>
-            <Star size={18} weight="fill" aria-hidden="true" className="text-[var(--color-amber)]" />
-          </div>
-          <p className="heading-3 font-mono num text-[var(--color-ink)]">
-            {kreator.ratingHistori.toFixed(1)}
-            <span className="body-5 text-[var(--color-muted)]"> / 5.0</span>
-          </p>
-          <p className="caption-4">
-            Top {ratingRank} di kategori {activeCategoryName}
-          </p>
-        </div>
-
-        <div className="surface-card p-5 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className="caption-4">Estimasi Nilai Proyek</p>
-            <CurrencyCircleDollar size={18} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-          </div>
-          <p className="title-1 font-mono num text-[var(--color-ink)] mt-1">
-            {formatRupiah(estMonthlyValue)}
-          </p>
-          <p className="caption-4">100% langsung ke kreator (0% komisi)</p>
-        </div>
+    <div className="space-y-6">
+      {/* 1. Nexora-Style Self-Drawing Sparkline KPI Cards */}
+      <section
+        aria-label="Statistik studio kreator"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      >
+        <SparklineKpiCard
+          label="Brief Masuk Aktif"
+          value={requests.length}
+          trendLabel="Permintaan UMKM Semarang"
+          icon={<Briefcase size={18} weight="duotone" />}
+          series={[1, 2, 1, 3, Math.max(2, requests.length), Math.max(3, requests.length + 1)]}
+          accent="cobalt"
+        />
+        <SparklineKpiCard
+          label="Ketepatan Proyek"
+          value={`${onTimePct}%`}
+          trendLabel={`${completedHistory.length} proyek selesai`}
+          icon={<CheckCircle size={18} weight="duotone" />}
+          series={[88, 92, 94, 95, Math.max(90, onTimePct - 2), onTimePct]}
+          accent="emerald"
+        />
+        <SparklineKpiCard
+          label="Rating Histori UMKM"
+          value={`${kreator.ratingHistori.toFixed(1)} / 5`}
+          trendLabel={`Top ${ratingRank} ${activeCategoryName}`}
+          icon={<Star size={18} weight="duotone" />}
+          series={[4.4, 4.5, 4.6, 4.7, 4.8, kreator.ratingHistori]}
+          accent="iris"
+        />
+        <SparklineKpiCard
+          label="Estimasi Nilai Proyek"
+          value={formatRupiah(estMonthlyValue)}
+          trendLabel="0% komisi platform"
+          icon={<CurrencyCircleDollar size={18} weight="duotone" />}
+          series={[1, 2, 2, 3, 4, 5]}
+          accent="rose"
+        />
       </section>
 
-      {/* 2. SAW Competitiveness Intelligence Card + Instant Slot Toggle */}
-      <section
+      {/* 2. SAW Competitiveness Intelligence Card + Circular Focus Meter + Instant Slot Toggle */}
+      <BentoCard
+        as="section"
         aria-labelledby="daya-saing-saw-heading"
-        className="surface-elevated p-5 sm:p-6 space-y-4"
+        className="p-5 sm:p-6 space-y-5"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--color-rule)] pb-4">
           <div className="space-y-1">
@@ -371,48 +496,58 @@ export function KreatorWorkspaceClient({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1.5">
-            <p className="caption-4 text-[var(--color-accent)] font-semibold">Daya Saing Tarif</p>
-            <p className="body-4 text-[var(--color-ink)]">
-              {rateDiffPct >= 0
-                ? `${rateDiffPct}% lebih hemat dari rata-rata`
-                : `${Math.abs(rateDiffPct)}% di atas rata-rata kategori`}
-            </p>
-            <p className="caption-2">
-              Tarif Anda <strong className="num">{formatRupiah(currentRate)}</strong> dibanding
-              rata-rata {activeCategoryName} Semarang{" "}
-              <strong className="num">{formatRupiah(avgCategoryRate)}</strong>.
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-4">
+            <CircularFocusMeter
+              percent={onTimePct}
+              label="Indeks Reputasi Studio"
+              sublabel={`Top ${ratingRank} kategori ${activeCategoryName} dengan rating ${kreator.ratingHistori.toFixed(1)} / 5.0.`}
+            />
           </div>
 
-          <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1.5">
-            <p className="caption-4 text-[var(--color-success)] font-semibold">Peringkat Reputasi</p>
-            <p className="body-4 text-[var(--color-ink)]">
-              Top {ratingRank} dari {Math.max(1, sameCategoryPeers.length)} kreator sejenis
-            </p>
-            <p className="caption-2">
-              Rating histori <strong className="num">{kreator.ratingHistori.toFixed(1)}</strong>{" "}
-              menjadi bobot penting saat UMKM mencari mitra jangka panjang.
-            </p>
-          </div>
+          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1.5">
+              <p className="caption-4 text-[var(--color-accent)] font-semibold">Daya Saing Tarif</p>
+              <p className="body-4 text-[var(--color-ink)]">
+                {rateDiffPct >= 0
+                  ? `${rateDiffPct}% lebih hemat dari rerata`
+                  : `${Math.abs(rateDiffPct)}% di atas rerata kategori`}
+              </p>
+              <p className="caption-2">
+                Tarif Anda <strong className="num">{formatRupiah(currentRate)}</strong> dibanding
+                rerata {activeCategoryName} Semarang{" "}
+                <strong className="num">{formatRupiah(avgCategoryRate)}</strong>.
+              </p>
+            </div>
 
-          <div className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 space-y-1.5">
-            <p className="caption-4 text-[var(--color-ink-2)] font-semibold">Saran Percepatan</p>
-            <p className="body-4 text-[var(--color-ink)]">
-              {!kapasitasTersedia
-                ? "Aktifkan slot agar muncul di SAW"
-                : currentDays <= avgCategoryDays
-                ? `Estimasi ${currentDays} hari sudah kompetitif`
-                : `Pertimbangkan estimasi di bawah ${Math.ceil(avgCategoryDays)} hari`}
-            </p>
-            <p className="caption-2">
-              Rata-rata estimasi pengerjaan kategori ini adalah{" "}
-              <strong className="num">{avgCategoryDays} hari</strong> kerja.
-            </p>
+            <div className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1.5">
+              <p className="caption-4 text-[var(--color-success)] font-semibold">Peringkat Reputasi</p>
+              <p className="body-4 text-[var(--color-ink)]">
+                Top {ratingRank} dari {Math.max(1, sameCategoryPeers.length)} kreator sejenis
+              </p>
+              <p className="caption-2">
+                Rating histori <strong className="num">{kreator.ratingHistori.toFixed(1)}</strong>{" "}
+                menjadi bobot penting saat UMKM mencari mitra jangka panjang.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-1.5">
+              <p className="caption-4 text-[var(--color-accent)] font-semibold">Saran Percepatan</p>
+              <p className="body-4 text-[var(--color-ink)]">
+                {!kapasitasTersedia
+                  ? "Aktifkan slot agar muncul di SAW"
+                  : currentDays <= avgCategoryDays
+                  ? `Estimasi ${currentDays} hari sudah kompetitif`
+                  : `Pertimbangkan estimasi di bawah ${Math.ceil(avgCategoryDays)} hari`}
+              </p>
+              <p className="caption-2">
+                Rerata estimasi pengerjaan kategori ini adalah{" "}
+                <strong className="num">{avgCategoryDays} hari</strong> kerja.
+              </p>
+            </div>
           </div>
         </div>
-      </section>
+      </BentoCard>
 
       {/* Top Status & Profile Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -603,7 +738,7 @@ export function KreatorWorkspaceClient({
                     Anggaran maks {formatRupiah(req.anggaranMaks)} / Tenggat {req.tenggatHari} hari /{" "}
                     {req.umkmLokasi}
                   </p>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap items-center gap-2">
                     <a
                       href={sanitizeContactHref(req.umkmKontak)}
                       target="_blank"
@@ -613,12 +748,240 @@ export function KreatorWorkspaceClient({
                       <WhatsappLogo size={16} weight="regular" aria-hidden="true" />
                       <span>Hubungi Pemilik UMKM</span>
                     </a>
+                    {req.status === "DIPILIH" && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          loading={respondingBriefId === req.id}
+                          onClick={() => handleRespondBrief(req.id, "TERIMA")}
+                        >
+                          Konfirmasi Terima
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="sm"
+                          disabled={respondingBriefId === req.id}
+                          onClick={() => handleRespondBrief(req.id, "TOLAK")}
+                        >
+                          Kembalikan ke Bursa
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </li>
               ))}
             </ul>
           )}
         </section>
+      </div>
+
+      {/* Two-Way Marketplace: Bursa Brief Terbuka UMKM & Paket Layanan (Gigs) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <BentoCard as="section" className="lg:col-span-7 p-6 space-y-4">
+          <div className="border-b border-[var(--color-rule)] pb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="title-1 text-[var(--color-ink)]">
+                Bursa Brief Terbuka UMKM ({openBriefs.length})
+              </h2>
+              <p className="caption-2">
+                Kirim proposal harga &amp; waktu pengerjaan langsung ke kebutuhan UMKM yang masih terbuka.
+              </p>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4 font-semibold">
+              Alur Dua Arah
+            </span>
+          </div>
+
+          {openBriefs.length === 0 ? (
+            <p className="body-6 text-[var(--color-muted)] py-4">
+              Saat ini seluruh brief UMKM sudah menunjuk mitra kreator. Pantau terus untuk brief baru.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {openBriefs.map((b) => (
+                <li
+                  key={b.id}
+                  className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="body-4 text-[var(--color-ink)]">
+                        {b.kategoriJasa} • {b.umkm?.namaUsaha || "UMKM Lokal"}
+                      </p>
+                      <p className="caption-4 font-mono num">
+                        Anggaran maks {formatRupiah(b.anggaranMaks)} • Tenggat {b.tenggatHari} hari
+                      </p>
+                    </div>
+                    {b.sudahMenawar ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--color-success-subtle)] text-[var(--color-success)] caption-4 font-semibold">
+                        Sudah Menawar ({b.statusPenawaran || "MENUNGGU"})
+                      </span>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          setActiveBidBriefId((prev) => (prev === b.id ? null : b.id))
+                        }
+                      >
+                        {activeBidBriefId === b.id ? "Tutup Form" : "Kirim Proposal"}
+                      </Button>
+                    )}
+                  </div>
+                  <p className="body-6 text-[var(--color-ink-2)]">{b.deskripsi}</p>
+
+                  {activeBidBriefId === b.id && !b.sudahMenawar && (
+                    <form
+                      onSubmit={(e) => handleSendProposal(e, b.id)}
+                      className="pt-3 border-t border-[var(--color-rule)] space-y-3"
+                    >
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field id={`bid-harga-${b.id}`} label="Harga tawaran (Rp)" required>
+                          {(props) => (
+                            <input
+                              {...props}
+                              type="number"
+                              min={10000}
+                              value={bidHarga}
+                              onChange={(e) => setBidHarga(e.target.value)}
+                              className="input-field"
+                            />
+                          )}
+                        </Field>
+                        <Field id={`bid-hari-${b.id}`} label="Estimasi selesai (hari)" required>
+                          {(props) => (
+                            <input
+                              {...props}
+                              type="number"
+                              min={1}
+                              max={60}
+                              value={bidHari}
+                              onChange={(e) => setBidHari(e.target.value)}
+                              className="input-field"
+                            />
+                          )}
+                        </Field>
+                      </div>
+                      <Field id={`bid-pesan-${b.id}`} label="Pesan singkat proposal" required>
+                        {(props) => (
+                          <input
+                            {...props}
+                            value={bidPesan}
+                            onChange={(e) => setBidPesan(e.target.value)}
+                            placeholder="Contoh: Siap sesi foto studio minggu ini + 10 file HD..."
+                            className="input-field"
+                          />
+                        )}
+                      </Field>
+                      <div className="flex justify-end">
+                        <Button type="submit" variant="primary" size="sm" loading={sendingBid}>
+                          Kirim Penawaran ke UMKM
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </BentoCard>
+
+        <BentoCard as="section" className="lg:col-span-5 p-6 space-y-4">
+          <div className="border-b border-[var(--color-rule)] pb-3">
+            <h2 className="title-2 text-[var(--color-ink)]">
+              Paket Layanan Siap Pesan ({layananList.length})
+            </h2>
+            <p className="caption-2">
+              Paket jasa tetap yang tampil pada kartu Anda di Galeri Kreator Publik.
+            </p>
+          </div>
+
+          <form onSubmit={handleAddLayanan} className="space-y-3">
+            <Field id="lay-judul" label="Nama paket jasa" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={judulLayanan}
+                  onChange={(e) => setJudulLayanan(e.target.value)}
+                  placeholder="Contoh: Paket 10 Foto Menu Kuliner"
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <Field id="lay-deliv" label="Hasil yang diterima UMKM (deliverables)">
+              {(props) => (
+                <input
+                  {...props}
+                  value={deliverablesLayanan}
+                  onChange={(e) => setDeliverablesLayanan(e.target.value)}
+                  placeholder="10 foto HD, koreksi warna, 2x revisi"
+                  className="input-field"
+                />
+              )}
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="lay-harga" label="Harga paket (Rp)" required>
+                {(props) => (
+                  <input
+                    {...props}
+                    type="number"
+                    min={10000}
+                    value={hargaLayanan}
+                    onChange={(e) => setHargaLayanan(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+              <Field id="lay-hari" label="Pengerjaan (hari)" required>
+                {(props) => (
+                  <input
+                    {...props}
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={hariLayanan}
+                    onChange={(e) => setHariLayanan(e.target.value)}
+                    className="input-field"
+                  />
+                )}
+              </Field>
+            </div>
+            <Button type="submit" variant="primary" size="sm" loading={addingLayanan} className="w-full">
+              <Plus size={15} weight="bold" aria-hidden="true" />
+              <span>Publikasikan Paket Layanan</span>
+            </Button>
+          </form>
+
+          {layananList.length > 0 && (
+            <ul className="divide-y divide-[var(--color-rule)] pt-2">
+              {layananList.map((lay) => (
+                <li key={lay.id} className="py-2.5 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="body-5 font-semibold text-[var(--color-ink)] truncate">
+                      {lay.judul}
+                    </p>
+                    <p className="caption-4 font-mono num">
+                      {formatRupiah(lay.harga)} • {lay.estimasiHari} hari
+                    </p>
+                    <p className="caption-4 truncate">{lay.deliverables}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteLayanan(lay.id)}
+                    aria-label={`Hapus paket ${lay.judul}`}
+                    className="btn btn--danger btn--sm shrink-0"
+                  >
+                    <Trash size={14} weight="regular" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </BentoCard>
       </div>
 
       {/* Anonymous District Demand Opportunity Radar */}

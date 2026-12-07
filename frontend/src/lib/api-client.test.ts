@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { extractApiErrorMessage, resolveApiBaseUrl } from "./api-client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiFetch, extractApiErrorMessage, resolveApiBaseUrl } from "./api-client";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("api-client helpers", () => {
   it("prioritizes BACKEND_INTERNAL_URL and appends /api/v1 once", () => {
@@ -35,6 +39,17 @@ describe("api-client helpers", () => {
       "Validasi gagal."
     );
     expect(extractApiErrorMessage(null, 502)).toBe("HTTP Error 502");
+  });
+
+  it("rethrows live HTTP 4xx errors from Go backend without leaking into showcase fallback", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: false, error: { message: "Sesi kedaluwarsa dari Go." } }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    await expect(apiFetch("/etalase")).rejects.toThrow("Sesi kedaluwarsa dari Go.");
   });
 });
 

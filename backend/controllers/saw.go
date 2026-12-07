@@ -181,6 +181,16 @@ func CommitDecision(c *fiber.Ctx) error {
 				}).Error; err != nil {
 				return err
 			}
+			if err := tx.Model(&models.PenawaranJasa{}).
+				Where(`"permintaanId" = ? AND "kreatorId" = ?`, req.ReferensiID, terpilihID).
+				Update("status", "DITERIMA").Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&models.PenawaranJasa{}).
+				Where(`"permintaanId" = ? AND "kreatorId" != ? AND "status" = ?`, req.ReferensiID, terpilihID, "MENUNGGU").
+				Update("status", "DITOLAK").Error; err != nil {
+				return err
+			}
 		}
 
 		return nil

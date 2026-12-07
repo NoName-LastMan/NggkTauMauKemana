@@ -22,7 +22,7 @@ async function AuthContent({ mode }: { mode: "masuk" | "daftar" }) {
   return (
     <>
       <PublicNavbar currentUser={session} />
-      <main id="main" className="flex-1 py-12 lg:py-16 bg-studio-hero">
+      <main id="main" className="flex-1 py-8 sm:py-12 lg:py-14 halo-canvas">
         <div className="container-page">
           <AuthClient initialMode={mode} categories={categories} locations={locations} />
         </div>

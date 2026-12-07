@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Pasar Lokal Pintar",
     short_name: "Pasar Lokal",
     description:
-      "Etalase digital UMKM lokal, bursa kreator terukur, dan keputusan usaha berbasis metode SAW.",
+      "Marketplace UMKM Semarang tanpa komisi, direktori kreator lokal, dan rekomendasi pintar metode SAW.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F2F5F9",
-    theme_color: "#205295",
+    background_color: "#00033D",
+    theme_color: "#0033FF",
     lang: "id",
     icons: [
       {
@@ -25,4 +25,3 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
   };
 }
-

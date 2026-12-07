@@ -6,11 +6,14 @@ import {
   getPublicKategori,
   getPublicLokasi,
   getKreatorDashboard,
+  getKreatorLayanan,
   getKreatorList,
+  getOpenBriefsForKreator,
   type ApiKreatorDashboard,
 } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
 import { KreatorWorkspaceClient } from "@/components/kreator/KreatorWorkspaceClient";
+import { WorkspaceGreetingBanner } from "@/components/ui/BentoDashboardWidgets";
 import { SkeletonRows } from "@/components/ui/StateViews";
 
 export const metadata: Metadata = {
@@ -22,13 +25,15 @@ async function KreatorContent() {
   const { session, kreator } = await requireKreatorWorkspace();
   const token = (await getAuthToken()) || "";
 
-  const [categories, locations, kData, allCreators] = await Promise.all([
+  const [categories, locations, kData, allCreators, openBriefs, layananList] = await Promise.all([
     getPublicKategori("KREATOR").catch(() => []),
     getPublicLokasi().catch(() => []),
     getKreatorDashboard(token).catch(
       (): ApiKreatorDashboard => ({ activeBriefs: [], history: [], opportunityRadar: [] })
     ),
     getKreatorList().catch(() => []),
+    getOpenBriefsForKreator(token).catch(() => []),
+    getKreatorLayanan(token).catch(() => []),
   ]);
 
   const incomingRequests = kData.activeBriefs || [];
@@ -38,13 +43,17 @@ async function KreatorContent() {
   return (
     <AppShell user={session}>
       <div className="space-y-6">
-        <div className="space-y-1">
-          <h1 className="heading-3 text-[var(--color-ink)]">Ruang Kerja Kreator Lokal</h1>
-          <p className="body-6 text-[var(--color-ink-2)]">
-            Pantau daya saing profil di pencarian UMKM, kelola slot proyek, dan temukan kecamatan
-            dengan kebutuhan jasa tertinggi.
-          </p>
-        </div>
+        <WorkspaceGreetingBanner
+          userName={session.nama}
+          headline={kreator.namaStudio}
+          badgeText={
+            kreator.kapasitasTersedia ? "Slot Proyek Dibuka" : "Slot Proyek Ditutup"
+          }
+          subtitle="Pantau daya saing profil di pencarian UMKM, kelola slot proyek, dan temukan kecamatan dengan kebutuhan jasa tertinggi."
+          quote="Visual produk yang jujur dan tajam membantu UMKM lokal naik kelas."
+          actionLabel="Lihat Galeri Kreator"
+          actionHref="/kreator-lokal"
+        />
 
         <KreatorWorkspaceClient
           kreator={kreator}
@@ -64,6 +73,8 @@ async function KreatorContent() {
           locations={locations}
           opportunityRadar={opportunityRadar}
           history={history}
+          openBriefs={openBriefs}
+          layananList={layananList}
           peers={allCreators.map((c) => ({
             id: c.id,
             kategoriId: c.kategoriId,

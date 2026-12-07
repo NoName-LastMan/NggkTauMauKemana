@@ -15,7 +15,6 @@ import {
   Palette,
   Scales,
   SlidersHorizontal,
-  Sparkle,
   Table,
   TrendDown,
   TrendUp,
@@ -76,7 +75,7 @@ const CREATOR_RAW: Array<{
     meta: {
       estimasiHari: 2,
       lokasi: "Kec. Semarang Tengah",
-      foto: "/images/umkm-kuliner-sambal.jpg",
+      foto: "/images/kreator-food-shoot.jpg",
       spesialis: "Katalog Produk Bersih",
       kapasitas: true,
     },
@@ -100,7 +99,7 @@ const CREATOR_RAW: Array<{
     meta: {
       estimasiHari: 4,
       lokasi: "Kec. Banyumanik",
-      foto: "/images/umkm-kriya-fashion.jpg",
+      foto: "/images/umkm-kriya-rotan.jpg",
       spesialis: "Foto UMKM Pemula",
       kapasitas: true,
     },
@@ -415,27 +414,27 @@ export function LandingSawPlayground() {
       className="py-20 lg:py-26 border-t border-[var(--color-rule)] bg-studio-mist"
     >
       <div className="container-page relative z-10 space-y-7">
-        {/* Header + Dual-Mode Switcher */}
+        {/* Header + Friendly Smart Assistant Framing */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2 max-w-[62ch]">
-            <p className="caption-4 text-[var(--color-accent)] font-semibold uppercase tracking-wide">
-              Mesin Keputusan Transparan (SAW)
+            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--color-craft-subtle)] text-[var(--color-accent)] caption-4 font-bold">
+              <SlidersHorizontal size={13} weight="bold" aria-hidden="true" />
+              <span>Asisten Rekomendasi Mitra Pintar (Metode SAW)</span>
             </p>
             <h2 id="playground-heading" className="heading-2 text-[var(--color-ink)]">
-              Atur prioritas Anda, lihat mitra yang{" "}
-              <span className="text-[var(--color-accent)]">paling pas</span>
+              Pilih prioritas usaha Anda, asisten urutkan mitra paling cocok
             </h2>
-            <p className="body-3 text-[var(--color-ink-2)]">
-              Satu mesin adil untuk dua keputusan harian UMKM Semarang: memilih fotografer atau
-              desainer lokal serta membandingkan pemasok bahan baku.
+            <p className="body-6 text-[var(--color-ink-2)]">
+              Semudah memilih filter belanja untuk pemilik warung, lengkap dengan grafik radar dan
+              tabel rumus transparan satu klik bagi penguji.
             </p>
           </div>
 
-          {/* Scenario Switcher: Kreator vs Pemasok */}
+          {/* Scenario Switcher: Recessed Inner-Well Dock */}
           <div
             role="tablist"
             aria-label="Pilih simulasi keputusan SAW"
-            className="inline-flex p-1 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] self-start lg:self-auto shadow-[var(--shadow-card)]"
+            className="inline-flex p-1.5 rounded-[12px] fx-inner-well self-start lg:self-auto"
           >
             {(
               [
@@ -467,7 +466,7 @@ export function LandingSawPlayground() {
                           ? { duration: 0 }
                           : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
                       }
-                      className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--color-accent)]"
+                      className="absolute inset-0 rounded-[8px] fx-bevel-cobalt"
                     />
                   )}
                   <Icon size={16} weight={selected ? "fill" : "regular"} aria-hidden="true" className="relative z-10" />
@@ -504,7 +503,7 @@ export function LandingSawPlayground() {
                           ? { duration: 0 }
                           : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }
                       }
-                      className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--color-accent)]"
+                      className="absolute inset-0 rounded-[8px] fx-bevel-cobalt"
                     />
                   )}
                   <span className="relative z-10">{preset.label}</span>
@@ -523,14 +522,14 @@ export function LandingSawPlayground() {
           </button>
         </div>
 
-        {/* Main 12-Col Interactive Studio */}
+        {/* Main 12-Col Unified Interactive Software Studio (Brutalist Architectural Grid) */}
         <div
           data-kind="product"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-7 pt-5 border-t border-[var(--color-rule)] items-start"
+          className="brutalist-card rounded-[14px] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
         >
           {/* Left 5 Cols: Weight Sliders + Live Hard Constraints (BR-01) */}
-          <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className="surface-elevated p-5 sm:p-6 space-y-5">
+          <div className="lg:col-span-5 p-5 sm:p-7 bg-[var(--color-paper)] border-b lg:border-b-0 lg:border-r border-[var(--color-rule)] flex flex-col justify-between gap-6">
+            <div className="space-y-5">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--color-rule)]">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal
@@ -571,14 +570,14 @@ export function LandingSawPlayground() {
               )}
             </div>
 
-            {/* Interactive Hard Filter Box (BR-01 Live Demo) */}
-            <div className="surface-card p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-2.5">
+            {/* Interactive Hard Filter Section (1px hairline divider instead of nested box) */}
+            <div className="pt-5 border-t border-[var(--color-rule)] space-y-4">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <FunnelSimple size={17} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
                   <h3 className="body-4 text-[var(--color-ink)]">Uji Saringan Syarat Wajib</h3>
                 </div>
-                <span className="caption-4 font-mono num text-[var(--color-accent)]">
+                <span className="caption-4 font-mono num text-[var(--color-accent)] font-semibold">
                   {evaluation.ranked.length} lolos / {evaluation.excluded.length} gugur
                 </span>
               </div>
@@ -595,10 +594,10 @@ export function LandingSawPlayground() {
                           aria-pressed={maxBudget === val}
                           onClick={() => setMaxBudget(val)}
                           className={cn(
-                            "min-h-[34px] px-2 rounded-[8px] border caption-4 font-mono num cursor-pointer transition-colors",
+                            "min-h-[36px] px-2 rounded-[var(--radius-input)] border caption-4 font-mono num cursor-pointer transition-colors",
                             maxBudget === val
                               ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-semibold"
-                              : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)]"
+                              : "border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)]"
                           )}
                         >
                           {val === 300000 ? "Semua" : formatRupiah(val)}
@@ -617,10 +616,10 @@ export function LandingSawPlayground() {
                           aria-pressed={maxDeadlineDays === days}
                           onClick={() => setMaxDeadlineDays(days)}
                           className={cn(
-                            "min-h-[34px] px-2 rounded-[8px] border caption-4 font-mono num cursor-pointer transition-colors",
+                            "min-h-[36px] px-2 rounded-[var(--radius-input)] border caption-4 font-mono num cursor-pointer transition-colors",
                             maxDeadlineDays === days
                               ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-semibold"
-                              : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)]"
+                              : "border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)]"
                           )}
                         >
                           Maks {days} hari
@@ -640,10 +639,10 @@ export function LandingSawPlayground() {
                         aria-pressed={maxDeliveryDays === days}
                         onClick={() => setMaxDeliveryDays(days)}
                         className={cn(
-                          "min-h-[34px] px-2 rounded-[8px] border caption-4 font-mono num cursor-pointer transition-colors",
+                          "min-h-[36px] px-2 rounded-[var(--radius-input)] border caption-4 font-mono num cursor-pointer transition-colors",
                           maxDeliveryDays === days
                             ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-semibold"
-                            : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)]"
+                            : "border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)]"
                         )}
                       >
                         Maks {days} hari
@@ -654,20 +653,20 @@ export function LandingSawPlayground() {
               )}
 
               <p className="caption-4 text-[var(--color-muted)]">
-                Kandidat yang tidak memenuhi syarat anggaran, tenggat, atau stok langsung dipisahkan
-                sebelum perhitungan skor dimulai.
+                Kandidat yang melewati batas anggaran, tenggat, atau ketersediaan stok dipisahkan
+                sebelum normalisasi skor dimulai.
               </p>
             </div>
           </div>
 
-          {/* Right 7 Cols: View Switcher + Insight + Cards / Radar / Matrix */}
-          <div className="lg:col-span-7 flex flex-col gap-4">
-            {/* View Tabs + Legend */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Right 7 Cols: View Switcher + Insight + Live Spring Ranked Cards / Radar / Matrix */}
+          <div className="lg:col-span-7 p-5 sm:p-7 bg-[var(--color-paper-elevated)] flex flex-col gap-5">
+            {/* Gliding View Tabs + Legend */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--color-rule)]">
               <div
                 role="tablist"
                 aria-label="Mode tampilan hasil SAW"
-                className="inline-flex flex-wrap gap-1.5"
+                className="inline-flex p-1 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)]"
               >
                 {(
                   [
@@ -686,14 +685,21 @@ export function LandingSawPlayground() {
                       aria-selected={selected}
                       onClick={() => setView(t.id)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
+                        "relative inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-[6px] body-5 cursor-pointer transition-colors",
                         selected
-                          ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)] font-semibold"
-                          : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
+                          ? "text-[var(--color-paper-elevated)] font-semibold"
+                          : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
                       )}
                     >
-                      <Icon size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" />
-                      <span>{t.label}</span>
+                      {selected && (
+                        <motion.span
+                          layoutId={prefersReduced ? undefined : "saw-view-tab-pill"}
+                          transition={{ duration: prefersReduced ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+                          className="absolute inset-0 rounded-[6px] bg-[var(--color-ink)]"
+                        />
+                      )}
+                      <Icon size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" className="relative z-10" />
+                      <span className="relative z-10">{t.label}</span>
                     </button>
                   );
                 })}
@@ -717,7 +723,7 @@ export function LandingSawPlayground() {
             {winnerInsight && topCandidate && runnerUp && (
               <div className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-4 py-4 space-y-3">
                 <div className="flex items-start gap-2.5">
-                  <Sparkle
+                  <Scales
                     size={18}
                     weight="fill"
                     aria-hidden="true"
@@ -765,23 +771,29 @@ export function LandingSawPlayground() {
                           onClick={handleTryTippingPoint}
                           className="btn btn--secondary btn--sm"
                         >
-                          Coba Geser ke Titik Balik
+                          Uji Titik Balik
                         </button>
                       )}
                     </div>
                   </div>
 
                   <div className="h-2 w-full rounded-full bg-[var(--surface-elevated)] overflow-hidden">
-                    <div
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleX: Math.max(0.08, sensitivity.stabilityPercent / 100) }}
+                      transition={{
+                        duration: prefersReduced ? 0 : 0.32,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      style={{ transformOrigin: "left" }}
                       className={cn(
-                        "h-full rounded-full transition-all duration-300",
+                        "h-full w-full rounded-full",
                         sensitivity.status === "STABIL"
                           ? "bg-[var(--color-success)]"
                           : sensitivity.status === "CUKUP_STABIL"
                           ? "bg-[var(--color-accent)]"
                           : "bg-[var(--color-amber)]"
                       )}
-                      style={{ width: `${Math.max(8, sensitivity.stabilityPercent)}%` }}
                     />
                   </div>
 
@@ -824,18 +836,18 @@ export function LandingSawPlayground() {
 
                   return (
                     <motion.div
-                      layout={!prefersReduced}
+                      layout={prefersReduced ? false : "position"}
                       key={`${mode}-${row.alternative.id}`}
                       transition={
                         prefersReduced
                           ? { duration: 0 }
-                          : { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+                          : { type: "spring", stiffness: 420, damping: 34 }
                       }
                       className={cn(
                         "rounded-[var(--radius-card)] border p-4 flex flex-col gap-3 transition-colors",
                         isTop
-                          ? "border-[var(--color-accent)] bg-[var(--surface-elevated)] shadow-[var(--shadow-elevated)]"
-                          : "border-[var(--color-rule)] bg-[var(--surface-elevated)] shadow-[var(--shadow-card)]"
+                          ? "border-[var(--color-accent)] bg-[var(--color-paper)]"
+                          : "border-[var(--color-rule)] bg-[var(--color-paper-elevated)]"
                       )}
                     >
                       <div className="flex items-center justify-between gap-3">
@@ -853,7 +865,7 @@ export function LandingSawPlayground() {
                                 className={cn(
                                   "absolute top-1 left-1 px-1.5 py-0.5 rounded-[4px] font-mono text-[10px] font-bold num",
                                   isTop
-                                    ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                                    ? "bg-[var(--brutal-citron)] text-[var(--brutal-citron-ink)] border border-[var(--brutal-citron-border)]"
                                     : "bg-[var(--color-ink)] text-[var(--color-paper)]"
                                 )}
                               >
@@ -865,7 +877,7 @@ export function LandingSawPlayground() {
                               className={cn(
                                 "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-mono text-sm font-semibold num",
                                 isTop
-                                  ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                                  ? "fx-citron-badge rounded-[10px]"
                                   : "bg-[var(--color-paper-2)] border border-[var(--color-rule)] text-[var(--color-ink)]"
                               )}
                             >
@@ -879,7 +891,7 @@ export function LandingSawPlayground() {
                                 {row.alternative.name}
                               </p>
                               {isTop && (
-                                <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] caption-4 font-semibold">
+                                <span className="px-2 py-0.5 rounded-[6px] fx-citron-badge caption-4 font-bold">
                                   Paling Cocok
                                 </span>
                               )}
@@ -939,7 +951,7 @@ export function LandingSawPlayground() {
                                 width: `${Math.max(0, b.contribution * 100)}%`,
                                 backgroundColor: segmentColors[idx % segmentColors.length],
                               }}
-                              className="h-full transition-all duration-300"
+                              className="h-full transition-opacity duration-300"
                               title={`${b.label}: +${Math.round(b.contribution * 100)} poin`}
                             />
                           ))}

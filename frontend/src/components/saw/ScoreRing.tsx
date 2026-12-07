@@ -44,7 +44,7 @@ export function ScoreRing({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={offset}
-          className="transition-all duration-300"
+          className="transition-[stroke-dashoffset] duration-300"
         />
       </svg>
       <span

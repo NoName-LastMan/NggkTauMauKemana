@@ -409,10 +409,23 @@ func RespondToAssignedBrief(c *fiber.Ctx) error {
 	}
 
 	if aksi == "TOLAK" {
-		if err := config.DB.Model(&brief).Updates(map[string]interface{}{
-			"kreatorTerpilihId": nil,
-			"status":            "MENINJAU",
-		}).Error; err != nil {
+		err := config.DB.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Model(&brief).Updates(map[string]interface{}{
+				"kreatorTerpilihId": nil,
+				"status":            "MENINJAU",
+			}).Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&models.PenawaranJasa{}).
+				Where(`"permintaanId" = ? AND "kreatorId" = ?`, brief.ID, kreator.ID).
+				Update("status", "DITOLAK").Error; err != nil {
+				return err
+			}
+			return tx.Model(&models.PenawaranJasa{}).
+				Where(`"permintaanId" = ? AND "kreatorId" != ? AND "status" = ?`, brief.ID, kreator.ID, "DITOLAK").
+				Update("status", "MENUNGGU").Error
+		})
+		if err != nil {
 			return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memperbarui status permintaan jasa.")
 		}
 		config.DB.Where(`"id" = ?`, brief.ID).First(&brief)

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getEtalaseDetail, type ApiUmkm } from "@/lib/api-client";
+import { isValidStorefrontTheme } from "@/lib/storefront-themes";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { EtalaseDetailClient } from "@/components/etalase/EtalaseDetailClient";
@@ -34,12 +35,23 @@ export async function generateMetadata({
   };
 }
 
-async function EtalaseDetailLoader({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const [session, umkm] = await Promise.all([
+async function EtalaseDetailLoader({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ tema?: string }>;
+}) {
+  const [{ slug }, resolvedSearch, session] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve(undefined),
     getSession(),
-    getEtalaseDetail(slug).catch(() => null),
   ]);
+  const umkm = await getEtalaseDetail(slug).catch(() => null);
+  const previewTheme =
+    resolvedSearch?.tema && isValidStorefrontTheme(resolvedSearch.tema)
+      ? resolvedSearch.tema
+      : undefined;
 
   // BR-08: Only verified UMKM storefronts can be viewed publicly
   if (!umkm || umkm.statusVerifikasi !== "TERVERIFIKASI") {
@@ -96,6 +108,9 @@ async function EtalaseDetailLoader({ params }: { params: Promise<{ slug: string 
               namaUsaha: umkm.namaUsaha,
               deskripsi: umkm.deskripsi,
               kategoriNama: umkm.kategori?.nama || "-",
+              kategoriSlug: umkm.kategori?.slug || "",
+              temaEtalase: previewTheme ?? umkm.temaEtalase,
+              isThemePreview: Boolean(previewTheme),
               lokasiNama: umkm.lokasi?.nama || "-",
               alamatLengkap: umkm.alamatLengkap,
               jamBuka: umkm.jamBuka,
@@ -119,13 +134,15 @@ async function EtalaseDetailLoader({ params }: { params: Promise<{ slug: string 
 
 export default function EtalaseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ tema?: string }>;
 }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Suspense fallback={<PublicNavbarSkeleton />}>
-        <EtalaseDetailLoader params={params} />
+        <EtalaseDetailLoader params={params} searchParams={searchParams} />
       </Suspense>
       <FooterMast />
     </div>

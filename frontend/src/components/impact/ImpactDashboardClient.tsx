@@ -142,37 +142,37 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
         </div>
       </div>
 
-      {/* Primary KPI Grid */}
+      {/* Primary Mercury-Style 1px Divided KPI Strip */}
       <section
         aria-label="Metrik dampak utama ekosistem"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        className="kpi-strip kpi-strip--4"
       >
-        <div className="surface-elevated p-5 space-y-3">
+        <div className="p-5 sm:p-6 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="caption-1">UMKM Aktif Terverifikasi</span>
             <Storefront size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
-          <p className="heading-2 font-mono num text-[var(--color-ink)]">{data.umkmAktif}</p>
+          <p className="heading-3 font-mono num text-[var(--color-ink)]">{data.umkmAktif}</p>
           <p className="caption-4">
-            <span className="num">{data.umkmMenunggu}</span> pengajuan masih menunggu kurasi admin
+            <span className="num">{data.umkmMenunggu}</span> pengajuan menunggu kurasi admin
           </p>
         </div>
 
-        <div className="surface-elevated p-5 space-y-3">
+        <div className="p-5 sm:p-6 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="caption-1">Kreator Lokal Aktif</span>
-            <Palette size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <Palette size={20} weight="regular" aria-hidden="true" className="text-[var(--color-craft)]" />
           </div>
-          <p className="heading-2 font-mono num text-[var(--color-ink)]">{data.kreatorAktif}</p>
+          <p className="heading-3 font-mono num text-[var(--color-ink)]">{data.kreatorAktif}</p>
           <p className="caption-4">Fotografer, desainer kemasan, &amp; konten kreator</p>
         </div>
 
-        <div className="surface-elevated p-5 space-y-3">
+        <div className="p-5 sm:p-6 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="caption-1">Permintaan Jasa Terpenuhi</span>
-            <Handshake size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <Handshake size={20} weight="regular" aria-hidden="true" className="text-[var(--color-success)]" />
           </div>
-          <p className="heading-2 font-mono num text-[var(--color-ink)]">
+          <p className="heading-3 font-mono num text-[var(--color-ink)]">
             {data.permintaanTerpenuhi}
             <span className="text-[var(--text-lg)] text-[var(--color-muted)] font-normal">
               /{data.permintaanTotal}
@@ -180,16 +180,16 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
           </p>
           <p className="caption-4">
             Tingkat kecocokan terproses:{" "}
-            <span className="num font-semibold text-[var(--color-accent)]">{fulfillmentRate}%</span>
+            <span className="num font-semibold text-[var(--color-success)]">{fulfillmentRate}%</span>
           </p>
         </div>
 
-        <div className="surface-elevated p-5 space-y-3">
+        <div className="p-5 sm:p-6 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="caption-1">Total Kunjungan Etalase</span>
             <Eye size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
           </div>
-          <p className="heading-2 font-mono num text-[var(--color-ink)]">
+          <p className="heading-3 font-mono num text-[var(--color-ink)]">
             {data.totalKunjungan.toLocaleString("id-ID")}
           </p>
           <p className="caption-4">Kunjungan via direktori &amp; pemindaian QR</p>
@@ -332,8 +332,7 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
               className="w-full h-auto"
             >
               <title id="svg-kat-title">
-                Distribusi {chartMetric === "kunjungan" ? "kunjungan etalase" : "jumlah UMKM aktif"}{" "}
-                berdasarkan kategori usaha
+                {`Distribusi ${chartMetric === "kunjungan" ? "kunjungan etalase" : "jumlah UMKM aktif"} berdasarkan kategori usaha`}
               </title>
               {/* Subtle vertical guide gridlines */}
               {[0.25, 0.5, 0.75, 1].map((step) => (
@@ -516,14 +515,14 @@ export function ImpactDashboardClient({ data }: { data: ImpactSummaryData }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <BeforeAfterSlider
-            beforeSrc="/images/umkm-kuliner-sambal.jpg"
+            beforeSrc="/images/umkm-sambal-sebelum.jpg"
             beforeAlt="Foto dokumentasi awal toples olahan kuliner sebelum penataan kemasan"
             beforeLabel="Dokumentasi Awal"
-            afterSrc="/images/creator-packaging-design.jpg"
-            afterAlt="Konsep kemasan kraft, label rapi, dan pita tenun rancangan desainer lokal"
-            afterLabel="Arahan Desain Kemasan"
+            afterSrc="/images/umkm-kuliner-sambal.jpg"
+            afterAlt="Toples Dapur Sambal Bu Sari setelah ditata ulang bersama kreator desain dan foto Semarang"
+            afterLabel="Sesudah Dibantu Kreator"
             title="Peningkatan Identitas Kemasan Olahan Kuliner"
-            caption="Desain label dan pouch siap pajang membantu usaha rumahan tampil makin meyakinkan di katalog daring."
+            caption="Geser pembagi tengah untuk membandingkan"
           />
           <BeforeAfterSlider
             beforeSrc="/images/umkm-kriya-fashion.jpg"

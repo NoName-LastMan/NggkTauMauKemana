@@ -4,8 +4,14 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
-import { getPermintaanDetail, getKreatorList, type ApiPermintaanJasa } from "@/lib/api-client";
+import {
+  getBriefPenawaran,
+  getPermintaanDetail,
+  getKreatorList,
+  type ApiPermintaanJasa,
+} from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
+import { BriefProposalsPanel } from "@/components/kreator/BriefProposalsPanel";
 import { SawDecisionStudio } from "@/components/saw/SawDecisionStudio";
 import { SkeletonRows } from "@/components/ui/StateViews";
 import { formatRupiah } from "@/lib/validators";
@@ -45,7 +51,10 @@ async function RekomendasiKreatorContent({
     }
   }
 
-  const kreators = await getKreatorList().catch(() => []);
+  const [kreators, proposals] = await Promise.all([
+    getKreatorList().catch(() => []),
+    getBriefPenawaran(id, token).catch(() => []),
+  ]);
 
   // Mandatory category & capacity/deadline filtering BEFORE scoring
   const alternatives: SawAlternative<Record<string, string | number>>[] = kreators
@@ -136,6 +145,12 @@ async function RekomendasiKreatorContent({
             Tenggat {permintaan.tenggatHari} hari)
           </p>
         </div>
+
+        <BriefProposalsPanel
+          briefId={permintaan.id}
+          briefStatus={permintaan.status}
+          proposals={proposals}
+        />
 
         <SawDecisionStudio
           masalahJudul={`Pemilihan Kreator: ${permintaan.kategoriJasa}`}

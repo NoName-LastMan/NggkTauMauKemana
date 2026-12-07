@@ -65,6 +65,7 @@ type Umkm struct {
 	JamBuka          string    `gorm:"column:jamBuka" json:"jamBuka"`
 	Kontak           string    `gorm:"column:kontak" json:"kontak"`
 	FotoSampul       string    `gorm:"column:fotoSampul" json:"fotoSampul"`
+	TemaEtalase      string    `gorm:"column:temaEtalase;default:cobalt" json:"temaEtalase"`
 	StatusVerifikasi string    `gorm:"column:statusVerifikasi" json:"statusVerifikasi"` // MENUNGGU | TERVERIFIKASI | DITOLAK
 	CatatanAdmin     *string   `gorm:"column:catatanAdmin" json:"catatanAdmin"`
 	JumlahKunjungan  int       `gorm:"column:jumlahKunjungan" json:"jumlahKunjungan"`

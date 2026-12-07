@@ -9,7 +9,6 @@ import {
   CalendarCheck,
   Clock,
   MagnifyingGlass,
-  MapPin,
   SlidersHorizontal,
   Star,
   WhatsappLogo,
@@ -209,56 +208,50 @@ export function KreatorDirectoryClient({
 
             return (
               <motion.article
-                layout={!prefersReduced}
+                layout={prefersReduced ? false : "position"}
                 key={k.id}
                 transition={
                   prefersReduced
                     ? { duration: 0 }
-                    : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+                    : { type: "spring", stiffness: 380, damping: 34 }
                 }
-                className="surface-interactive overflow-hidden flex flex-col"
+                className="group surface-interactive cv-auto overflow-hidden flex flex-col"
               >
-                <div className="relative aspect-[4/3] bg-[var(--color-paper-2)] overflow-hidden">
+                <div className="card-media-frame aspect-[4/3]">
                   <Image
                     src={cover}
                     alt={`${coverCaption} oleh ${k.namaStudio}`}
                     fill
                     sizes="(min-width: 1024px) 32vw, (min-width: 768px) 48vw, 100vw"
-                    className="object-cover"
+                    className="object-cover card-media-img"
                   />
                   <span
                     className={cn(
-                      "absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold shadow-[var(--shadow-card)]",
+                      "absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold",
                       k.kapasitasTersedia
                         ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)]"
-                        : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)]"
+                        : "border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-ink-2)]"
                     )}
                   >
-                    <span
+                    <CalendarCheck
+                      size={13}
+                      weight={k.kapasitasTersedia ? "fill" : "regular"}
                       aria-hidden="true"
-                      className={cn(
-                        "h-2 w-2 rounded-full",
-                        k.kapasitasTersedia ? "bg-[var(--color-success)]" : "bg-[var(--color-muted)]"
-                      )}
                     />
                     <span>
-                      {k.kapasitasTersedia ? "Slot Tersedia Minggu Ini" : "Slot Sedang Penuh"}
+                      {k.kapasitasTersedia ? "Slot Tersedia" : "Slot Penuh"}
                     </span>
-                  </span>
-
-                  <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono text-xs font-semibold text-[var(--color-ink)] num shadow-[var(--shadow-card)]">
-                    Mulai {formatRupiah(k.hargaMulai)}
                   </span>
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="caption-4 px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] truncate">
+                    <div className="flex items-center justify-between gap-2 caption-4">
+                      <span className="font-semibold text-[var(--color-craft)] truncate">
                         {k.kategori?.nama || "Jasa Kreatif"}
                       </span>
-                      <span className="inline-flex items-center gap-1 caption-4 font-mono num font-semibold text-[var(--color-ink)] shrink-0">
-                        <Star size={14} weight="fill" aria-hidden="true" className="text-[var(--color-amber)]" />
+                      <span className="inline-flex items-center gap-1 font-mono num font-semibold text-[var(--color-ink)] shrink-0">
+                        <Star size={14} weight="fill" aria-hidden="true" className="text-[var(--color-craft)]" />
                         <span>{k.ratingHistori.toFixed(1)}</span>
                       </span>
                     </div>
@@ -266,25 +259,34 @@ export function KreatorDirectoryClient({
                     <h2 className="title-1 text-[var(--color-ink)]">{k.namaStudio}</h2>
                     <p className="body-6 text-[var(--color-ink-2)] line-clamp-2">{k.bio}</p>
 
-                    {k.portofolio && k.portofolio.length > 0 && (
-                      <div className="rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-paper-2)] px-3 py-2 space-y-0.5">
-                        <p className="caption-4 text-[var(--color-ink)] font-semibold truncate">
-                          Karya unggulan: {k.portofolio[0].judul}
+                    {k.layanan && k.layanan.length > 0 ? (
+                      <div className="pt-2 border-t border-[var(--color-rule)] space-y-1">
+                        <p className="caption-4 text-[var(--color-accent)] font-semibold truncate">
+                          Paket: {k.layanan[0].judul}
                         </p>
-                        <p className="caption-4 line-clamp-1">{k.portofolio[0].ringkasan}</p>
+                        <p className="caption-4 text-[var(--color-muted)] truncate">
+                          {k.layanan[0].deliverables}
+                        </p>
                       </div>
+                    ) : (
+                      k.portofolio &&
+                      k.portofolio.length > 0 && (
+                        <p className="pt-2 border-t border-[var(--color-rule)] caption-4 text-[var(--color-ink-2)] truncate">
+                          <strong className="text-[var(--color-ink)]">Karya:</strong>{" "}
+                          {k.portofolio[0].judul}
+                        </p>
+                      )
                     )}
                   </div>
 
                   <div className="pt-3.5 border-t border-[var(--color-rule)] space-y-3">
                     <div className="flex items-center justify-between gap-2 caption-4 text-[var(--color-ink-2)]">
-                      <span className="inline-flex items-center gap-1.5 min-w-0">
-                        <MapPin size={14} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0" />
-                        <span className="truncate">{k.lokasi?.nama || "Semarang"}</span>
+                      <span className="body-4 font-mono num text-[var(--color-ink)]">
+                        Mulai {formatRupiah(k.hargaMulai)}
                       </span>
                       <span className="inline-flex items-center gap-1 shrink-0 font-mono num">
                         <Clock size={14} weight="regular" aria-hidden="true" />
-                        <span>Estimasi {k.estimasiHari} hari</span>
+                        <span>{k.estimasiHari} hari, {k.lokasi?.nama || "Semarang"}</span>
                       </span>
                     </div>
 
@@ -294,7 +296,7 @@ export function KreatorDirectoryClient({
                         className="btn btn--primary btn--sm flex-1"
                       >
                         <span>Ajukan Brief</span>
-                        <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
+                        <ArrowUpRight size={15} weight="bold" className="m-arrow" aria-hidden="true" />
                       </Link>
                       <Link
                         href="/#simulasi-saw"
@@ -308,7 +310,7 @@ export function KreatorDirectoryClient({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Hubungi ${k.namaStudio} lewat WhatsApp`}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-success)] hover:border-[var(--color-success)] transition-colors"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-success)] hover:border-[var(--color-success)] transition-colors"
                       >
                         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
                       </a>

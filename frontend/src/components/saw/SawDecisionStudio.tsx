@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
   ArrowCounterClockwise,
   WarningCircle,
-  Sparkle,
   Scales,
   FileText,
   WhatsappLogo,
@@ -380,7 +379,7 @@ export function SawDecisionStudio({
           role="status"
           className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-4 flex items-start gap-2.5 text-[var(--color-ink)] body-6"
         >
-          <Sparkle
+          <SlidersHorizontal
             size={18}
             weight="fill"
             aria-hidden="true"
@@ -591,7 +590,7 @@ export function SawDecisionStudio({
             {headToHead && topCandidate && runnerUp && (
               <div className="rounded-[var(--radius-card)] border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <Sparkle
+                  <Scales
                     size={18}
                     weight="fill"
                     aria-hidden="true"
@@ -670,18 +669,24 @@ export function SawDecisionStudio({
                   </div>
                 </div>
 
-                {/* Visual Stability Bar */}
+                {/* Visual Stability Bar (GPU scaleX) */}
                 <div className="h-2 w-full rounded-full bg-[var(--surface-elevated)] overflow-hidden">
-                  <div
+                  <motion.div
+                    initial={false}
+                    animate={{ scaleX: Math.max(0.08, sensitivity.stabilityPercent / 100) }}
+                    transition={{
+                      duration: prefersReduced ? 0 : 0.32,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{ transformOrigin: "left" }}
                     className={cn(
-                      "h-full rounded-full transition-all duration-300",
+                      "h-full w-full rounded-full",
                       sensitivity.status === "STABIL"
                         ? "bg-[var(--color-success)]"
                         : sensitivity.status === "CUKUP_STABIL"
                         ? "bg-[var(--color-accent)]"
                         : "bg-[var(--color-amber)]"
                     )}
-                    style={{ width: `${Math.max(8, sensitivity.stabilityPercent)}%` }}
                   />
                 </div>
               </div>
@@ -692,7 +697,7 @@ export function SawDecisionStudio({
               <div
                 role="tablist"
                 aria-label="Mode tampilan analisis SAW"
-                className="inline-flex flex-wrap gap-1.5"
+                className="inline-flex p-1 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)]"
               >
                 {(
                   [
@@ -711,14 +716,21 @@ export function SawDecisionStudio({
                       aria-selected={selected}
                       onClick={() => setStudioView(t.id)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[var(--radius-input)] border body-5 cursor-pointer transition-colors",
+                        "relative inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-[8px] body-5 cursor-pointer transition-colors",
                         selected
-                          ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)] font-semibold"
-                          : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
+                          ? "text-[var(--color-ink)] font-bold"
+                          : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
                       )}
                     >
-                      <Icon size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" />
-                      <span>{t.label}</span>
+                      {selected && (
+                        <motion.span
+                          layoutId={prefersReduced ? undefined : "saw-studio-view-pill"}
+                          transition={{ duration: prefersReduced ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+                          className="absolute inset-0 rounded-[8px] bg-attitude-pill"
+                        />
+                      )}
+                      <Icon size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" className="relative z-10" />
+                      <span className="relative z-10">{t.label}</span>
                     </button>
                   );
                 })}
@@ -760,18 +772,18 @@ export function SawDecisionStudio({
 
                 return (
                   <motion.article
-                    layout={!prefersReduced}
+                    layout={prefersReduced ? false : "position"}
                     key={row.alternative.id}
                     transition={
                       prefersReduced
                         ? { duration: 0 }
-                        : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+                        : { type: "spring", stiffness: 420, damping: 34 }
                     }
                     className={cn(
-                      "rounded-[var(--radius-card)] border bg-[var(--surface-elevated)] p-5 space-y-4 transition-shadow",
+                      "rounded-[var(--radius-card)] border bg-[var(--color-paper-elevated)] p-5 space-y-4 transition-colors",
                       isTop
-                        ? "border-[var(--color-accent)] shadow-[var(--shadow-elevated)]"
-                        : "border-[var(--color-rule)] shadow-[var(--shadow-card)]"
+                        ? "border-[var(--color-accent)] shadow-[var(--shadow-card)]"
+                        : "border-[var(--color-rule)]"
                     )}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

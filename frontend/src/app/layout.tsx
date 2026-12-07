@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Suspense } from "react";
+import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { CommandPalette } from "@/components/ui/CommandPalette";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { WhatsAppBagDrawer } from "@/components/bag/WhatsAppBagDrawer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,23 +19,22 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: "Pasar Lokal Pintar | Etalase UMKM dan Keputusan Usaha Terukur",
+  title: "Pasar Lokal Pintar | Marketplace UMKM & Kreator Semarang",
   description:
-    "Platform penghubung UMKM lokal, pembeli sekitar, dan kreator kreatif lokal dengan etalase digital serta rekomendasi metode SAW yang dapat ditelusuri.",
+    "Belanja langsung dari UMKM tetangga Semarang tanpa komisi perantara, temukan kreator produk lokal, dan pilih mitra usaha secara cerdas.",
   openGraph: {
-    title: "Pasar Lokal Pintar | Etalase UMKM dan Keputusan Usaha Terukur",
+    title: "Pasar Lokal Pintar | Marketplace UMKM & Kreator Semarang",
     description:
-      "Etalase digital UMKM lokal, bursa kreator terukur, dan keputusan supplier berbasis metode SAW.",
+      "Marketplace etalase UMKM lokal Semarang, direktori kreator kreatif, dan asisten keputusan berbasis metode SAW.",
     locale: "id_ID",
     type: "website",
     images: [
@@ -46,9 +48,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pasar Lokal Pintar | Etalase UMKM dan Keputusan Usaha Terukur",
+    title: "Pasar Lokal Pintar | Marketplace UMKM & Kreator Semarang",
     description:
-      "Etalase digital UMKM lokal, bursa kreator terukur, dan keputusan supplier berbasis metode SAW.",
+      "Marketplace etalase UMKM lokal Semarang, direktori kreator kreatif, dan asisten keputusan berbasis metode SAW.",
     images: ["/images/hero-umkm-kopi.jpg"],
   },
 };
@@ -61,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${plusJakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <a className="skip-link" href="#main">
@@ -69,6 +71,10 @@ export default function RootLayout({
         </a>
         <MotionProvider>
           {children}
+          <Suspense fallback={null}>
+            <MobileBottomNav />
+            <WhatsAppBagDrawer />
+          </Suspense>
           <CommandPalette />
         </MotionProvider>
       </body>

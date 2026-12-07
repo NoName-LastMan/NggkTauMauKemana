@@ -1,7 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
-  <rect width="36" height="36" rx="9" fill="#205295"/>
-  <path d="M8.5 14.5C8.5 11.7386 10.7386 9.5 13.5 9.5H22.5C25.2614 9.5 27.5 11.7386 27.5 14.5V16H8.5V14.5Z" fill="#FFFFFF"/>
-  <path d="M10.5 18.5H25.5V23.5C25.5 25.1569 24.1569 26.5 22.5 26.5H13.5C11.8431 26.5 10.5 25.1569 10.5 23.5V18.5Z" stroke="#FFFFFF" stroke-width="2"/>
-  <circle cx="18" cy="22.5" r="1.75" fill="#AFD3E2"/>
+  <defs>
+    <linearGradient id="plpMarkGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0600AB" />
+      <stop offset="100%" stop-color="#0033FF" />
+    </linearGradient>
+  </defs>
+  <rect width="36" height="36" rx="10" fill="url(#plpMarkGrad)" />
+  <path
+    d="M6.75 14.25L9.5 8.75H26.5L29.25 14.25"
+    stroke="#FCFDFF"
+    stroke-width="2.1"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M6.75 14.25C6.75 16.25 8.4 17.85 10.4 17.85C12.4 17.85 14.05 16.25 14.05 14.25C14.05 16.25 15.7 17.85 17.7 17.85C19.7 17.85 21.35 16.25 21.35 14.25C21.35 16.25 23 17.85 25 17.85C27.25 17.85 29.25 16.25 29.25 14.25"
+    stroke="#FCFDFF"
+    stroke-width="2.1"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M9 17.85V27H27V17.85"
+    stroke="#FCFDFF"
+    stroke-width="2.1"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M18 27V21.75M18 21.75C18 20.4 19.1 19.3 20.45 19.3C20.45 20.65 19.35 21.75 18 21.75ZM18 23.1C18 21.75 16.9 20.65 15.55 20.65C15.55 22 16.65 23.1 18 23.1Z"
+    stroke="#F2E6EE"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>
-

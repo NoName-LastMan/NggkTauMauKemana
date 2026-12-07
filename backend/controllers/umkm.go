@@ -80,6 +80,7 @@ type UpdateEtalaseRequest struct {
 	JamBuka       string `json:"jamBuka"`
 	Kontak        string `json:"kontak"`
 	FotoSampul    string `json:"fotoSampul"`
+	TemaEtalase   string `json:"temaEtalase"`
 	KategoriID    string `json:"kategoriId"`
 	LokasiID      string `json:"lokasiId"`
 }
@@ -125,6 +126,10 @@ func UpdateProfilEtalase(c *fiber.Ctx) error {
 	}
 	if strings.TrimSpace(req.FotoSampul) != "" {
 		updates["fotoSampul"] = sanitizeLocalImagePath(req.FotoSampul, "/images/hero-umkm-kopi.jpg")
+	}
+	switch strings.TrimSpace(req.TemaEtalase) {
+	case "cobalt", "midnight", "kuliner", "minimalis", "brutalist", "brutalist-noir", "brutalist-lime", "sky", "nusantara", "matcha-atelier":
+		updates["temaEtalase"] = strings.TrimSpace(req.TemaEtalase)
 	}
 	if req.KategoriID != "" {
 		updates["kategoriId"] = req.KategoriID

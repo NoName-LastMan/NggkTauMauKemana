@@ -83,6 +83,7 @@ model Umkm {
   jamBuka          String
   kontak           String           // WhatsApp/Telepon — BR-06 tanpa pembayaran sistem
   fotoSampul       String
+  temaEtalase      String           @default("cobalt") // "cobalt" | "midnight" | "kuliner" | "minimalis"
   statusVerifikasi StatusVerifikasi @default(MENUNGGU)
   catatanAdmin     String?
   jumlahKunjungan  Int              @default(0)

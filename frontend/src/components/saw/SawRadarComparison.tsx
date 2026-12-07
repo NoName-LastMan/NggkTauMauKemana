@@ -227,13 +227,13 @@ export function SawRadarComparison<T>({
           {/* Legend Pills */}
           <div className="flex flex-wrap items-center justify-center gap-3 caption-4">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-semibold">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[var(--color-accent)]" />
+              <Trophy size={13} weight="fill" aria-hidden="true" />
               <span>
                 #1 {primary.alternative.name} ({Math.round(primary.score * 100)}%)
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-success-subtle)] text-[var(--color-success)] font-semibold">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[var(--color-success)]" />
+              <ArrowsLeftRight size={13} weight="regular" aria-hidden="true" />
               <span>
                 #{challenger.rank} {challenger.alternative.name} ({Math.round(challenger.score * 100)}%)
               </span>
@@ -279,7 +279,7 @@ export function SawRadarComparison<T>({
                 </div>
                 <div className="h-2 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[var(--color-accent)] transition-all duration-300"
+                    className="h-full rounded-full bg-[var(--color-accent)] transition-opacity duration-300"
                     style={{ width: `${Math.max(6, Math.round(row.primaryNorm * 100))}%` }}
                   />
                 </div>
@@ -296,7 +296,7 @@ export function SawRadarComparison<T>({
                 </div>
                 <div className="h-2 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[var(--color-success)] transition-all duration-300"
+                    className="h-full rounded-full bg-[var(--color-success)] transition-opacity duration-300"
                     style={{ width: `${Math.max(6, Math.round(row.challengerNorm * 100))}%` }}
                   />
                 </div>

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { signSessionToken } from "./auth/token";
 import {
   authenticateShowcaseAccount,
+  registerShowcaseAccount,
   resetShowcaseStoreForTests,
   resolveShowcaseEndpoint,
 } from "./showcase-fallback";
@@ -139,5 +140,132 @@ describe("showcase-fallback dataset, routing & RBAC security", () => {
     expect(authenticateShowcaseAccount("rina@studiokarsa.id", "LokalPintar2026!")?.peran).toBe("KREATOR");
     expect(authenticateShowcaseAccount("admin@pasarlokal.id", "LokalPintar2026!")?.peran).toBe("ADMIN");
     expect(authenticateShowcaseAccount("andi@kopisenja.id", "salah")).toBeNull();
+  });
+
+  it("supports public kreator detail & two-way Bursa Kreator proposal workflow", () => {
+    const krList = resolveShowcaseEndpoint("GET", "/kreator/list");
+    const firstId = (krList?.data as Array<{ id: string }>)[0].id;
+
+    // Public detail & layanan must succeed WITHOUT token
+    const detail = resolveShowcaseEndpoint("GET", `/kreator/${firstId}`);
+    expect(detail?.status).toBe(200);
+    const pubLayanan = resolveShowcaseEndpoint("GET", `/kreator/${firstId}/layanan`);
+    expect(pubLayanan?.status).toBe(200);
+
+    // 1. UMKM creates an open brief
+    const createdBrief = resolveShowcaseEndpoint(
+      "POST",
+      "/umkm/permintaan-jasa",
+      { kategoriJasa: "Foto Produk", deskripsi: "Foto 10 menu roti", anggaranMaks: 250000, tenggatHari: 4 },
+      umkmToken
+    );
+    expect(createdBrief?.status).toBe(201);
+    const briefId = (createdBrief?.data as { id: string }).id;
+
+    // 2. Kreator sees open brief and submits proposal
+    const openBefore = resolveShowcaseEndpoint("GET", "/kreator/brief-terbuka", null, kreatorToken);
+    expect(openBefore?.status).toBe(200);
+    const bidRes = resolveShowcaseEndpoint(
+      "POST",
+      "/kreator/penawaran",
+      { permintaanId: briefId, hargaTawaran: 180000, estimasiHari: 3, pesanProposal: "Siap foto studio" },
+      kreatorToken
+    );
+    expect(bidRes?.status).toBe(201);
+    const offerId = (bidRes?.data as { id: string }).id;
+
+    // 3. UMKM accepts proposal
+    const acceptRes = resolveShowcaseEndpoint(
+      "POST",
+      `/umkm/permintaan-jasa/${briefId}/terima-penawaran`,
+      { penawaranId: offerId },
+      umkmToken
+    );
+    expect(acceptRes?.status).toBe(200);
+    expect((acceptRes?.data as { status: string }).status).toBe("DIPILIH");
+
+    // 4. Kreator declines -> brief reopens cleanly to MENINJAU
+    const declineRes = resolveShowcaseEndpoint(
+      "PATCH",
+      `/kreator/permintaan/${briefId}/tanggapan`,
+      { aksi: "TOLAK" },
+      kreatorToken
+    );
+    expect(declineRes?.status).toBe(200);
+    expect((declineRes?.data as { status: string }).status).toBe("MENINJAU");
+  });
+
+  it("registers a new MENUNGGU account, resolves /auth/me, and supports reject + ajukan-ulang", () => {
+    const reg = registerShowcaseAccount({
+      nama: "Budi Santoso",
+      email: "budi@rotiungaran.id",
+      password: "PasswordKuat123",
+      peran: "UMKM",
+      namaUsahaAtauStudio: "Roti Bakar Ungaran",
+      kategori: "kat-kuliner",
+      area: "lok-banyumanik",
+      kontak: "081299887766",
+    });
+    expect("account" in reg).toBe(true);
+    if (!("account" in reg)) return;
+
+    expect(reg.me.umkm?.statusVerifikasi).toBe("MENUNGGU");
+    expect(reg.me.umkm?.namaUsaha).toBe("Roti Bakar Ungaran");
+
+    // Duplicate email rejected with 409
+    const dup = registerShowcaseAccount({
+      nama: "Budi 2",
+      email: "budi@rotiungaran.id",
+      password: "PasswordKuat123",
+      peran: "UMKM",
+      namaUsahaAtauStudio: "Roti 2",
+      kategori: "kat-kuliner",
+      area: "lok-banyumanik",
+      kontak: "081299887766",
+    });
+    expect("error" in dup && dup.status).toBe(409);
+
+    // Newly registered user can also authenticate and query /auth/me
+    expect(authenticateShowcaseAccount("budi@rotiungaran.id", "PasswordKuat123")?.id).toBe(
+      reg.account.id
+    );
+    const newToken = signSessionToken({
+      userId: reg.account.id,
+      peran: reg.account.peran,
+      nama: reg.account.nama,
+      email: reg.account.email,
+    })!;
+    const meRes = resolveShowcaseEndpoint("GET", "/auth/me", null, newToken);
+    expect(meRes?.status).toBe(200);
+    expect((meRes?.data as { umkm: { namaUsaha: string } }).umkm.namaUsaha).toBe(
+      "Roti Bakar Ungaran"
+    );
+
+    // Admin rejects with note -> user resubmits via /auth/ajukan-ulang -> returns to MENUNGGU
+    const rejRes = resolveShowcaseEndpoint(
+      "PATCH",
+      "/admin/verifikasi",
+      {
+        target: "UMKM",
+        id: reg.me.umkm!.id,
+        status: "DITOLAK",
+        catatanAdmin: "Lengkapi nomor WhatsApp aktif dan deskripsi produk.",
+      },
+      adminToken
+    );
+    expect(rejRes?.status).toBe(200);
+
+    const resub = resolveShowcaseEndpoint(
+      "POST",
+      "/auth/ajukan-ulang",
+      {
+        namaUsahaAtauStudio: "Roti Bakar Arang Ungaran",
+        deskripsi: "Roti bakar arang tradisional tiap sore di Banyumanik.",
+        kontak: "081299887755",
+      },
+      newToken
+    );
+    expect(resub?.status).toBe(200);
+    expect((resub?.data as { statusVerifikasi: string }).statusVerifikasi).toBe("MENUNGGU");
   });
 });

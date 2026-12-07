@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  ArrowRight,
   ArrowUpRight,
   CheckCircle,
   Clock,
@@ -12,11 +13,12 @@ import {
   Gift,
   MagnifyingGlass,
   MapPin,
-  Sparkle,
+  ShoppingBag,
   Storefront,
   Tag,
   X,
 } from "@phosphor-icons/react";
+import { EditorialReveal } from "@/components/ui/MotionPrimitives";
 import { formatRupiah } from "@/lib/validators";
 import { getStoreOpenStatus } from "@/lib/open-hours";
 import { useWibNow } from "@/lib/use-wib-clock";
@@ -37,7 +39,7 @@ const CURATED_COLLECTIONS: CuratedCollection[] = [
   {
     id: "sarapan-kopi",
     title: "Sarapan & Kopi Pagi",
-    subtitle: "Kopi susu, teh melati, roti hangat, dan kue pasar",
+    subtitle: "Kopi susu, teh melati, roti hangat, kue pasar",
     image: "/images/hero-umkm-kopi.jpg",
     match: (u) =>
       u.kategori?.slug === "minuman-kopi" ||
@@ -46,26 +48,33 @@ const CURATED_COLLECTIONS: CuratedCollection[] = [
   {
     id: "jamu-dapur",
     title: "Jamu & Olahan Dapur",
-    subtitle: "Lumpia, sambal rumahan, bandeng, dan jamu segar",
+    subtitle: "Lumpia, sambal rumahan, bandeng, jamu segar",
     image: "/images/umkm-lumpia-semarang.jpg",
     match: (u) =>
       u.kategori?.slug === "kuliner" || /jamu|rempah|susu kedelai/i.test(u.namaUsaha),
   },
   {
     id: "wastra-batik",
-    title: "Wastra & Batik Semarang",
-    subtitle: "Batik tulis, tenun pewarna alam, lurik, dan kulit",
+    title: "Wastra & Batik",
+    subtitle: "Batik tulis, tenun warna alam, lurik, kulit",
     image: "/images/umkm-batik-tenun.jpg",
     match: (u) => u.kategori?.slug === "fashion-wastra",
   },
   {
     id: "kriya-keramik",
-    title: "Kriya & Keramik Tangan",
-    subtitle: "Keramik glazur, ukir jati, rotan, dan lilin alami",
+    title: "Kriya & Keramik",
+    subtitle: "Keramik glazur, ukir jati, rotan, lilin alami",
     image: "/images/umkm-keramik-indigo.jpg",
     match: (u) => u.kategori?.slug === "kriya-kerajinan",
   },
 ];
+
+const COLLECTION_TONE_CLASSES = [
+  "bg-[var(--sky-1)] text-[var(--sky-7)] border-[var(--sky-4)]",
+  "bg-[var(--sky-2)] text-[var(--sky-7)] border-[var(--sky-4)]",
+  "bg-[var(--sky-3)] text-[var(--sky-elevated)] border-[var(--sky-5)]",
+  "bg-[var(--sky-5)] text-[var(--sky-1)] border-[var(--sky-2)]",
+] as const;
 
 function matchesNeedChip(u: ApiUmkm, chip: NeedChip, now: Date | null): boolean {
   if (chip === "semua") return true;
@@ -91,7 +100,7 @@ function matchesNeedChip(u: ApiUmkm, chip: NeedChip, now: Date | null): boolean 
 }
 
 export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotion());
   const wibNow = useWibNow();
   const [query, setQuery] = React.useState("");
   const [activeCategory, setActiveCategory] = React.useState<string>("semua");
@@ -154,21 +163,101 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
     <section
       id="katalog-beranda"
       aria-labelledby="featured-storefronts-heading"
-      className="py-16 lg:py-22 border-t border-[var(--color-rule)] bg-studio-mist"
+      className="catalog-sky-scope py-16 lg:py-22 bg-[var(--sky-7)] border-b border-[var(--sky-rule)]"
     >
-      <div className="container-page relative z-10 space-y-8">
-        {/* Discovery-First Search Bar & Need Chips */}
-        <div className="surface-elevated p-5 sm:p-6 space-y-4">
+      <div className="container-page space-y-8">
+        {/* Heading + Full Directory CTA */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-[58ch]">
+            <div className="catalog-strata-bar max-w-[160px]" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] catalog-badge-deep caption-4 font-semibold">
+                Direktori Gerai Lokal
+              </span>
+              <span className="caption-4 text-[var(--sky-3)] font-semibold">
+                Eksplorasi katalog dan koleksi kurasi Semarang
+              </span>
+            </div>
+            <h2 id="featured-storefronts-heading" className="heading-2 text-[var(--sky-1)]">
+              Usaha lokal pilihan di sekitar Anda
+            </h2>
+          </div>
+          <Link
+            href={query.trim() ? `/etalase?q=${encodeURIComponent(query.trim())}` : "/etalase"}
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[9px] catalog-btn-sky body-5 font-semibold self-start md:self-auto shrink-0 no-underline"
+          >
+            <span>Buka semua {items.length} gerai</span>
+            <ArrowRight size={16} weight="bold" className="m-arrow" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {/* 4 Thematic Collections with 7-Shade Sky Stepped Badges */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {CURATED_COLLECTIONS.map((col, idx) => {
+            const count = items.filter(col.match).length;
+            const selected = activeCollection === col.id;
+            const toneClass = COLLECTION_TONE_CLASSES[idx % COLLECTION_TONE_CLASSES.length];
+            return (
+              <motion.button
+                key={col.id}
+                type="button"
+                whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+                aria-pressed={selected}
+                onClick={() => {
+                  setActiveCollection((prev) => (prev === col.id ? null : col.id));
+                  setActiveCategory("semua");
+                }}
+                className={cn(
+                  "group relative text-left p-3.5 rounded-[12px] border-[1.5px] flex items-center gap-3.5 cursor-pointer transition-colors",
+                  selected
+                    ? "bg-[var(--sky-2)] text-[var(--sky-elevated)] border-[var(--sky-1)] shadow-[3px_3px_0_var(--sky-1)]"
+                    : "catalog-card"
+                )}
+              >
+                <div className="card-media-frame h-14 w-14 shrink-0 rounded-[8px]">
+                  <Image
+                    src={col.image}
+                    alt={col.title}
+                    fill
+                    sizes="56px"
+                    className="object-cover card-media-img"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1 flex-1">
+                  <p className={cn("body-4 font-semibold truncate", selected ? "text-[var(--sky-elevated)]" : "text-[var(--sky-1)]")}>
+                    {col.title}
+                  </p>
+                  <p className={cn("caption-4 line-clamp-1", selected ? "text-[var(--sky-6)]" : "text-[var(--sky-2)]")}>
+                    {col.subtitle}
+                  </p>
+                  <span
+                    className={cn(
+                      "inline-flex items-center px-2 py-0.5 rounded-[6px] border caption-5 font-mono num font-semibold",
+                      selected
+                        ? "bg-[var(--sky-5)] text-[var(--sky-1)] border-[var(--sky-7)]"
+                        : toneClass
+                    )}
+                  >
+                    {count} gerai
+                  </span>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* Clean Single-Surface Sky Filter & Search Dock */}
+        <div className="catalog-filter-dock p-4 sm:p-5 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <div className="relative flex-1">
               <label htmlFor="beranda-cari-cepat" className="visually-hidden">
                 Cari makanan, minuman, kerajinan, atau kecamatan di Semarang
               </label>
               <MagnifyingGlass
-                size={19}
+                size={18}
                 weight="regular"
                 aria-hidden="true"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-accent)] pointer-events-none"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--sky-3)] pointer-events-none"
               />
               <input
                 id="beranda-cari-cepat"
@@ -176,207 +265,120 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari kopi susu, lumpia, jamu, batik, keramik, atau kecamatan..."
-                className="input-field pl-11 pr-10 min-h-[48px]"
+                className="input-field pl-10 pr-10 min-h-[44px] bg-[var(--sky-elevated)] border-[var(--sky-rule-2)]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Hapus kata pencarian"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--sky-3)] hover:text-[var(--sky-1)] cursor-pointer"
                 >
-                  <X size={16} weight="regular" aria-hidden="true" />
+                  <X size={15} weight="regular" aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            <Link
-              href={query.trim() ? `/etalase?q=${encodeURIComponent(query.trim())}` : "/etalase"}
-              className="btn btn--primary btn--md shrink-0"
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Filter kebutuhan belanja cepat"
             >
-              <span>Buka Direktori ({items.length})</span>
-              <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
-            </Link>
+              {(
+                [
+                  { id: "semua", label: "Semua", icon: Storefront },
+                  { id: "buka", label: `Buka (${openNowCount})`, icon: Clock },
+                  { id: "hemat", label: "≤ Rp 25rb", icon: Tag },
+                  { id: "kado", label: "Kado", icon: Gift },
+                  { id: "oleholeh", label: "Oleh-oleh", icon: ShoppingBag },
+                ] as const
+              ).map((chip) => {
+                const active = activeNeed === chip.id;
+                const Icon = chip.icon;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setActiveNeed(chip.id)}
+                    className={cn(
+                      "relative inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border caption-1 cursor-pointer transition-colors",
+                      active
+                        ? "border-[var(--sky-1)] bg-[var(--sky-1)] text-[var(--sky-7)] font-semibold"
+                        : "border-[var(--sky-rule-2)] bg-[var(--sky-7)] text-[var(--sky-2)] hover:bg-[var(--sky-6)] hover:text-[var(--sky-1)]"
+                    )}
+                  >
+                    <Icon size={14} weight={active ? "fill" : "regular"} aria-hidden="true" />
+                    <span>{chip.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filter kebutuhan belanja cepat"
-          >
-            {(
-              [
-                { id: "semua", label: "Semua Kebutuhan", icon: Storefront },
-                { id: "buka", label: `Buka Sekarang (${openNowCount})`, icon: Clock },
-                { id: "hemat", label: "Di bawah Rp 25.000", icon: Tag },
-                { id: "kado", label: "Cocok untuk Kado", icon: Gift },
-                { id: "oleholeh", label: "Oleh-Oleh Semarang", icon: Sparkle },
-              ] as const
-            ).map((chip) => {
-              const active = activeNeed === chip.id;
-              const Icon = chip.icon;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setActiveNeed(chip.id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[var(--radius-pill)] border body-5 cursor-pointer transition-colors",
-                    active
-                      ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)] font-semibold"
-                      : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)] hover:text-[var(--color-ink)]"
-                  )}
-                >
-                  <Icon size={15} weight={active ? "fill" : "regular"} aria-hidden="true" />
-                  <span>{chip.label}</span>
-                </button>
-              );
-            })}
+          {/* Gliding Category Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--sky-rule)]">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Saring kategori gerai pilihan"
+            >
+              {categories.map((cat) => {
+                const active = activeCategory === cat.slug;
+                return (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory(cat.slug);
+                      setActiveCollection(null);
+                    }}
+                    className={cn(
+                      "relative min-h-[36px] px-3.5 rounded-[8px] caption-1 cursor-pointer transition-colors",
+                      active
+                        ? "text-[var(--sky-elevated)] font-semibold"
+                        : "text-[var(--sky-2)] hover:text-[var(--sky-1)] hover:bg-[var(--sky-6)]"
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={prefersReduced ? undefined : "featured-storefront-cat"}
+                        transition={{ duration: prefersReduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute inset-0 rounded-[7px] bg-[var(--sky-3)]"
+                      />
+                    )}
+                    <span className="relative z-10">{cat.nama}</span>
+                  </button>
+                );
+              })}
+            </div>
 
             {hasFilter && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 min-h-[38px] px-3 caption-4 text-[var(--color-ink-2)] underline cursor-pointer"
+                className="caption-4 text-[var(--sky-3)] font-semibold hover:text-[var(--sky-1)] cursor-pointer transition-colors"
               >
-                Reset filter
+                Atur ulang filter
               </button>
             )}
           </div>
         </div>
 
-        {/* 4 Curated Thematic Collections */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="caption-4 text-[var(--color-ink-2)] font-semibold uppercase tracking-wide">
-              Koleksi Kurasi Momen Semarang
-            </p>
-            {activeCollection && (
-              <button
-                type="button"
-                onClick={() => setActiveCollection(null)}
-                className="caption-4 text-[var(--color-accent)] hover:underline cursor-pointer"
-              >
-                Tampilkan semua koleksi
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {CURATED_COLLECTIONS.map((col) => {
-              const count = items.filter(col.match).length;
-              const selected = activeCollection === col.id;
-              return (
-                <button
-                  key={col.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => {
-                    setActiveCollection((prev) => (prev === col.id ? null : col.id));
-                    setActiveCategory("semua");
-                  }}
-                  className={cn(
-                    "group text-left surface-interactive p-3 flex items-center gap-3.5 cursor-pointer transition-all",
-                    selected && "border-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
-                  )}
-                >
-                  <div className="relative h-16 w-16 shrink-0 rounded-lg overflow-hidden bg-[var(--color-paper-2)] border border-[var(--color-rule)]">
-                    <Image
-                      src={col.image}
-                      alt={col.title}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="body-4 text-[var(--color-ink)] truncate">{col.title}</p>
-                    <p className="caption-4 line-clamp-1">{col.subtitle}</p>
-                    <p className="caption-4 text-[var(--color-accent)] font-mono num">
-                      {count} gerai
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Section Heading & Category Pills */}
-        <div className="space-y-4 pt-2">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-1.5 max-w-[56ch]">
-              <p className="caption-4 text-[var(--color-accent)] font-semibold">
-                Katalog siap dikunjungi hari ini
-              </p>
-              <h2 id="featured-storefronts-heading" className="heading-2 text-[var(--color-ink)]">
-                Usaha lokal pilihan di sekitar Anda
-              </h2>
-            </div>
-            <Link
-              href="/etalase"
-              className="btn btn--secondary btn--sm self-start md:self-auto shrink-0"
-            >
-              <span>Lihat semua {items.length} gerai</span>
-              <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Saring kategori gerai pilihan"
-          >
-            {categories.map((cat) => {
-              const active = activeCategory === cat.slug;
-              return (
-                <button
-                  key={cat.slug}
-                  type="button"
-                  onClick={() => {
-                    setActiveCategory(cat.slug);
-                    setActiveCollection(null);
-                  }}
-                  className={cn(
-                    "relative min-h-[38px] px-4 rounded-[var(--radius-pill)] border body-5 cursor-pointer transition-colors",
-                    active
-                      ? "border-[var(--color-accent)] text-[var(--color-accent-ink)]"
-                      : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)] hover:border-[var(--color-rule-2)] hover:text-[var(--color-ink)]"
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="featured-storefront-cat"
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                      }
-                      className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--color-accent)]"
-                    />
-                  )}
-                  <span className="relative z-10">{cat.nama}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Storefront Cards Grid */}
+        {/* Storefront Cards Grid in 7-Shade Sky System */}
         {visibleItems.length === 0 ? (
-          <div className="surface-card p-8 text-center space-y-3">
-            <Coffee size={28} weight="regular" aria-hidden="true" className="mx-auto text-[var(--color-muted)]" />
-            <p className="title-2 text-[var(--color-ink)]">Belum ada gerai yang cocok dengan saringan ini</p>
-            <p className="body-6 text-[var(--color-ink-2)]">
-              Coba hapus kata pencarian atau tampilkan semua kebutuhan belanja.
+          <div className="catalog-card p-10 text-center space-y-3">
+            <Coffee size={28} weight="regular" aria-hidden="true" className="mx-auto text-[var(--sky-3)]" />
+            <p className="title-2 text-[var(--sky-1)]">Belum ada gerai yang cocok dengan saringan ini</p>
+            <p className="body-6 text-[var(--sky-2)]">
+              Coba hapus kata pencarian atau tampilkan semua kategori usaha.
             </p>
-            <button type="button" onClick={resetFilters} className="btn btn--secondary btn--sm">
+            <button type="button" onClick={resetFilters} className="inline-flex items-center px-4 min-h-[38px] rounded-[var(--radius-pill)] catalog-btn-ghost caption-4 font-semibold cursor-pointer">
               Tampilkan Semua Gerai
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <EditorialReveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {visibleItems.map((umkm) => {
               const prices = (umkm.produk || []).map((p) => p.harga).filter((h) => h > 0);
               const minPrice = prices.length > 0 ? Math.min(...prices) : null;
@@ -385,112 +387,99 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
 
               return (
                 <motion.article
-                  layout={!prefersReduced}
+                  layout={prefersReduced ? false : "position"}
                   key={umkm.id}
                   transition={
                     prefersReduced
                       ? { duration: 0 }
-                      : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+                      : { type: "spring", stiffness: 380, damping: 34 }
                   }
-                  className="group surface-interactive overflow-hidden flex flex-col"
+                  className="group catalog-card overflow-hidden flex flex-col"
                 >
                   <Link
                     href={`/etalase/${umkm.slug}`}
-                    className="relative aspect-[4/3] bg-[var(--color-paper-2)] overflow-hidden block"
+                    className="card-media-frame aspect-[4/3] block relative"
                   >
                     <Image
                       src={umkm.fotoSampul}
                       alt={`Etalase ${umkm.namaUsaha}`}
                       fill
                       sizes="(min-width: 1024px) 32vw, (min-width: 640px) 48vw, 100vw"
-                      className="object-cover"
+                      className="object-cover card-media-img"
                     />
                     {openStatus && (
                       <span
                         className={cn(
-                          "absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold shadow-[var(--shadow-card)]",
+                          "absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] border caption-4 font-semibold",
                           openStatus.isOpen
-                            ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)]"
-                            : "border-[var(--color-rule)] bg-[var(--surface-elevated)] text-[var(--color-ink-2)]"
+                            ? "bg-[var(--sky-5)] border-[var(--sky-1)] text-[var(--sky-1)]"
+                            : "bg-[var(--sky-elevated)] border-[var(--sky-2)] text-[var(--sky-2)]"
                         )}
                       >
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "h-2 w-2 rounded-full",
-                            openStatus.isOpen ? "bg-[var(--color-success)]" : "bg-[var(--color-muted)]"
-                          )}
-                        />
+                        <Clock size={12} weight={openStatus.isOpen ? "fill" : "regular"} aria-hidden="true" />
                         <span>{openStatus.label}</span>
-                      </span>
-                    )}
-                    {minPrice !== null && (
-                      <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono text-xs font-semibold text-[var(--color-ink)] num shadow-[var(--shadow-card)]">
-                        Mulai {formatRupiah(minPrice)}
                       </span>
                     )}
                   </Link>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between gap-3.5">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] caption-4 text-[var(--color-accent)] truncate">
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 caption-4">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] catalog-badge-mist font-semibold truncate">
                           {umkm.kategori?.nama || "UMKM Lokal"}
                         </span>
-                        <span className="inline-flex items-center gap-1 caption-4 text-[var(--color-success)] shrink-0">
-                          <CheckCircle size={14} weight="fill" aria-hidden="true" />
-                          <span>Terverifikasi</span>
+                        <span className="inline-flex items-center gap-1 text-[var(--sky-3)] shrink-0 font-medium">
+                          <MapPin size={13} weight="fill" aria-hidden="true" />
+                          <span>{umkm.lokasi?.nama || "Semarang"}</span>
                         </span>
                       </div>
 
-                      <h3 className="title-1 text-[var(--color-ink)]">
-                        <Link
-                          href={`/etalase/${umkm.slug}`}
-                          className="no-underline hover:underline"
-                        >
-                          {umkm.namaUsaha}
+                      <h3 className="title-1 text-[var(--sky-1)]">
+                        <Link href={`/etalase/${umkm.slug}`} className="no-underline inline-flex items-center gap-1.5">
+                          <span className="link-draw">{umkm.namaUsaha}</span>
+                          <CheckCircle
+                            size={16}
+                            weight="fill"
+                            aria-hidden="true"
+                            className="text-[var(--sky-4)] shrink-0"
+                          />
                         </Link>
                       </h3>
 
-                      <p className="body-6 text-[var(--color-ink-2)] line-clamp-2">
+                      <p className="body-6 text-[var(--sky-2)] line-clamp-2">
                         {umkm.deskripsi}
                       </p>
                     </div>
 
-                    <div className="pt-3.5 border-t border-[var(--color-rule)] space-y-2">
-                      <div className="flex items-center justify-between gap-2 caption-4 text-[var(--color-ink-2)]">
-                        <span className="inline-flex items-center gap-1.5 min-w-0">
-                          <MapPin
-                            size={14}
-                            weight="regular"
-                            aria-hidden="true"
-                            className="text-[var(--color-accent)] shrink-0"
-                          />
-                          <span className="truncate">{umkm.lokasi?.nama || "Semarang"}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 shrink-0">
-                          <Clock size={13} weight="regular" aria-hidden="true" />
-                          <span>{openStatus ? openStatus.detail : umkm.jamBuka}</span>
-                        </span>
+                    <div className="pt-3.5 border-t border-[var(--sky-rule)] flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        {minPrice !== null ? (
+                          <div className="flex flex-col">
+                            <span className="caption-5 text-[var(--sky-3)]">Mulai dari</span>
+                            <span className="body-4 font-mono num font-semibold text-[var(--sky-1)]">
+                              {formatRupiah(minPrice)}
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="caption-4 text-[var(--sky-3)]">
+                            {openStatus ? openStatus.detail : umkm.jamBuka}
+                          </p>
+                        )}
                       </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="caption-4 text-[var(--color-muted)] truncate">
-                          Pemilik: {umkm.pengguna?.nama || "UMKM Semarang"}
-                        </span>
-                        <Link
-                          href={`/etalase/${umkm.slug}`}
-                          className="inline-flex items-center gap-1 min-h-[32px] body-4 text-[var(--color-accent)] no-underline hover:underline shrink-0"
-                        >
-                          <span>Lihat menu ({productCount})</span>
-                          <ArrowUpRight size={15} weight="regular" aria-hidden="true" />
-                        </Link>
-                      </div>
+
+                      <Link
+                        href={`/etalase/${umkm.slug}`}
+                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-[8px] catalog-btn-sky caption-4 font-semibold no-underline shrink-0"
+                      >
+                        <span>{productCount} menu</span>
+                        <ArrowUpRight size={14} weight="bold" className="m-arrow" aria-hidden="true" />
+                      </Link>
                     </div>
                   </div>
                 </motion.article>
               );
             })}
-          </div>
+          </EditorialReveal>
         )}
       </div>
     </section>

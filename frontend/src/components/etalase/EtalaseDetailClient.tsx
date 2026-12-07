@@ -12,6 +12,7 @@ import {
   WhatsappLogo,
   ArrowLeft,
   MagnifyingGlassPlus,
+  Palette,
   QrCode,
   DownloadSimple,
   Plus,
@@ -22,6 +23,7 @@ import {
 import { formatRupiah, sanitizeContactHref } from "@/lib/validators";
 import { buildGoogleMapsExternalUrl } from "@/lib/maps";
 import { getStoreOpenStatus } from "@/lib/open-hours";
+import { resolveStorefrontTheme } from "@/lib/storefront-themes";
 import { useWibNow } from "@/lib/use-wib-clock";
 import { cn } from "@/lib/cn";
 import {
@@ -29,6 +31,13 @@ import {
   calculateOrderEstimate,
   type OrderNoteItem,
 } from "@/lib/whatsapp-order";
+import {
+  addWaBagItem,
+  clearWaBagStore,
+  getServerWaBagSnapshot,
+  getWaBagSnapshot,
+  subscribeWaBag,
+} from "@/lib/wa-bag-store";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { Button } from "@/components/ui/Button";
 
@@ -49,6 +58,9 @@ interface EtalaseDetailProps {
     namaUsaha: string;
     deskripsi: string;
     kategoriNama: string;
+    kategoriSlug?: string;
+    temaEtalase?: string;
+    isThemePreview?: boolean;
     lokasiNama: string;
     alamatLengkap: string;
     jamBuka: string;
@@ -60,13 +72,18 @@ interface EtalaseDetailProps {
 }
 
 export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
+  const activeTheme = resolveStorefrontTheme(umkm.temaEtalase, umkm.kategoriSlug);
   const wibNow = useWibNow();
   const openStatus = wibNow ? getStoreOpenStatus(umkm.jamBuka, wibNow) : null;
   const [copiedLink, setCopiedLink] = React.useState(false);
   const [copiedPhone, setCopiedPhone] = React.useState(false);
   const [selectedProduct, setSelectedProduct] = React.useState<ProductItem | null>(null);
   const [qrOpen, setQrOpen] = React.useState(false);
-  const [orderQty, setOrderQty] = React.useState<Record<string, number>>({});
+  const bagEntries = React.useSyncExternalStore(
+    subscribeWaBag,
+    getWaBagSnapshot,
+    getServerWaBagSnapshot
+  );
   const [buyerNote, setBuyerNote] = React.useState("");
   const qrPosterRef = React.useRef<HTMLDivElement>(null);
   const linkTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,27 +127,67 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
 
   const baseContactHref = sanitizeContactHref(umkm.kontak);
 
-  function adjustQty(productId: string, delta: number) {
-    setOrderQty((prev) => {
-      const nextVal = Math.max(0, Math.min(99, (prev[productId] || 0) + delta));
-      const next = { ...prev };
-      if (nextVal <= 0) delete next[productId];
-      else next[productId] = nextVal;
-      return next;
-    });
+  function adjustQty(product: ProductItem, delta: number) {
+    addWaBagItem(
+      {
+        storeSlug: umkm.slug,
+        storeName: umkm.namaUsaha,
+        storeContact: umkm.kontak,
+        productId: product.id,
+        productName: product.nama,
+        harga: product.harga,
+        foto: product.foto || umkm.fotoSampul,
+      },
+      delta
+    );
   }
+
+  const storeQtyMap = React.useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const item of bagEntries) {
+      if (item.storeSlug === umkm.slug) {
+        map[item.productId] = item.qty;
+      }
+    }
+    return map;
+  }, [bagEntries, umkm.slug]);
 
   const selectedItems: OrderNoteItem[] = React.useMemo(
     () =>
       umkm.produk
-        .filter((p) => (orderQty[p.id] || 0) > 0)
+        .filter((p) => (storeQtyMap[p.id] || 0) > 0)
         .map((p) => ({
           id: p.id,
           nama: p.nama,
           harga: p.harga,
-          qty: orderQty[p.id] || 0,
+          qty: storeQtyMap[p.id] || 0,
         })),
-    [umkm.produk, orderQty]
+    [umkm.produk, storeQtyMap]
+  );
+
+  const themedStageStyle = React.useMemo(
+    () =>
+      ({
+        ...activeTheme.vars,
+        "--color-paper": activeTheme.vars["--store-bg"],
+        "--color-paper-elevated": activeTheme.vars["--store-surface"],
+        "--color-paper-2": activeTheme.vars["--store-surface-2"],
+        "--surface-elevated": activeTheme.vars["--store-surface"],
+        "--surface-canvas": activeTheme.vars["--store-bg"],
+        "--color-ink": activeTheme.vars["--store-ink"],
+        "--color-ink-2": activeTheme.vars["--store-muted"],
+        "--color-muted": activeTheme.vars["--store-muted"],
+        "--color-rule": activeTheme.vars["--store-rule"],
+        "--color-rule-2": activeTheme.vars["--store-rule"],
+        "--color-accent": activeTheme.vars["--store-accent"],
+        "--color-accent-hover": activeTheme.vars["--store-accent"],
+        "--color-accent-ink": activeTheme.vars["--store-accent-ink"],
+        "--color-accent-subtle": activeTheme.vars["--store-surface-2"],
+        backgroundColor: activeTheme.vars["--store-bg"],
+        borderColor: activeTheme.vars["--store-rule"],
+        color: activeTheme.vars["--store-ink"],
+      }) as React.CSSProperties,
+    [activeTheme]
   );
 
   const orderSummary = React.useMemo(
@@ -197,80 +254,227 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
     URL.revokeObjectURL(url);
   }
 
+  const statusBadges = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4 text-[var(--color-ink)] font-semibold">
+        {umkm.kategoriNama}
+      </span>
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-success-subtle)] caption-4 text-[var(--color-success)] font-semibold">
+        <CheckCircle size={15} weight="fill" aria-hidden="true" />
+        <span>Terverifikasi Kurator</span>
+      </span>
+      {openStatus && (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold",
+            openStatus.isOpen
+              ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+              : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)]"
+          )}
+        >
+          <Clock size={13} weight={openStatus.isOpen ? "fill" : "regular"} aria-hidden="true" />
+          <span>
+            {openStatus.label} ({openStatus.detail})
+          </span>
+        </span>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-12">
-      <div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/etalase"
-          className="inline-flex items-center gap-2 min-h-[44px] body-5 text-[var(--color-ink-2)] no-underline hover:text-[var(--color-ink)]"
+          className="inline-flex items-center gap-2 min-h-[40px] body-5 text-[var(--color-ink-2)] no-underline hover:text-[var(--color-ink)]"
         >
           <ArrowLeft size={16} weight="regular" aria-hidden="true" />
           <span>Kembali ke Direktori Etalase</span>
         </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--color-rule)] bg-[var(--color-paper-2)] caption-4 font-semibold text-[var(--color-ink-2)]">
+            <Palette size={14} weight="duotone" aria-hidden="true" className="text-[var(--color-accent)]" />
+            <span>
+              {umkm.isThemePreview ? `Pratinjau Tema: ${activeTheme.name}` : `Tema Toko: ${activeTheme.name}`}
+            </span>
+          </span>
+          {umkm.isThemePreview && (
+            <Link
+              href={`/etalase/${umkm.slug}`}
+              className="px-3 py-1 rounded-full border border-[var(--color-rule)] bg-[var(--color-paper-elevated)] caption-4 font-bold text-[var(--color-accent)] no-underline hover:border-[var(--color-accent)]"
+            >
+              Reset ke Tema Asli
+            </Link>
+          )}
+        </div>
       </div>
 
-      {/* Editorial Magazine Storefront Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-8 space-y-10">
-          {/* Wide Hero Cover */}
-          <section className="space-y-6">
-            <div className="relative aspect-[16/10] rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)] shadow-[var(--shadow-elevated)]">
+      {/* Themed Storefront Stage */}
+      <div
+        data-workspace-theme={activeTheme.isDark ? "dark" : undefined}
+        style={themedStageStyle}
+        className={cn(
+          "border p-5 sm:p-8 space-y-10 transition-colors",
+          activeTheme.isBrutalist ? "rounded-[14px] brutalist-card border-[1.5px]" : "rounded-[24px]",
+          activeTheme.isDark && "workspace-scope"
+        )}
+      >
+        {/* Distinct Storefront Theme Header Layouts */}
+        {activeTheme.headerLayout === "brutalist-grid" ? (
+          <section
+            style={{
+              background: activeTheme.vars["--store-hero-grad"],
+              borderColor: activeTheme.vars["--store-rule"],
+              color: activeTheme.vars["--store-ink"],
+            }}
+            className="rounded-[12px] border-[1.5px] overflow-hidden"
+          >
+            <div
+              style={{
+                borderColor: activeTheme.vars["--store-rule"],
+                backgroundColor: activeTheme.vars["--store-surface-2"],
+              }}
+              className="px-5 py-2.5 border-b-[1.5px] flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  style={{
+                    backgroundColor: activeTheme.vars["--store-accent"],
+                    color: activeTheme.vars["--store-accent-ink"],
+                  }}
+                  className="px-2 py-0.5 rounded-[5px] font-mono text-[11px] font-bold shrink-0"
+                >
+                  {activeTheme.badge}
+                </span>
+                <span
+                  style={{ color: activeTheme.vars["--store-muted"] }}
+                  className="text-xs font-medium truncate num"
+                >
+                  {umkm.lokasiNama} / {umkm.jumlahKunjungan.toLocaleString("id-ID")} kunjungan
+                </span>
+              </div>
+              <span className="brutalist-corner-plus shrink-0" aria-hidden="true" />
+            </div>
+
+            <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                {statusBadges}
+                <h1 className="heading-1">{umkm.namaUsaha}</h1>
+                <p style={{ color: activeTheme.vars["--store-muted"] }} className="body-3">
+                  {umkm.deskripsi}
+                </p>
+              </div>
+              <div
+                style={{ borderColor: activeTheme.vars["--store-rule"] }}
+                className="lg:col-span-5 relative aspect-[16/10] rounded-[10px] overflow-hidden border-[1.5px]"
+              >
+                <Image
+                  src={umkm.fotoSampul}
+                  alt={`Foto sampul usaha ${umkm.namaUsaha}`}
+                  fill
+                  priority
+                  fetchPriority="high"
+                  sizes="(min-width: 1024px) 42vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </section>
+        ) : activeTheme.headerLayout === "split-warm" ? (
+          <section
+            style={{
+              background: activeTheme.vars["--store-hero-grad"],
+              borderColor: activeTheme.vars["--store-rule"],
+              color: activeTheme.vars["--store-ink"],
+            }}
+            className="rounded-[20px] border p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+          >
+            <div className="lg:col-span-6 space-y-4">
+              {statusBadges}
+              <h1 className="heading-1">{umkm.namaUsaha}</h1>
+              <p style={{ color: activeTheme.vars["--store-muted"] }} className="body-3">
+                {umkm.deskripsi}
+              </p>
+              <p style={{ color: activeTheme.vars["--store-muted"] }} className="caption-4 font-mono num">
+                {umkm.lokasiNama}, {umkm.jumlahKunjungan.toLocaleString("id-ID")} kunjungan
+              </p>
+            </div>
+            <div
+              style={{ borderColor: activeTheme.vars["--store-rule"] }}
+              className="lg:col-span-6 relative aspect-[16/10] rounded-2xl overflow-hidden border-2 shadow-[var(--shadow-elevated)]"
+            >
               <Image
                 src={umkm.fotoSampul}
                 alt={`Foto sampul usaha ${umkm.namaUsaha}`}
                 fill
                 priority
                 fetchPriority="high"
-                sizes="(min-width: 1024px) 66vw, 100vw"
+                sizes="(min-width: 1024px) 48vw, 100vw"
                 className="object-cover"
               />
             </div>
-
-            <div className="space-y-3">
+          </section>
+        ) : activeTheme.headerLayout === "centered-gallery" ? (
+          <section className="space-y-6 text-center max-w-[78ch] mx-auto">
+            <div className="flex justify-center">{statusBadges}</div>
+            <h1 className="heading-1 text-[var(--color-ink)]">{umkm.namaUsaha}</h1>
+            <p className="body-3 text-[var(--color-ink-2)] mx-auto max-w-[60ch]">{umkm.deskripsi}</p>
+            <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border border-[var(--color-rule)] shadow-[var(--shadow-card)]">
+              <Image
+                src={umkm.fotoSampul}
+                alt={`Foto sampul usaha ${umkm.namaUsaha}`}
+                fill
+                priority
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 70vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </section>
+        ) : (
+          <section
+            style={{ background: activeTheme.vars["--store-hero-grad"] }}
+            className="rounded-[20px] p-6 sm:p-8 border border-[var(--halo-stage-border)] text-[var(--color-accent-ink)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-[var(--shadow-elevated)]"
+          >
+            <div className="lg:col-span-7 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4 text-[var(--color-ink)]">
+                <span className="halo-pill-ctrl px-3 py-1 rounded-full text-xs font-bold text-[var(--att-rose)]">
                   {umkm.kategoriNama}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-success-subtle)] caption-4 text-[var(--color-success)]">
-                  <CheckCircle size={15} weight="fill" aria-hidden="true" />
+                <span className="halo-pill-ctrl inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-[var(--color-accent-ink)]">
+                  <CheckCircle size={14} weight="fill" aria-hidden="true" />
                   <span>Terverifikasi Kurator</span>
                 </span>
-                {openStatus && (
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] border caption-4 font-semibold",
-                      openStatus.isOpen
-                        ? "border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success)]"
-                        : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)]"
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "h-2 w-2 rounded-full",
-                        openStatus.isOpen ? "bg-[var(--color-success)]" : "bg-[var(--color-muted)]"
-                      )}
-                    />
-                    <span>
-                      {openStatus.label} ({openStatus.detail})
-                    </span>
-                  </span>
-                )}
-                <span className="caption-4 font-mono num ml-auto">
+                <span className="text-xs font-mono num text-[var(--color-on-navy-muted)]">
                   {umkm.jumlahKunjungan.toLocaleString("id-ID")} kunjungan
                 </span>
               </div>
-
-              <h1 className="heading-1 text-[var(--color-ink)]">{umkm.namaUsaha}</h1>
-              <p className="body-3 text-[var(--color-ink-2)] max-w-[60ch]">{umkm.deskripsi}</p>
+              <h1 className="heading-1 text-[var(--color-accent-ink)]">{umkm.namaUsaha}</h1>
+              <p className="body-3 text-[var(--color-on-navy-muted)] max-w-[56ch]">{umkm.deskripsi}</p>
+            </div>
+            <div className="lg:col-span-5 relative aspect-[16/10] rounded-2xl overflow-hidden border border-[var(--halo-pill-border)] shadow-[var(--shadow-elevated)]">
+              <Image
+                src={umkm.fotoSampul}
+                alt={`Foto sampul usaha ${umkm.namaUsaha}`}
+                fill
+                priority
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 42vw, 100vw"
+                className="object-cover"
+              />
             </div>
           </section>
+        )}
 
-          {/* Product Catalog */}
-          <section
-            aria-labelledby="katalog-heading"
-            className="space-y-6 pt-8 border-t border-[var(--color-rule)]"
-          >
+        {/* Storefront Catalog & Sticky Contact Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-8 space-y-8">
+            {/* Product Catalog */}
+            <section
+              aria-labelledby="katalog-heading"
+              className="space-y-6"
+            >
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="katalog-heading" className="heading-3 text-[var(--color-ink)]">
                 Daftar Menu &amp; Produk ({umkm.produk.length})
@@ -283,13 +487,21 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {umkm.produk.map((item) => {
-                const qty = orderQty[item.id] || 0;
+                const qty = storeQtyMap[item.id] || 0;
                 return (
-                <article key={item.id} className="group surface-interactive overflow-hidden flex flex-col">
+                <article
+                  key={item.id}
+                  className={cn(
+                    "group overflow-hidden flex flex-col",
+                    activeTheme.isBrutalist
+                      ? "brutalist-card rounded-[12px]"
+                      : "surface-interactive"
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => setSelectedProduct(item)}
-                    className="relative aspect-[4/3] w-full bg-[var(--color-paper-2)] overflow-hidden cursor-pointer text-left"
+                    className="card-media-frame aspect-[4/3] w-full cursor-pointer text-left"
                     aria-label={`Perbesar foto ${item.nama}`}
                   >
                     <Image
@@ -297,9 +509,9 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                       alt={item.nama}
                       fill
                       sizes="(min-width: 1024px) 32vw, (min-width: 640px) 48vw, 100vw"
-                      className="object-cover"
+                      className="object-cover card-media-img"
                     />
-                    <span className="absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-elevated)] border border-[var(--color-rule)] text-[var(--color-ink)] shadow-[var(--shadow-card)]">
+                    <span className="absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-paper-elevated)] border border-[var(--color-rule)] text-[var(--color-ink)]">
                       <MagnifyingGlassPlus size={18} weight="regular" aria-hidden="true" />
                     </span>
                   </button>
@@ -316,7 +528,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                         {qty === 0 ? (
                           <button
                             type="button"
-                            onClick={() => adjustQty(item.id, 1)}
+                            onClick={() => adjustQty(item, 1)}
                             className="btn btn--secondary btn--sm hit-target"
                             aria-label={`Tambah ${item.nama} ke catatan pesanan`}
                           >
@@ -330,7 +542,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                           >
                             <button
                               type="button"
-                              onClick={() => adjustQty(item.id, -1)}
+                              onClick={() => adjustQty(item, -1)}
                               aria-label={`Kurangi jumlah ${item.nama}`}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--surface-elevated)] text-[var(--color-ink)] cursor-pointer"
                             >
@@ -341,7 +553,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                             </span>
                             <button
                               type="button"
-                              onClick={() => adjustQty(item.id, 1)}
+                              onClick={() => adjustQty(item, 1)}
                               aria-label={`Tambah jumlah ${item.nama}`}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--color-accent)] text-[var(--color-accent-ink)] cursor-pointer"
                             >
@@ -368,7 +580,14 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
         </div>
 
         {/* Sticky Contact, Location & QR Studio Sidebar */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24 surface-elevated p-6 space-y-5">
+        <aside
+          className={cn(
+            "lg:col-span-4 lg:sticky lg:top-24 p-6 space-y-5",
+            activeTheme.isBrutalist
+              ? "brutalist-card rounded-[12px]"
+              : "surface-elevated"
+          )}
+        >
           <div className="space-y-1 pb-4 border-b border-[var(--color-rule)]">
             <h2 className="title-1 text-[var(--color-ink)]">Kontak {umkm.namaUsaha}</h2>
             <p className="caption-4">Hubungi pemilik gerai secara langsung</p>
@@ -431,7 +650,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    setOrderQty({});
+                    clearWaBagStore(umkm.slug);
                     setBuyerNote("");
                   }}
                   className="inline-flex items-center gap-1 caption-4 text-[var(--color-ink-2)] hover:text-[var(--color-ink)] cursor-pointer"
@@ -520,6 +739,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
             biaya potongan platform.
           </p>
         </aside>
+        </div>
       </div>
 
       {/* Product Lightbox Modal */}
@@ -549,7 +769,7 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
                 type="button"
                 variant="secondary"
                 onClick={() => {
-                  adjustQty(selectedProduct.id, 1);
+                  adjustQty(selectedProduct, 1);
                   setSelectedProduct(null);
                 }}
               >
@@ -580,9 +800,9 @@ export function EtalaseDetailClient({ umkm }: EtalaseDetailProps) {
         <div className="space-y-5 flex flex-col items-center text-center">
           <div
             ref={qrPosterRef}
-            className="p-6 rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-paper)]"
+            className="p-6 rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-paper-elevated)] text-[var(--color-ink)]"
           >
-            <QRCodeSVG value={`${shareUrl}?src=qr`} size={200} bgColor="#FFFFFF" fgColor="#0A2647" level="M" />
+            <QRCodeSVG value={`${shareUrl}?src=qr`} size={200} bgColor="transparent" fgColor="currentColor" level="M" />
           </div>
           <p className="font-mono text-[var(--text-xs)] text-[var(--color-ink-2)] break-all bg-[var(--color-paper-2)] px-3 py-2 rounded-[8px] border border-[var(--color-rule)] w-full">
             {shareUrl}

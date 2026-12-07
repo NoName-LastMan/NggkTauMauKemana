@@ -8,9 +8,8 @@ import { LandingHeroMotion } from "@/components/landing/LandingHeroMotion";
 import { FeaturedStorefronts } from "@/components/landing/FeaturedStorefronts";
 import { WeeklyFeaturedProducts } from "@/components/landing/WeeklyFeaturedProducts";
 import { HomepageTransformationProof } from "@/components/landing/HomepageTransformationProof";
-import { TaglineReveal } from "@/components/landing/TaglineReveal";
+import { StorefrontThemeShowcase } from "@/components/landing/StorefrontThemeShowcase";
 import { StickyPillarDiptych } from "@/components/landing/StickyPillarDiptych";
-import { CategoryBentoGrid } from "@/components/landing/CategoryBentoGrid";
 import { LandingSawPlayground } from "@/components/landing/LandingSawPlayground";
 import { HowItWorksAndFaq } from "@/components/landing/HowItWorksAndFaq";
 
@@ -26,7 +25,7 @@ async function HeroAndFeaturedStorefronts() {
   ]);
 
   const umkmCount = stats?.totalUmkmVerified ?? umkms.length;
-  const kreatorCount = stats?.totalKreatorVerified ?? 10;
+  const kreatorCount = stats?.totalKreatorVerified ?? 12;
   const keputusanCount = stats?.totalDecisions ?? 5;
 
   return (
@@ -38,8 +37,8 @@ async function HeroAndFeaturedStorefronts() {
           keputusanCount,
         }}
       />
-      <FeaturedStorefronts items={umkms} />
       <WeeklyFeaturedProducts items={umkms} />
+      <FeaturedStorefronts items={umkms} />
     </>
   );
 }
@@ -47,7 +46,6 @@ async function HeroAndFeaturedStorefronts() {
 export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col">
-      <div className="reading-spine" aria-hidden="true" />
       <Suspense fallback={<PublicNavbarSkeleton />}>
         <NavbarWithSession />
       </Suspense>
@@ -55,16 +53,15 @@ export default function HomePage() {
       <main id="main" className="flex-1">
         <Suspense
           fallback={
-            <LandingHeroMotion metrics={{ umkmCount: 19, kreatorCount: 10, keputusanCount: 5 }} />
+            <LandingHeroMotion metrics={{ umkmCount: 21, kreatorCount: 12, keputusanCount: 5 }} />
           }
         >
           <HeroAndFeaturedStorefronts />
         </Suspense>
 
         <HomepageTransformationProof />
+        <StorefrontThemeShowcase />
         <StickyPillarDiptych />
-        <TaglineReveal />
-        <CategoryBentoGrid />
         <LandingSawPlayground />
         <HowItWorksAndFaq />
       </main>
