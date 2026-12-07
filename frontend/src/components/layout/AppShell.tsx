@@ -6,9 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
-  ChartBar,
-  ClockCounterClockwise,
+  Briefcase,
   Compass,
+  FileText,
   List,
   MagnifyingGlass,
   Moon,
@@ -16,10 +16,8 @@ import {
   Palette,
   ShieldCheck,
   SignOut,
-  SlidersHorizontal,
-  SquaresFour,
-  Storefront,
   Sun,
+  UserCircle,
   X,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
@@ -51,27 +49,12 @@ function getNavGroupsByRole(peran: UserRole): NavGroup[] {
   if (peran === "UMKM") {
     return [
       {
-        title: "Toko & Tema",
+        title: "Menu Pembeli UMKM",
         items: [
-          { href: "/umkm", label: "Dashboard Utama", icon: <SquaresFour size={18} weight="duotone" />, exact: true },
-          { href: "/umkm/etalase", label: "Tema Toko & Produk", icon: <Storefront size={18} weight="duotone" /> },
-        ],
-      },
-      {
-        title: "Mitra & Pasokan",
-        items: [
-          { href: "/umkm/kreator/permintaan-baru", label: "Cari Kreator Produk", icon: <Palette size={18} weight="duotone" /> },
-          { href: "/umkm/supplier", label: "Daftar Pemasok", icon: <Package size={18} weight="duotone" />, exact: true },
-          { href: "/umkm/supplier/rekomendasi", label: "Bandingkan Pemasok", icon: <SlidersHorizontal size={18} weight="duotone" /> },
-          { href: "/umkm/stok", label: "Prediksi Stok Harian", icon: <ChartBar size={18} weight="duotone" /> },
-        ],
-      },
-      {
-        title: "Riwayat & Publik",
-        items: [
-          { href: "/umkm/riwayat", label: "Riwayat Keputusan", icon: <ClockCounterClockwise size={18} weight="duotone" /> },
-          { href: "/etalase", label: "Marketplace Publik", icon: <Compass size={18} weight="duotone" /> },
-          { href: "/dampak", label: "Laporan Dampak", icon: <ChartBar size={18} weight="duotone" /> },
+          { href: "/umkm", label: "Pesanan Saya", icon: <Briefcase size={18} weight="duotone" />, exact: true },
+          { href: "/jasa", label: "Cari Jasa", icon: <Compass size={18} weight="duotone" /> },
+          { href: "/umkm/brief", label: "Brief Saya", icon: <FileText size={18} weight="duotone" /> },
+          { href: "/umkm/profil", label: "Profil Usaha", icon: <UserCircle size={18} weight="duotone" /> },
         ],
       },
     ];
@@ -79,41 +62,29 @@ function getNavGroupsByRole(peran: UserRole): NavGroup[] {
   if (peran === "KREATOR") {
     return [
       {
-        title: "Studio Kreator",
+        title: "Menu Penjual Kreator",
         items: [
-          { href: "/kreator", label: "Dashboard & Portofolio", icon: <Palette size={18} weight="duotone" />, exact: true },
-        ],
-      },
-      {
-        title: "Marketplace",
-        items: [
-          { href: "/kreator-lokal", label: "Galeri Kreator Publik", icon: <Compass size={18} weight="duotone" /> },
-          { href: "/etalase", label: "Katalog UMKM", icon: <Storefront size={18} weight="duotone" /> },
-          { href: "/dampak", label: "Laporan Dampak", icon: <ChartBar size={18} weight="duotone" /> },
+          { href: "/kreator", label: "Pesanan Masuk", icon: <Briefcase size={18} weight="duotone" />, exact: true },
+          { href: "/kreator/layanan", label: "Paket Jasa", icon: <Package size={18} weight="duotone" /> },
+          { href: "/kreator/brief", label: "Cari Brief", icon: <FileText size={18} weight="duotone" /> },
+          { href: "/kreator/profil", label: "Profil & Portofolio", icon: <Palette size={18} weight="duotone" /> },
         ],
       },
     ];
   }
   return [
     {
-      title: "Tata Kelola Admin",
+      title: "Menu Kurator Admin",
       items: [
-        { href: "/admin", label: "Kurasi & Master Data", icon: <ShieldCheck size={18} weight="duotone" />, exact: true },
-      ],
-    },
-    {
-      title: "Marketplace",
-      items: [
-        { href: "/dampak", label: "Laporan Dampak SDG 8", icon: <ChartBar size={18} weight="duotone" /> },
-        { href: "/etalase", label: "Katalog UMKM", icon: <Compass size={18} weight="duotone" /> },
+        { href: "/admin", label: "Kurasi & Verifikasi", icon: <ShieldCheck size={18} weight="duotone" />, exact: true },
       ],
     },
   ];
 }
 
 const ROLE_LABEL: Record<UserRole, string> = {
-  UMKM: "Pemilik UMKM",
-  KREATOR: "Kreator Lokal",
+  UMKM: "UMKM (Pembeli Jasa)",
+  KREATOR: "Kreator (Penjual Jasa)",
   ADMIN: "Kurator Admin",
 };
 
@@ -202,7 +173,7 @@ export function AppShell({ user, children }: AppShellProps) {
       data-workspace-theme={workspaceTheme}
       className="workspace-scope min-h-screen flex flex-col lg:flex-row bg-[var(--color-paper)] text-[var(--color-ink)] transition-colors duration-200"
     >
-      {/* Nexora & Helios Inspired Sleek Bento Left Sidebar (260px) */}
+      {/* Left Sidebar (260px) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[var(--color-rule)] bg-[var(--surface-sidebar-solid)] no-print">
         <div className="h-[64px] px-5 border-b border-[var(--color-rule)] flex items-center justify-between">
           <Link
@@ -234,7 +205,7 @@ export function AppShell({ user, children }: AppShellProps) {
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "relative flex items-center gap-2.5 min-h-[40px] px-3.5 rounded-xl body-5 no-underline transition-colors",
+                          "relative flex items-center gap-2.5 min-h-[42px] px-3.5 rounded-xl body-5 no-underline transition-colors",
                           active
                             ? "text-[var(--color-ink)] font-bold"
                             : "text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-ink)]"
@@ -269,17 +240,17 @@ export function AppShell({ user, children }: AppShellProps) {
         <div className="p-3.5 space-y-3 border-t border-[var(--color-rule)]">
           <div className="rounded-2xl p-3.5 bg-[var(--color-paper-2)] border border-[var(--color-rule)] space-y-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-accent)]">
-              <Storefront size={14} weight="fill" aria-hidden="true" />
-              <span>Etalase Tanpa Komisi</span>
+              <Compass size={14} weight="fill" aria-hidden="true" />
+              <span>Katalog Jasa Publik</span>
             </div>
             <p className="text-xs text-[var(--color-ink-2)] leading-snug">
-              Lihat tampilan toko UMKM dan kreator di panggung publik.
+              Lihat daftar paket jasa kreator lokal yang tayang di halaman publik.
             </p>
             <Link
-              href="/etalase"
+              href="/jasa"
               className="btn btn--sm w-full bg-[var(--color-paper-elevated)] text-[var(--color-ink)] border border-[var(--color-rule-2)] hover:border-[var(--color-accent)] no-underline"
             >
-              <span>Buka Marketplace</span>
+              <span>Buka Katalog Jasa</span>
               <ArrowRight size={13} weight="bold" className="m-arrow" aria-hidden="true" />
             </Link>
           </div>
@@ -394,11 +365,9 @@ export function AppShell({ user, children }: AppShellProps) {
         </AnimatePresence>
       </header>
 
-      {/* Main Bento Workspace Column */}
+      {/* Main Workspace Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Nexora + Helios + Alex OS Top Workspace Bar */}
         <div className="hidden lg:flex items-center justify-between gap-4 h-[64px] px-8 border-b border-[var(--color-rule)] bg-[var(--surface-nav-solid)] no-print">
-          {/* Left: Pill Search Trigger */}
           <button
             type="button"
             onClick={openCommandPalette}
@@ -413,7 +382,6 @@ export function AppShell({ user, children }: AppShellProps) {
             </kbd>
           </button>
 
-          {/* Right: Live WIB Digital Clock + Dark/Light Theme Switch + Profile Avatar Chip */}
           <div className="flex items-center gap-3">
             <span
               aria-label="Waktu Indonesia Barat saat ini"
@@ -425,8 +393,8 @@ export function AppShell({ user, children }: AppShellProps) {
             <button
               type="button"
               onClick={toggleWorkspaceTheme}
-              title={workspaceTheme === "dark" ? "Beralih ke Mode Terang" : "Beralih ke Mode Malam Bento"}
-              aria-label={workspaceTheme === "dark" ? "Beralih ke Mode Terang" : "Beralih ke Mode Malam Bento"}
+              title={workspaceTheme === "dark" ? "Beralih ke Mode Terang" : "Beralih ke Mode Malam"}
+              aria-label={workspaceTheme === "dark" ? "Beralih ke Mode Terang" : "Beralih ke Mode Malam"}
               className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-ink)] hover:border-[var(--color-accent)] transition-colors cursor-pointer"
             >
               <motion.span

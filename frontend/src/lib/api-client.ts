@@ -128,6 +128,13 @@ export interface ApiKreator {
   layanan?: ApiLayananKreator[];
 }
 
+export interface ApiWorkspaceContract {
+  role: "UMKM" | "KREATOR" | "ADMIN";
+  mode: "PEMBELI" | "PENJUAL" | "KURATOR";
+  homePath: "/umkm" | "/kreator" | "/admin";
+  verified: boolean;
+}
+
 export interface ApiLayananKreator {
   id: string;
   kreatorId: string;
@@ -139,6 +146,7 @@ export interface ApiLayananKreator {
   jumlahRevisi: number;
   aktif: boolean;
   dibuatPada?: string;
+  kreator?: ApiKreator;
 }
 
 export interface ApiPenawaranJasa {
@@ -173,6 +181,8 @@ export interface ApiHistoriKerja {
 export interface ApiPermintaanJasa {
   id: string;
   umkmId: string;
+  tipe?: "BRIEF" | "PAKET_LANGSUNG" | string;
+  layananId?: string | null;
   kategoriJasa: string;
   deskripsi: string;
   anggaranMaks: number;
@@ -180,9 +190,12 @@ export interface ApiPermintaanJasa {
   status: string;
   kreatorTerpilihId: string | null;
   dibuatPada: string;
+  layanan?: ApiLayananKreator;
   kreatorTerpilih?: ApiKreator;
   umkm?: ApiUmkm;
   historiKerja?: ApiHistoriKerja[];
+  penawaran?: ApiPenawaranJasa[];
+  jumlahPenawaran?: number;
 }
 
 export interface ApiSupplier {
@@ -237,6 +250,15 @@ export interface ApiLogKeputusan {
 }
 
 export interface ApiDampakStats {
+  totalUmkmTerverifikasi?: number;
+  totalUmkmMenunggu?: number;
+  totalKreatorTerverifikasi?: number;
+  totalPaketJasa?: number;
+  totalBrief?: number;
+  totalBriefTerpenuhi?: number;
+  totalKolaborasiSelesai?: number;
+  rataRataRating?: number;
+  // Backward-compatible optional aliases during migration
   totalUmkmVerified: number;
   totalUmkmPending: number;
   totalKreatorVerified: number;
@@ -273,6 +295,13 @@ export interface ApiDampakStats {
 
 export interface ApiUmkmDashboard {
   umkm?: ApiUmkm;
+  ringkasan?: {
+    briefTerbuka: number;
+    pesananBerjalan: number;
+    pesananSelesai: number;
+  };
+  pesananTerbaru?: ApiPermintaanJasa[];
+  // Backward-compatible optional aliases during migration
   productCount: number;
   supplierCount: number;
   decisionCount?: number;
@@ -283,6 +312,13 @@ export interface ApiUmkmDashboard {
   };
   activeBriefs: ApiPermintaanJasa[];
   recentLogs: ApiLogKeputusan[];
+}
+
+export interface ApiKreatorPublicDetail {
+  kreator: ApiKreator;
+  totalSelesai: number;
+  totalUlasan: number;
+  ulasan: Array<ApiHistoriKerja & { umkm?: { id: string; namaUsaha: string; lokasiId: string } }>;
 }
 
 export interface ApiOpportunityRadarItem {
@@ -309,6 +345,7 @@ export interface ApiAdminDashboard {
 }
 
 export interface ApiMeResponse extends ApiPenggunaSummary {
+  workspace?: ApiWorkspaceContract;
   umkm?: ApiUmkm | null;
   kreator?: ApiKreator | null;
   admin?: { id: string; penggunaId: string; jabatan: string } | null;
@@ -406,12 +443,32 @@ export async function getDampakStats() {
   return apiFetch<ApiDampakStats>("/dampak");
 }
 
+export async function getJasaCatalog(
+  params: { q?: string; kategori?: string; lokasi?: string; maxHarga?: string | number } = {}
+) {
+  const query = new URLSearchParams();
+  if (params.q) query.set("q", params.q);
+  if (params.kategori) query.set("kategori", params.kategori);
+  if (params.lokasi) query.set("lokasi", params.lokasi);
+  if (params.maxHarga) query.set("maxHarga", String(params.maxHarga));
+  const qStr = query.toString();
+  return apiFetch<ApiLayananKreator[]>(`/jasa${qStr ? `?${qStr}` : ""}`);
+}
+
+export async function getKreatorPublicDetail(id: string) {
+  return apiFetch<ApiKreatorPublicDetail>(`/jasa/kreator/${encodeURIComponent(id)}`);
+}
+
 export async function getKreatorList(params: { kategori?: string; lokasi?: string } = {}) {
   const query = new URLSearchParams();
   if (params.kategori) query.set("kategori", params.kategori);
   if (params.lokasi) query.set("lokasi", params.lokasi);
   const qStr = query.toString();
-  return apiFetch<ApiKreator[]>(`/kreator/list${qStr ? `?${qStr}` : ""}`);
+  return apiFetch<ApiKreator[]>(`/jasa/kreator${qStr ? `?${qStr}` : ""}`);
+}
+
+export async function getUmkmPermintaanList(token: string) {
+  return apiFetch<ApiPermintaanJasa[]>("/umkm/permintaan-jasa", { token });
 }
 
 export async function getUmkmDashboard(token: string) {

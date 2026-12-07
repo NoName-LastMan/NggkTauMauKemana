@@ -6,10 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
+  Briefcase,
   Command,
   MagnifyingGlass,
-  MapPin,
-  Storefront,
+  Palette,
+  ShieldCheck,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
 import { ScrollProgressLine } from "@/components/ui/MotionPrimitives";
@@ -24,22 +25,9 @@ interface PublicNavbarProps {
   } | null;
 }
 
-const DISTRICTS = [
-  { value: "", label: "Semua Semarang" },
-  { value: "Tembalang", label: "Kec. Tembalang" },
-  { value: "Semarang Tengah", label: "Semarang Tengah" },
-  { value: "Banyumanik", label: "Kec. Banyumanik" },
-  { value: "Pedurungan", label: "Kec. Pedurungan" },
-  { value: "Gunungpati", label: "Kec. Gunungpati" },
-  { value: "Ngaliyan", label: "Kec. Ngaliyan" },
-];
-
 const NAV_LINKS = [
-  { href: "/etalase", label: "Katalog" },
-  { href: "/kreator-lokal", label: "Kreator" },
+  { href: "/jasa", label: "Cari Jasa" },
   { href: "/#cara-kerja", label: "Cara Kerja" },
-  { href: "/#simulasi-saw", label: "Pilih Mitra" },
-  { href: "/dampak", label: "Dampak" },
 ];
 
 export function PublicNavbar({ currentUser }: PublicNavbarProps) {
@@ -48,7 +36,6 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
   const reduced = Boolean(useReducedMotion());
   const [menuPath, setMenuPath] = React.useState<string | null>(null);
   const [searchQ, setSearchQ] = React.useState("");
-  const [district, setDistrict] = React.useState("");
   const mobileOpen = menuPath === pathname;
 
   const workspaceHref =
@@ -58,13 +45,24 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
       ? "/kreator"
       : "/umkm";
 
+  const workspaceLabel =
+    currentUser?.peran === "ADMIN"
+      ? "Panel Kurasi"
+      : currentUser?.peran === "KREATOR"
+      ? "Studio Kreator"
+      : "Pesanan Saya";
+
+  const WorkspaceIcon =
+    currentUser?.peran === "ADMIN"
+      ? ShieldCheck
+      : currentUser?.peran === "KREATOR"
+      ? Palette
+      : Briefcase;
+
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (searchQ.trim()) params.set("q", searchQ.trim());
-    if (district) params.set("kec", district);
-    const qs = params.toString();
-    router.push(qs ? `/etalase?${qs}` : "/etalase");
+    const q = searchQ.trim();
+    router.push(q ? `/jasa?q=${encodeURIComponent(q)}` : "/jasa");
   }
 
   return (
@@ -72,7 +70,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
       <ScrollProgressLine />
       <div className="container-page">
         <nav
-          aria-label="Navigasi utama marketplace"
+          aria-label="Navigasi utama"
           className="flex items-center justify-between gap-3 lg:gap-5 min-h-[var(--banner-height)]"
         >
           {/* Left: Brand Identity */}
@@ -87,12 +85,12 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             </span>
           </Link>
 
-          {/* Center: Integrated Search-First Bar + Semarang District Picker */}
+          {/* Center: Clean Search Bar for Creative Services */}
           <form
             onSubmit={handleSearchSubmit}
             role="search"
-            aria-label="Cari produk atau gerai UMKM"
-            className="hidden md:flex flex-1 max-w-[520px] items-center rounded-full border border-[var(--color-rule-2)] bg-[var(--color-paper)] p-1 focus-within:border-[var(--color-accent)] focus-within:bg-[var(--color-paper-elevated)] transition-colors"
+            aria-label="Cari jasa kreator lokal"
+            className="hidden md:flex flex-1 max-w-[460px] items-center rounded-full border border-[var(--color-rule-2)] bg-[var(--color-paper)] p-1 focus-within:border-[var(--color-accent)] focus-within:bg-[var(--color-paper-elevated)] transition-colors"
           >
             <div className="relative flex-1 flex items-center min-w-0">
               <MagnifyingGlass
@@ -102,52 +100,33 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 className="ml-3 text-[var(--color-muted)] shrink-0"
               />
               <label htmlFor="global-nav-search" className="visually-hidden">
-                Cari makanan, kerajinan, atau toko
+                Cari jasa foto produk, desain logo, kemasan, atau konten
               </label>
               <input
                 id="global-nav-search"
                 type="search"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Cari kopi, lumpia, batik, foto produk…"
+                placeholder="Cari foto produk, desain logo, kemasan, Reels…"
                 className="w-full bg-transparent border-0 px-2.5 py-1.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
               />
             </div>
 
-            <div className="hidden xl:flex items-center border-l border-[var(--color-rule)] pl-2.5 pr-1">
-              <MapPin size={14} weight="fill" className="text-[var(--color-accent)] shrink-0 mr-1" aria-hidden="true" />
-              <label htmlFor="global-nav-district" className="visually-hidden">
-                Pilih kecamatan
-              </label>
-              <select
-                id="global-nav-district"
-                value={district}
-                onChange={(e) => setDistrict(e.target.value)}
-                className="bg-transparent border-0 text-xs font-semibold text-[var(--color-ink-2)] py-1 pr-1 cursor-pointer focus:outline-none"
-              >
-                {DISTRICTS.map((d) => (
-                  <option key={d.label} value={d.value}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <button
               type="submit"
-              aria-label="Cari sekarang"
+              aria-label="Cari jasa sekarang"
               className="inline-flex items-center justify-center h-8 px-3.5 rounded-full bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
             >
               Cari
             </button>
           </form>
 
-          {/* Right: Compact Links + Role Actions */}
+          {/* Right: 2 Public Links + Role Action */}
           <div className="hidden lg:flex items-center gap-4 shrink-0">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-4">
               {NAV_LINKS.map((item) => {
                 const active =
-                  item.href !== "/#simulasi-saw" &&
+                  !item.href.startsWith("/#") &&
                   (pathname === item.href || pathname.startsWith(`${item.href}/`));
                 return (
                   <Link
@@ -186,8 +165,8 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
 
             {currentUser ? (
               <Button href={workspaceHref} variant="primary" size="md">
-                <Storefront size={16} weight="bold" aria-hidden="true" />
-                <span>Dashboard</span>
+                <WorkspaceIcon size={16} weight="bold" aria-hidden="true" />
+                <span>{workspaceLabel}</span>
                 <ArrowRight size={15} weight="bold" className="m-arrow" aria-hidden="true" />
               </Button>
             ) : (
@@ -196,7 +175,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                   Masuk
                 </Button>
                 <Button href="/daftar" variant="primary" size="md">
-                  <span>Buka Toko</span>
+                  <span>Daftar Gratis</span>
                   <ArrowRight size={15} weight="bold" className="m-arrow" aria-hidden="true" />
                 </Button>
               </div>
@@ -208,7 +187,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             <button
               type="button"
               onClick={openCommandPalette}
-              aria-label="Cari produk atau menu cepat"
+              aria-label="Cari jasa atau menu cepat"
               className="inline-flex md:hidden items-center gap-1.5 min-h-[40px] px-3 rounded-full border border-[var(--color-rule-2)] bg-[var(--color-paper)] text-[var(--color-ink-2)] text-xs font-medium cursor-pointer"
             >
               <MagnifyingGlass size={15} weight="bold" className="text-[var(--color-accent)]" aria-hidden="true" />
@@ -244,7 +223,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 type="search"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Cari kopi, lumpia, batik, foto produk…"
+                placeholder="Cari foto produk, logo, kemasan…"
                 className="input-field flex-1 min-h-[42px]"
               />
               <button type="submit" className="btn btn--primary btn--sm px-4">
@@ -271,12 +250,14 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             <div className="pt-2">
               {currentUser ? (
                 <Button href={workspaceHref} variant="primary" size="lg" className="w-full">
-                  <span>Buka Dashboard ({currentUser.nama})</span>
+                  <span>
+                    {workspaceLabel} ({currentUser.nama})
+                  </span>
                   <ArrowRight size={16} weight="bold" className="m-arrow" aria-hidden="true" />
                 </Button>
               ) : (
                 <Button href="/daftar" variant="primary" size="lg" className="w-full">
-                  <span>Buka Toko UMKM / Kreator Gratis</span>
+                  <span>Daftar UMKM atau Kreator Gratis</span>
                   <ArrowRight size={16} weight="bold" className="m-arrow" aria-hidden="true" />
                 </Button>
               )}
@@ -338,7 +319,7 @@ export function PublicNavbarSkeleton() {
               Pasar Lokal Pintar
             </span>
           </span>
-          <div className="hidden md:block h-10 flex-1 max-w-[460px] rounded-full bg-[var(--color-paper-2)]" />
+          <div className="hidden md:block h-10 flex-1 max-w-[420px] rounded-full bg-[var(--color-paper-2)]" />
           <div className="h-10 w-36 rounded-[var(--radius-input)] bg-[var(--color-paper-2)]" />
         </div>
       </div>

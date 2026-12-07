@@ -4,7 +4,6 @@ import localFont from "next/font/local";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { WhatsAppBagDrawer } from "@/components/bag/WhatsAppBagDrawer";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -33,13 +32,13 @@ const plusJakarta = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: "Pasar Lokal Pintar | Marketplace UMKM & Kreator Semarang",
+  title: "Pasar Lokal Pintar | Bantu UMKM Naik Level Bersama Kreator Lokal",
   description:
-    "Belanja langsung dari UMKM tetangga Semarang tanpa komisi perantara, temukan kreator produk lokal, dan pilih mitra usaha secara cerdas.",
+    "Platform kolaborasi yang membantu UMKM naik level lewat jasa foto produk, desain logo, kemasan, dan konten promosi dari kreator lokal terverifikasi.",
   openGraph: {
-    title: "Pasar Lokal Pintar | Marketplace UMKM & Kreator Semarang",
+    title: "Pasar Lokal Pintar | Bantu UMKM Naik Level Bersama Kreator Lokal",
     description:
-      "Marketplace etalase UMKM lokal Semarang, direktori kreator kreatif, dan asisten keputusan berbasis metode SAW.",
+      "Hubungkan UMKM dengan kreator kreatif lokal untuk foto produk, branding, kemasan, dan konten promosi yang siap bersaing.",
     locale: "id_ID",
     type: "website",
     images: [
@@ -47,15 +46,15 @@ export const metadata: Metadata = {
         url: "/images/hero-umkm-kopi.jpg",
         width: 1200,
         height: 896,
-        alt: "Etalase UMKM lokal Pasar Lokal Pintar",
+        alt: "Kolaborasi UMKM dan Kreator Lokal Pasar Lokal Pintar",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pasar Lokal Pintar | Marketplace UMKM & Kreator Semarang",
+    title: "Pasar Lokal Pintar | Bantu UMKM Naik Level Bersama Kreator Lokal",
     description:
-      "Marketplace etalase UMKM lokal Semarang, direktori kreator kreatif, dan asisten keputusan berbasis metode SAW.",
+      "Hubungkan UMKM dengan kreator kreatif lokal untuk foto produk, branding, kemasan, dan konten promosi.",
     images: ["/images/hero-umkm-kopi.jpg"],
   },
 };
@@ -78,9 +77,8 @@ export default function RootLayout({
           {children}
           <Suspense fallback={null}>
             <MobileBottomNav />
-            <WhatsAppBagDrawer />
+            <CommandPalette />
           </Suspense>
-          <CommandPalette />
         </MotionProvider>
       </body>
     </html>

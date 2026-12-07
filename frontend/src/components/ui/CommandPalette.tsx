@@ -1,153 +1,180 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  MagnifyingGlass,
-  Storefront,
-  SlidersHorizontal,
+  ArrowRight,
+  Briefcase,
   ChartBar,
-  Palette,
+  Compass,
+  FileText,
+  House,
+  MagnifyingGlass,
   Package,
-  ClockCounterClockwise,
+  Palette,
   ShieldCheck,
   SignIn,
-  House,
-  ArrowRight,
+  UserCircle,
   X,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
+
+type PaletteScope = "PUBLIC" | "UMKM" | "KREATOR" | "ADMIN";
 
 interface QuickItem {
   id: string;
   label: string;
   hint: string;
-  group: "Jelajah Publik" | "Ruang Kerja UMKM" | "Kreator & Tata Kelola";
+  group: string;
   href: string;
   keywords: string;
+  scopes: PaletteScope[];
   icon: React.ReactNode;
 }
 
-const ITEMS: QuickItem[] = [
+const ALL_ITEMS: QuickItem[] = [
   {
     id: "home",
-    label: "Beranda & Simulasi Pilih Mitra",
-    hint: "Ringkasan katalog lokal dan uji perbandingan mitra",
-    group: "Jelajah Publik",
+    label: "Beranda",
+    hint: "Halaman utama Bantu UMKM Naik Level",
+    group: "Publik",
     href: "/",
-    keywords: "beranda home landing saw playground mitra",
+    keywords: "beranda home utama",
+    scopes: ["PUBLIC", "UMKM", "KREATOR", "ADMIN"],
     icon: <House size={18} weight="regular" />,
   },
   {
-    id: "etalase",
-    label: "Katalog UMKM Terverifikasi",
-    hint: "Jelajahi warung, kedai, dan kerajinan di sekitar Anda",
-    group: "Jelajah Publik",
-    href: "/etalase",
-    keywords: "etalase katalog umkm kopi kuliner batik kriya cari",
-    icon: <Storefront size={18} weight="regular" />,
-  },
-  {
-    id: "kreator-lokal",
-    label: "Galeri Kreator Lokal Semarang",
-    hint: "Lihat portofolio fotografer produk, desainer kemasan, dan konten",
-    group: "Jelajah Publik",
-    href: "/kreator-lokal",
-    keywords: "kreator fotografer desainer kemasan studio lokal portofolio",
-    icon: <Palette size={18} weight="regular" />,
+    id: "jasa",
+    label: "Katalog Jasa Kreator",
+    hint: "Cari foto produk, desain logo, kemasan, dan konten promosi",
+    group: "Publik",
+    href: "/jasa",
+    keywords: "jasa katalog kreator foto logo kemasan konten cari",
+    scopes: ["PUBLIC", "UMKM", "KREATOR", "ADMIN"],
+    icon: <Compass size={18} weight="regular" />,
   },
   {
     id: "dampak",
-    label: "Data Dampak Lokal",
-    hint: "Statistik agregat transparan dan laporan siap cetak PDF",
-    group: "Jelajah Publik",
+    label: "Laporan Dampak SDG 8",
+    hint: "Ringkasan kolaborasi UMKM dan kreator lokal",
+    group: "Publik",
     href: "/dampak",
-    keywords: "dampak statistik laporan pdf sdg grafik",
+    keywords: "dampak statistik sdg kolaborasi",
+    scopes: ["PUBLIC", "ADMIN"],
     icon: <ChartBar size={18} weight="regular" />,
   },
   {
     id: "masuk",
-    label: "Masuk / Coba Akun Demo",
-    hint: "Akses ruang kerja UMKM, Kreator, atau Admin sekali klik",
-    group: "Jelajah Publik",
+    label: "Masuk / Daftar Akun",
+    hint: "Masuk sebagai UMKM (Pembeli Jasa) atau Kreator (Penjual Jasa)",
+    group: "Publik",
     href: "/masuk",
-    keywords: "masuk login akun demo juri daftar",
+    keywords: "masuk login daftar akun demo",
+    scopes: ["PUBLIC"],
     icon: <SignIn size={18} weight="regular" />,
   },
+  // UMKM (Pembeli Jasa - hanya tampil di scope UMKM)
   {
-    id: "umkm-home",
-    label: "Ringkasan Usaha UMKM",
-    hint: "Pantau kunjungan katalog, kelengkapan toko, dan catatan",
-    group: "Ruang Kerja UMKM",
+    id: "umkm-orders",
+    label: "Pesanan Saya",
+    hint: "Pantau pesanan aktif, koordinasi WA, dan beri ulasan",
+    group: "Menu Pembeli UMKM",
     href: "/umkm",
-    keywords: "umkm dashboard beranda pemilik usaha",
-    icon: <Storefront size={18} weight="regular" />,
+    keywords: "umkm pesanan aktif selesai ulasan dashboard",
+    scopes: ["UMKM"],
+    icon: <Briefcase size={18} weight="regular" />,
   },
   {
-    id: "umkm-etalase",
-    label: "Katalog Produk & QR Meja Kasir",
-    hint: "Edit profil usaha, daftar menu, dan unduh QR Code",
-    group: "Ruang Kerja UMKM",
-    href: "/umkm/etalase",
-    keywords: "qr code produk katalog profil usaha etalase",
-    icon: <Storefront size={18} weight="regular" />,
+    id: "umkm-brief",
+    label: "Brief Saya",
+    hint: "Kelola permintaan jasa terbuka dan pilih pelamar terbaik",
+    group: "Menu Pembeli UMKM",
+    href: "/umkm/brief",
+    keywords: "brief permintaan pelamar penawaran",
+    scopes: ["UMKM"],
+    icon: <FileText size={18} weight="regular" />,
   },
   {
-    id: "umkm-kreator",
-    label: "Cari Fotografer & Desainer Lokal",
-    hint: "Ajukan kebutuhan foto produk, desain kemasan, atau promosi",
-    group: "Ruang Kerja UMKM",
-    href: "/umkm/kreator/permintaan-baru",
-    keywords: "kreator desain foto produk brief saw rekomendasi",
-    icon: <Palette size={18} weight="regular" />,
+    id: "umkm-brief-baru",
+    label: "Buat Brief Baru",
+    hint: "Tulis kebutuhan usaha & anggaran untuk dilamar kreator lokal",
+    group: "Menu Pembeli UMKM",
+    href: "/umkm/brief/baru",
+    keywords: "buat brief baru pesan jasa",
+    scopes: ["UMKM"],
+    icon: <FileText size={18} weight="regular" />,
   },
   {
-    id: "umkm-supplier",
-    label: "Bandingkan Pemasok Bahan Baku",
-    hint: "Kelola dan bandingkan pemasok berdasarkan harga, mutu, dan kirim",
-    group: "Ruang Kerja UMKM",
-    href: "/umkm/supplier/rekomendasi",
-    keywords: "supplier pemasok bahan baku harga kirim saw",
-    icon: <SlidersHorizontal size={18} weight="regular" />,
+    id: "umkm-profil",
+    label: "Profil Usaha",
+    hint: "Perbarui nama usaha, kontak WhatsApp, dan alamat UMKM",
+    group: "Menu Pembeli UMKM",
+    href: "/umkm/profil",
+    keywords: "profil usaha umkm kontak whatsapp",
+    scopes: ["UMKM"],
+    icon: <UserCircle size={18} weight="regular" />,
+  },
+  // KREATOR (Penjual Jasa - hanya tampil di scope KREATOR)
+  {
+    id: "kreator-orders",
+    label: "Pesanan Masuk",
+    hint: "Terima atau tanggapi pesanan jasa dari UMKM",
+    group: "Menu Penjual Kreator",
+    href: "/kreator",
+    keywords: "pesanan masuk kreator dashboard order",
+    scopes: ["KREATOR"],
+    icon: <Briefcase size={18} weight="regular" />,
   },
   {
-    id: "umkm-stok",
-    label: "Hitung Persiapan Stok Besok",
-    hint: "Perkirakan jumlah porsi hemat, pas, dan cadangan aman",
-    group: "Ruang Kerja UMKM",
-    href: "/umkm/stok",
-    keywords: "stok inventaris harian proyeksi what if",
+    id: "kreator-layanan",
+    label: "Paket Jasa",
+    hint: "Tambah, ubah, atau nonaktifkan paket jasa (Gigs)",
+    group: "Menu Penjual Kreator",
+    href: "/kreator/layanan",
+    keywords: "paket jasa gigs layanan harga",
+    scopes: ["KREATOR"],
     icon: <Package size={18} weight="regular" />,
   },
   {
-    id: "umkm-riwayat",
-    label: "Riwayat Pilihan Mitra & Pemasok",
-    hint: "Catatan lengkap bobot, persentase kecocokan, dan alasan pemilik",
-    group: "Ruang Kerja UMKM",
-    href: "/umkm/riwayat",
-    keywords: "riwayat keputusan audit log history",
-    icon: <ClockCounterClockwise size={18} weight="regular" />,
+    id: "kreator-brief",
+    label: "Cari Brief UMKM",
+    hint: "Lihat kebutuhan terbuka dari UMKM dan kirim penawaran",
+    group: "Menu Penjual Kreator",
+    href: "/kreator/brief",
+    keywords: "brief terbuka lamar penawaran proposal",
+    scopes: ["KREATOR"],
+    icon: <FileText size={18} weight="regular" />,
   },
   {
-    id: "kreator-home",
-    label: "Ruang Kerja Kreator Lokal",
-    hint: "Kelola portofolio, kapasitas, dan permintaan masuk",
-    group: "Kreator & Tata Kelola",
-    href: "/kreator",
-    keywords: "kreator studio portofolio permintaan masuk",
+    id: "kreator-profil",
+    label: "Profil & Portofolio",
+    hint: "Kelola bio studio, kontak WA, dan galeri karya",
+    group: "Menu Penjual Kreator",
+    href: "/kreator/profil",
+    keywords: "profil portofolio karya studio kreator",
+    scopes: ["KREATOR"],
     icon: <Palette size={18} weight="regular" />,
   },
+  // ADMIN (Kurator - hanya tampil di scope ADMIN)
   {
     id: "admin-home",
-    label: "Panel Kurasi & Master Admin",
-    hint: "Verifikasi mitra baru, moderasi produk, dan data wilayah",
-    group: "Kreator & Tata Kelola",
+    label: "Kurasi & Verifikasi",
+    hint: "Verifikasi akun UMKM, kreator, dan kelola master kategori/lokasi",
+    group: "Menu Kurator Admin",
     href: "/admin",
-    keywords: "admin verifikasi kurasi moderasi master kategori lokasi",
+    keywords: "admin verifikasi kurasi kategori lokasi",
+    scopes: ["ADMIN"],
     icon: <ShieldCheck size={18} weight="regular" />,
   },
 ];
+
+function detectScopeFromPathname(pathname: string): PaletteScope {
+  if (pathname.startsWith("/umkm")) return "UMKM";
+  if (pathname === "/kreator" || pathname.startsWith("/kreator/")) return "KREATOR";
+  if (pathname.startsWith("/admin")) return "ADMIN";
+  return "PUBLIC";
+}
 
 export function openCommandPalette() {
   if (typeof window !== "undefined") {
@@ -157,12 +184,15 @@ export function openCommandPalette() {
 
 export function CommandPalette() {
   const router = useRouter();
+  const pathname = usePathname();
   const prefersReduced = useReducedMotion();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [activeIndex, setActiveIndex] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
+
+  const scope = detectScopeFromPathname(pathname || "/");
 
   const closePalette = React.useCallback(() => {
     setOpen(false);
@@ -216,17 +246,22 @@ export function CommandPalette() {
     }
   }, [open]);
 
+  const scopedItems = React.useMemo(
+    () => ALL_ITEMS.filter((item) => item.scopes.includes(scope)),
+    [scope]
+  );
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return ITEMS;
-    return ITEMS.filter(
+    if (!q) return scopedItems;
+    return scopedItems.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.hint.toLowerCase().includes(q) ||
         item.keywords.includes(q) ||
         item.group.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, scopedItems]);
 
   function selectItem(item: QuickItem) {
     setOpen(false);
@@ -289,14 +324,14 @@ export function CommandPalette() {
                 aria-expanded={open}
                 aria-controls="command-palette-list"
                 aria-activedescendant={activeItem ? `cmd-opt-${activeItem.id}` : undefined}
-                aria-label="Cari halaman atau fitur"
+                aria-label="Cari halaman atau menu"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Cari katalog UMKM, fitur usaha, atau halaman..."
+                placeholder="Cari menu atau katalog jasa..."
                 className="w-full bg-transparent text-[var(--color-ink)] placeholder:text-[var(--color-muted)] body-3 focus:outline-none min-h-[36px]"
               />
               <button
