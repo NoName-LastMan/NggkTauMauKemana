@@ -19,60 +19,48 @@ enum StatusVerifikasi {
   DITOLAK
 }
 
-enum JenisKeputusan {
-  KREATOR
-  SUPPLIER
-}
-
-enum ArahKriteria {
-  BENEFIT
-  COST
-}
-
 model Pengguna {
-  id           String   @id @default(cuid())
-  nama         String
-  email        String   @unique
-  kataSandi    String   // bcrypt hash (NFR-01)
-  peran        Peran
-  dibuatPada   DateTime @default(now())
-  diperbarui   DateTime @updatedAt
+  id         String   @id @default(cuid())
+  nama       String
+  email      String   @unique
+  kataSandi  String   // bcrypt hash
+  peran      Peran
+  dibuatPada DateTime @default(now())
+  diperbarui DateTime @updatedAt
 
-  umkm         Umkm?
-  kreator      Kreator?
-  admin        Admin?
-  logKeputusan LogKeputusan[]
-}
-
-model Kategori {
-  id        String    @id @default(cuid())
-  nama      String    @unique
-  slug      String    @unique
-  untuk     String    // "UMKM" | "KREATOR"
-  umkm      Umkm[]
-  kreator   Kreator[]
-}
-
-model Lokasi {
-  id      String    @id @default(cuid())
-  nama    String    @unique // Contoh: "Kec. Banyumanik, Kota Semarang"
-  kota    String
-  umkm    Umkm[]
-  kreator Kreator[]
+  umkm    Umkm?
+  kreator Kreator?
+  admin   Admin?
 }
 
 model Admin {
   id         String   @id @default(cuid())
   penggunaId String   @unique
   pengguna   Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
-  jabatan    String   @default("Pengelola Platform")
+  jabatan    String   @default("Kurator Platform")
+}
+
+model Kategori {
+  id      String    @id @default(cuid())
+  nama    String    @unique
+  slug    String    @unique
+  untuk   String    // "UMKM" | "KREATOR"
+  umkm    Umkm[]
+  kreator Kreator[]
+}
+
+model Lokasi {
+  id      String    @id @default(cuid())
+  nama    String    @unique // Contoh: "Kec. Banyumanik"
+  kota    String
+  umkm    Umkm[]
+  kreator Kreator[]
 }
 
 model Umkm {
   id               String           @id @default(cuid())
   penggunaId       String           @unique
   pengguna         Pengguna         @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
-  slug             String           @unique
   namaUsaha        String
   deskripsi        String
   kategoriId       String
@@ -80,76 +68,44 @@ model Umkm {
   lokasiId         String
   lokasi           Lokasi           @relation(fields: [lokasiId], references: [id])
   alamatLengkap    String
-  jamBuka          String
-  kontak           String           // WhatsApp/Telepon — BR-06 tanpa pembayaran sistem
+  kontak           String           // WhatsApp/Telepon untuk koordinasi langsung
   fotoSampul       String
-  temaEtalase      String           @default("cobalt") // "cobalt" | "midnight" | "kuliner" | "minimalis"
   statusVerifikasi StatusVerifikasi @default(MENUNGGU)
   catatanAdmin     String?
-  jumlahKunjungan  Int              @default(0)
   dibuatPada       DateTime         @default(now())
   diperbarui       DateTime         @updatedAt
 
-  produk           Produk[]
-  kunjungan        KunjunganEtalase[]
-  permintaanJasa   PermintaanJasa[]
-  supplier         Supplier[]
-  estimasiStok     EstimasiStok[]
-  masalahKeputusan MasalahKeputusan[]
-  historiKerja     HistoriKerja[]
+  permintaanJasa PermintaanJasa[]
+  historiKerja   HistoriKerja[]
 
   @@index([statusVerifikasi, kategoriId])
   @@index([statusVerifikasi, lokasiId])
 }
 
-model Produk {
-  id          String   @id @default(cuid())
-  umkmId      String
-  umkm        Umkm     @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  nama        String
-  harga       Int      // Harga referensi dalam Rupiah (tanpa checkout BR-06)
-  deskripsi   String
-  foto        String
-  tersedia    Boolean  @default(true)
-  dibuatPada  DateTime @default(now())
-
-  @@index([umkmId, tersedia])
-}
-
-model KunjunganEtalase {
-  id        String   @id @default(cuid())
-  umkmId    String
-  umkm      Umkm     @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  sumber    String   @default("tautan") // "tautan" | "qr" | "direktori"
-  waktu     DateTime @default(now())
-
-  @@index([umkmId, waktu])
-}
-
 model Kreator {
-  id               String           @id @default(cuid())
-  penggunaId       String           @unique
-  pengguna         Pengguna         @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
-  namaStudio       String
-  bio              String
-  kategoriId       String
-  kategori         Kategori         @relation(fields: [kategoriId], references: [id])
-  lokasiId         String
-  lokasi           Lokasi           @relation(fields: [lokasiId], references: [id])
-  hargaMulai       Int
-  estimasiHari     Int
-  kapasitasTersedia Boolean         @default(true) // Syarat wajib BR-01
-  ratingHistori    Float            @default(4.5)
-  kontak           String
-  statusVerifikasi StatusVerifikasi @default(MENUNGGU)
-  catatanAdmin     String?
-  dibuatPada       DateTime         @default(now())
+  id                String           @id @default(cuid())
+  penggunaId        String           @unique
+  pengguna          Pengguna         @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+  namaStudio        String
+  bio               String
+  kategoriId        String
+  kategori          Kategori         @relation(fields: [kategoriId], references: [id])
+  lokasiId          String
+  lokasi            Lokasi           @relation(fields: [lokasiId], references: [id])
+  hargaMulai        Int
+  estimasiHari      Int
+  kapasitasTersedia Boolean          @default(true)
+  ratingHistori     Float            @default(4.5)
+  kontak            String
+  statusVerifikasi  StatusVerifikasi @default(MENUNGGU)
+  catatanAdmin      String?
+  dibuatPada        DateTime         @default(now())
 
-  portofolio       Portofolio[]
-  layanan          LayananKreator[]
-  penawaran        PenawaranJasa[]
-  historiKerja     HistoriKerja[]
-  permintaanMasuk  PermintaanJasa[] @relation("KreatorTerpilih")
+  portofolio      Portofolio[]
+  layanan         LayananKreator[]
+  penawaran       PenawaranJasa[]
+  historiKerja    HistoriKerja[]
+  permintaanMasuk PermintaanJasa[] @relation("KreatorTerpilih")
 
   @@index([statusVerifikasi, kategoriId])
   @@index([statusVerifikasi, lokasiId])
@@ -165,26 +121,6 @@ model Portofolio {
   tahun     Int
 }
 
-model PermintaanJasa {
-  id               String   @id @default(cuid())
-  umkmId           String
-  umkm             Umkm     @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  kategoriJasa     String
-  deskripsi        String
-  anggaranMaks     Int
-  tenggatHari      Int
-  status           String   @default("MENINJAU") // "MENINJAU" | "DIPILIH" | "SELESAI" | "BATAL"
-  kreatorTerpilihId String?
-  kreatorTerpilih  Kreator? @relation("KreatorTerpilih", fields: [kreatorTerpilihId], references: [id])
-  dibuatPada       DateTime @default(now())
-
-  historiKerja     HistoriKerja[]
-  penawaran        PenawaranJasa[]
-
-  @@index([umkmId])
-  @@index([kreatorTerpilihId])
-}
-
 model LayananKreator {
   id           String   @id @default(cuid())
   kreatorId    String
@@ -192,13 +128,39 @@ model LayananKreator {
   judul        String
   deskripsi    String
   deliverables String   // Rincian hasil kerja, dipisah baris/koma
-  harga        Int      // Harga referensi paket dalam Rupiah (BR-06 non-transaksi)
+  harga        Int      // Harga referensi paket dalam Rupiah
   estimasiHari Int
   jumlahRevisi Int      @default(2)
   aktif        Boolean  @default(true)
   dibuatPada   DateTime @default(now())
 
+  permintaan PermintaanJasa[]
+
   @@index([kreatorId, aktif])
+}
+
+model PermintaanJasa {
+  id                String          @id @default(cuid())
+  umkmId            String
+  umkm              Umkm            @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+  tipe              String          @default("BRIEF") // "BRIEF" | "PAKET_LANGSUNG"
+  layananId         String?
+  layanan           LayananKreator? @relation(fields: [layananId], references: [id], onDelete: SetNull)
+  kategoriJasa      String
+  deskripsi         String
+  anggaranMaks      Int
+  tenggatHari       Int
+  status            String          @default("MENINJAU") // "MENINJAU" | "DIPILIH" | "SELESAI" | "BATAL"
+  kreatorTerpilihId String?
+  kreatorTerpilih   Kreator?        @relation("KreatorTerpilih", fields: [kreatorTerpilihId], references: [id])
+  dibuatPada        DateTime        @default(now())
+
+  historiKerja HistoriKerja[]
+  penawaran    PenawaranJasa[]
+
+  @@index([umkmId])
+  @@index([kreatorTerpilihId])
+  @@index([layananId])
 }
 
 model PenawaranJasa {
@@ -219,125 +181,15 @@ model PenawaranJasa {
 }
 
 model HistoriKerja {
-  id               String         @id @default(cuid())
-  permintaanId     String
-  permintaan       PermintaanJasa @relation(fields: [permintaanId], references: [id], onDelete: Cascade)
-  umkmId           String
-  umkm             Umkm           @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  kreatorId        String
-  kreator          Kreator        @relation(fields: [kreatorId], references: [id], onDelete: Cascade)
-  selesai          Boolean
-  rating           Int            // 1..5 dari kerja sama tercatat (FR-25, Opsional)
-  catatan          String?
-  dicatatPada      DateTime       @default(now())
-}
-
-model Supplier {
-  id            String  @id @default(cuid())
-  umkmId        String
-  umkm          Umkm    @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  nama          String
-  bahanUtama    String
-  hargaPerUnit  Int     // Cost
-  kualitasSkor  Float   // 1..5 Benefit
-  waktuKirimHari Int    // Cost
-  tersedia      Boolean @default(true) // BR-01 syarat wajib
-  kontak        String
-
-  @@index([umkmId])
-}
-
-model EstimasiStok {
-  id                  String   @id @default(cuid())
-  umkmId              String
-  umkm                Umkm     @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  namaProduk          String
-  rerataPenjualan     Float
-  faktorPenyesuaian   Float
-  stokSaatIni         Int
-  perkiraanPermintaan Int
-  opsiDipilih         String
-  dibuatPada          DateTime @default(now())
-
-  @@index([umkmId])
-}
-
-// Mesin Keputusan SAW Bersama untuk Pilar 2 & 3 (PRD Bagian 11 & 12)
-model MasalahKeputusan {
-  id         String         @id @default(cuid())
-  umkmId     String
-  umkm       Umkm           @relation(fields: [umkmId], references: [id], onDelete: Cascade)
-  jenis      JenisKeputusan // KREATOR | SUPPLIER
-  judul      String
-  referensiId String?       // ID PermintaanJasa jika jenis = KREATOR
-  dibuatPada DateTime       @default(now())
-
-  alternatif Alternatif[]
-  kriteria   Kriteria[]
-  hasil      HasilKeputusan?
-  log        LogKeputusan?
-}
-
-model Alternatif {
-  id             String           @id @default(cuid())
-  masalahId      String
-  masalah        MasalahKeputusan @relation(fields: [masalahId], references: [id], onDelete: Cascade)
-  refEntityId    String           // ID Kreator atau Supplier
-  nama           String
-  lolosSyarat    Boolean          @default(true) // BR-01
-  alasanGugur    String?
-  penilaian      Penilaian[]
-}
-
-model Kriteria {
-  id          String           @id @default(cuid())
-  masalahId   String
-  masalah     MasalahKeputusan @relation(fields: [masalahId], references: [id], onDelete: Cascade)
-  kode        String
-  nama        String
-  arah        ArahKriteria
-  bobot       Float
-  penilaian   Penilaian[]
-}
-
-model Penilaian {
-  id           String     @id @default(cuid())
-  alternatifId String
-  alternatif   Alternatif @relation(fields: [alternatifId], references: [id], onDelete: Cascade)
-  kriteriaId   String
-  kriteria     Kriteria   @relation(fields: [kriteriaId], references: [id], onDelete: Cascade)
-  nilaiMentah  Float
-}
-
-model HasilKeputusan {
-  id                String           @id @default(cuid())
-  masalahId         String           @unique
-  masalah           MasalahKeputusan @relation(fields: [masalahId], references: [id], onDelete: Cascade)
-  peringkatJson     Json             // Snapshot peringkat, nilai normalisasi & kontribusi (FR-32, NFR-05)
-  rekomendasiTeratasId String
-  pilihanAkhirId    String
-  alasanPilihan     String?          // Wajib bila pilihanAkhirId != rekomendasiTeratasId (BR-05, FR-51)
-  ditetapkanPada    DateTime         @default(now())
-}
-
-model LogKeputusan {
-  id                String           @id @default(cuid())
-  penggunaId        String
-  pengguna          Pengguna         @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
-  masalahId         String           @unique
-  masalah           MasalahKeputusan @relation(fields: [masalahId], references: [id], onDelete: Cascade)
-  jenis             JenisKeputusan
-  ringkasanMasukan  Json
-  bobotDipakai      Json
-  rekomendasiSistem String
-  pilihanAkhir      String
-  berbedaDariSaran  Boolean
-  alasan            String?
-  statusHasil       String?          // "SESUAI_HARAPAN" | "TERLAMBAT" | "KUALITAS_KURANG" | "BATAL"
-  ratingHasil       Int?             // 1..5 evaluasi pasca-keputusan (Supplier)
-  catatanEvaluasi   String?
-  dievaluasiPada    DateTime?
-  waktu             DateTime         @default(now())
-
-  @@index([penggunaId, waktu])
+  id           String         @id @default(cuid())
+  permintaanId String
+  permintaan   PermintaanJasa @relation(fields: [permintaanId], references: [id], onDelete: Cascade)
+  umkmId       String
+  umkm         Umkm           @relation(fields: [umkmId], references: [id], onDelete: Cascade)
+  kreatorId    String
+  kreator      Kreator        @relation(fields: [kreatorId], references: [id], onDelete: Cascade)
+  selesai      Boolean
+  rating       Int            // 1..5
+  catatan      String?
+  dicatatPada  DateTime       @default(now())
 }
