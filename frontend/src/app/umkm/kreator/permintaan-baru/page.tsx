@@ -3,11 +3,32 @@ import { requireUmkmWorkspace } from "@/lib/auth/guards";
 import { getAuthToken } from "@/lib/auth/session";
 import { getPublicKategori, getKreatorList, getUmkmDashboard } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
-import { CreatorBriefWizard } from "@/components/kreator/CreatorBriefWizard";
+import {
+  CreatorBriefWizard,
+  type BriefPrefill,
+} from "@/components/kreator/CreatorBriefWizard";
 import { SkeletonRows } from "@/components/ui/StateViews";
 
-async function BriefPageLoader() {
-  const { session } = await requireUmkmWorkspace();
+interface BriefSearchParams {
+  kategori?: string;
+  anggaran?: string;
+  tenggat?: string;
+  studio?: string;
+  studioNama?: string;
+  paket?: string;
+  deliverables?: string;
+  sumber?: string;
+}
+
+async function BriefPageLoader({
+  searchParams,
+}: {
+  searchParams: Promise<BriefSearchParams>;
+}) {
+  const [sp, { session }] = await Promise.all([
+    searchParams,
+    requireUmkmWorkspace(),
+  ]);
   const token = (await getAuthToken()) || "";
 
   const [creatorCategories, creators, dashData] = await Promise.all([
@@ -17,6 +38,22 @@ async function BriefPageLoader() {
   ]);
 
   const existingRequests = dashData.activeBriefs || [];
+  const hasPrefill = Boolean(
+    sp.kategori || sp.anggaran || sp.tenggat || sp.studio || sp.paket || sp.sumber
+  );
+
+  const prefill: BriefPrefill | undefined = hasPrefill
+    ? {
+        kategori: sp.kategori,
+        anggaran: sp.anggaran,
+        tenggat: sp.tenggat,
+        studioId: sp.studio,
+        studioNama: sp.studioNama,
+        paketJudul: sp.paket,
+        deliverables: sp.deliverables,
+        sumber: sp.sumber,
+      }
+    : undefined;
 
   return (
     <AppShell user={session}>
@@ -33,6 +70,7 @@ async function BriefPageLoader() {
 
         <CreatorBriefWizard
           creatorCategories={creatorCategories}
+          prefill={prefill}
           creators={creators.map((k) => ({
             id: k.id,
             namaStudio: k.namaStudio,
@@ -65,7 +103,11 @@ async function BriefPageLoader() {
   );
 }
 
-export default function PermintaanBaruPage() {
+export default function PermintaanBaruPage({
+  searchParams,
+}: {
+  searchParams: Promise<BriefSearchParams>;
+}) {
   return (
     <Suspense
       fallback={
@@ -74,7 +116,7 @@ export default function PermintaanBaruPage() {
         </div>
       }
     >
-      <BriefPageLoader />
+      <BriefPageLoader searchParams={searchParams} />
     </Suspense>
   );
 }

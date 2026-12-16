@@ -479,7 +479,7 @@ export function VerificationOnboardingClient({
                     <Storefront size={16} weight="duotone" aria-hidden="true" />
                     <span>Lihat Etalase Publik</span>
                   </Link>
-                  <Link href="/#cara-kerja" className="btn btn--secondary btn--sm no-underline">
+                  <Link href="/untuk-umkm#cara-kerja" className="btn btn--secondary btn--sm no-underline">
                     <Compass size={16} weight="duotone" className="text-[var(--color-accent)]" aria-hidden="true" />
                     <span>Pelajari Alur Kerja</span>
                   </Link>

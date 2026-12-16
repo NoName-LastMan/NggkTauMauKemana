@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { animate, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
 export function ScoreRing({
@@ -12,8 +13,27 @@ export function ScoreRing({
   highlight?: boolean;
   size?: number;
 }) {
+  const prefersReduced = Boolean(useReducedMotion());
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  const stroke = 4.5;
+  const [displayPct, setDisplayPct] = React.useState(clamped);
+  const prevRef = React.useRef(clamped);
+
+  React.useEffect(() => {
+    const from = prevRef.current;
+    prevRef.current = clamped;
+    if (prefersReduced || from === clamped) {
+      setDisplayPct(clamped);
+      return;
+    }
+    const controls = animate(from, clamped, {
+      duration: 0.48,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (latest) => setDisplayPct(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [clamped, prefersReduced]);
+
+  const stroke = size >= 72 ? 6 : size <= 46 ? 4 : 4.5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const offset = c - (clamped / 100) * c;
@@ -44,18 +64,18 @@ export function ScoreRing({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={offset}
-          className="transition-[stroke-dashoffset] duration-300"
+          className="transition-[stroke-dashoffset] duration-300 ease-out"
         />
       </svg>
       <span
         className={cn(
-          "absolute font-mono text-xs font-bold num",
+          "absolute font-mono font-bold num",
+          size >= 72 ? "text-base" : "text-xs",
           highlight ? "text-[var(--color-accent)]" : "text-[var(--color-ink)]"
         )}
       >
-        {clamped}%
+        {displayPct}%
       </span>
     </div>
   );
 }
-

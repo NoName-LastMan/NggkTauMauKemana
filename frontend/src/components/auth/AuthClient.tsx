@@ -35,6 +35,7 @@ interface AuthOption {
 
 interface AuthClientProps {
   initialMode: "masuk" | "daftar";
+  initialPeran?: "UMKM" | "KREATOR";
   categories: AuthOption[];
   locations: AuthOption[];
 }
@@ -210,11 +211,18 @@ function getPasswordStrength(pw: string): { ratio: number; label: string; toneCl
   };
 }
 
-export function AuthClient({ initialMode, categories, locations }: AuthClientProps) {
+export function AuthClient({
+  initialMode,
+  initialPeran = "UMKM",
+  categories,
+  locations,
+}: AuthClientProps) {
   const router = useRouter();
   const reduced = Boolean(useReducedMotion());
   const [mode, setMode] = React.useState<"masuk" | "daftar">(initialMode);
-  const [previewRole, setPreviewRole] = React.useState<"UMKM" | "KREATOR" | "ADMIN">("UMKM");
+  const [previewRole, setPreviewRole] = React.useState<"UMKM" | "KREATOR" | "ADMIN">(
+    initialMode === "daftar" ? initialPeran : "UMKM"
+  );
 
   // Login states
   const [loginEmail, setLoginEmail] = React.useState("");
@@ -224,7 +232,7 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
   const [loginErrors, setLoginErrors] = React.useState<{ email?: string; password?: string }>({});
 
   // Register states
-  const [peran, setPeran] = React.useState<"UMKM" | "KREATOR">("UMKM");
+  const [peran, setPeran] = React.useState<"UMKM" | "KREATOR">(initialPeran);
   const [nama, setNama] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -443,7 +451,7 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
             </div>
 
             <Link
-              href="/#cara-kerja"
+              href="/untuk-umkm#cara-kerja"
               className="halo-pill-ctrl inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full text-xs font-semibold no-underline hover:bg-[var(--color-navy-surface-2)] transition-colors"
             >
               <Compass size={15} weight="duotone" aria-hidden="true" />

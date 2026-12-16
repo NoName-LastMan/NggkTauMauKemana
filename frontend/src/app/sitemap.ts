@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { getEtalaseList } from "@/lib/api-client";
+import { getEtalaseList, getKreatorList } from "@/lib/api-client";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
@@ -18,7 +18,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/ketentuan`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
   ];
 
-  const umkms = await getEtalaseList().catch(() => []);
+  const [umkms, kreators] = await Promise.all([
+    getEtalaseList().catch(() => []),
+    getKreatorList().catch(() => []),
+  ]);
   const etalaseRoutes: MetadataRoute.Sitemap = umkms
     .filter((u) => u.statusVerifikasi === "TERVERIFIKASI" && Boolean(u.slug))
     .map((u) => ({
@@ -28,6 +31,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...staticRoutes, ...etalaseRoutes];
+  const kreatorRoutes: MetadataRoute.Sitemap = kreators
+    .filter((k) => k.statusVerifikasi === "TERVERIFIKASI" && Boolean(k.id))
+    .map((k) => ({
+      url: `${siteUrl}/kreator-lokal/${k.id}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
+    }));
+
+  return [...staticRoutes, ...etalaseRoutes, ...kreatorRoutes];
 }
 

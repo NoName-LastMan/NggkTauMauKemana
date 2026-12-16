@@ -86,7 +86,7 @@ export function HomepageTransformationProof() {
                 <UsersThree size={18} weight="regular" aria-hidden="true" />
                 <span>Galeri Kreator Lokal</span>
               </Button>
-              <Button href="/#simulasi-saw" variant="secondary" size="md">
+              <Button href="#simulasi-saw" variant="secondary" size="md">
                 <SlidersHorizontal size={17} weight="regular" aria-hidden="true" />
                 <span>Uji Simulasi Mitra</span>
               </Button>

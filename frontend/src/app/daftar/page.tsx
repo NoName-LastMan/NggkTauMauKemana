@@ -12,30 +12,47 @@ export const metadata: Metadata = {
     "Daftarkan usaha UMKM atau profil studio kreator lokal Anda untuk kurasi verifikasi dan tampil di ekosistem Pasar Lokal Pintar.",
 };
 
-async function RegisterContent() {
-  const [session, categories, locations] = await Promise.all([
+async function RegisterContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ peran?: string }>;
+}) {
+  const [sp, session, categories, locations] = await Promise.all([
+    searchParams,
     getSession(),
     getPublicKategori().catch(() => []),
     getPublicLokasi().catch(() => []),
   ]);
+
+  const initialPeran =
+    sp.peran?.toUpperCase() === "KREATOR" ? ("KREATOR" as const) : ("UMKM" as const);
 
   return (
     <>
       <PublicNavbar currentUser={session} />
       <main id="main" className="flex-1 py-8 sm:py-12 lg:py-14 halo-canvas">
         <div className="container-page">
-          <AuthClient initialMode="daftar" categories={categories} locations={locations} />
+          <AuthClient
+            initialMode="daftar"
+            initialPeran={initialPeran}
+            categories={categories}
+            locations={locations}
+          />
         </div>
       </main>
     </>
   );
 }
 
-export default function DaftarPage() {
+export default function DaftarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ peran?: string }>;
+}) {
   return (
     <div className="min-h-screen flex flex-col">
       <Suspense fallback={<PublicNavbarSkeleton />}>
-        <RegisterContent />
+        <RegisterContent searchParams={searchParams} />
       </Suspense>
       <FooterMast />
     </div>

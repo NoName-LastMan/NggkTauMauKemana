@@ -3,8 +3,8 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, MapPin, Minus, Plus, Storefront, WhatsappLogo } from "@phosphor-icons/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowRight, MapPin, Minus, Plus, Storefront, WhatsappLogo, X } from "@phosphor-icons/react";
 import { buildWhatsAppOrderHref, formatRupiah } from "@/lib/validators";
 import {
   addWaBagItem,
@@ -75,6 +75,17 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
           </div>
 
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3">
+            {(activeGroup !== "semua" || activeDistrict !== "") && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-[8px] border border-[var(--sky-rule-2)] bg-[var(--sky-elevated)] text-[var(--sky-2)] caption-4 font-semibold cursor-pointer hover:bg-[var(--sky-7)] transition-colors"
+                title="Reset semua filter produk"
+              >
+                <X size={12} weight="bold" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
@@ -160,6 +171,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
           </div>
         ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <AnimatePresence mode="popLayout" initial={false}>
           {visiblePicks.map((item, idx) => {
             const waHref = buildWhatsAppOrderHref(
               item.kontak,
@@ -174,6 +186,9 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
               <motion.article
                 layout={prefersReduced ? false : "position"}
                 key={item.id}
+                initial={prefersReduced ? false : { opacity: 0.9, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96 }}
                 transition={
                   prefersReduced
                     ? { duration: 0 }
@@ -272,9 +287,15 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
                       >
                         <Minus size={12} weight="bold" aria-hidden="true" />
                       </button>
-                      <span className="font-mono text-xs font-extrabold num text-[var(--sky-1)]">
+                      <motion.span
+                        key={bagQty}
+                        initial={prefersReduced ? false : { scale: 0.9, opacity: 0.85 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                        className="font-mono text-xs font-extrabold num text-[var(--sky-1)]"
+                      >
                         {bagQty} dicatat
-                      </span>
+                      </motion.span>
                       <button
                         type="button"
                         aria-label={`Tambah ${item.nama}`}
@@ -313,6 +334,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
               </motion.article>
             );
           })}
+          </AnimatePresence>
         </div>
         )}
       </div>

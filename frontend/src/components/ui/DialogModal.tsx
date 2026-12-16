@@ -8,6 +8,7 @@ interface DialogModalProps {
   onClose: () => void;
   title: string;
   description?: string;
+  size?: "md" | "lg" | "xl";
   children: React.ReactNode;
 }
 
@@ -16,6 +17,7 @@ export function DialogModal({
   onClose,
   title,
   description,
+  size = "md",
   children,
 }: DialogModalProps) {
   const ref = React.useRef<HTMLDialogElement>(null);
@@ -38,6 +40,7 @@ export function DialogModal({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      data-size={size}
       className="plp-dialog"
       onCancel={(e) => {
         e.preventDefault();

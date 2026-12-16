@@ -300,6 +300,17 @@ export interface ApiKreatorDashboard {
   opportunityRadar?: ApiOpportunityRadarItem[];
 }
 
+export interface ApiKreatorPublicDetail {
+  kreator: ApiKreator;
+  totalSelesai: number;
+  totalUlasan: number;
+  ulasan: Array<
+    ApiHistoriKerja & {
+      umkm?: { id: string; namaUsaha: string; slug?: string; lokasiId?: string };
+    }
+  >;
+}
+
 export interface ApiAdminDashboard {
   umkms: ApiUmkm[];
   kreators: ApiKreator[];
@@ -412,6 +423,14 @@ export async function getKreatorList(params: { kategori?: string; lokasi?: strin
   if (params.lokasi) query.set("lokasi", params.lokasi);
   const qStr = query.toString();
   return apiFetch<ApiKreator[]>(`/kreator/list${qStr ? `?${qStr}` : ""}`);
+}
+
+export async function getKreatorPublicDetail(id: string) {
+  return apiFetch<ApiKreatorPublicDetail>(`/kreator/${encodeURIComponent(id)}`);
+}
+
+export async function getPublicKreatorLayanan(id: string) {
+  return apiFetch<ApiLayananKreator[]>(`/kreator/${encodeURIComponent(id)}/layanan`);
 }
 
 export async function getUmkmDashboard(token: string) {

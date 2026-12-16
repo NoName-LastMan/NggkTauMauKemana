@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
+  Briefcase,
   ChartBar,
   ClockCounterClockwise,
   Compass,
+  FileText,
   List,
   MagnifyingGlass,
   Moon,
@@ -44,6 +46,7 @@ interface NavGroup {
     label: string;
     icon: React.ReactNode;
     exact?: boolean;
+    tabKey?: string;
   }>;
 }
 
@@ -51,26 +54,37 @@ function getNavGroupsByRole(peran: UserRole): NavGroup[] {
   if (peran === "UMKM") {
     return [
       {
-        title: "Toko & Tema",
+        title: "Ringkasan Usaha",
         items: [
-          { href: "/umkm", label: "Dashboard Utama", icon: <SquaresFour size={18} weight="duotone" />, exact: true },
+          { href: "/umkm", label: "Kokpit 3 Tahap", icon: <SquaresFour size={18} weight="duotone" />, exact: true },
+        ],
+      },
+      {
+        title: "1. Toko, Tema & QR",
+        items: [
           { href: "/umkm/etalase", label: "Tema Toko & Produk", icon: <Storefront size={18} weight="duotone" /> },
         ],
       },
       {
-        title: "Mitra & Pasokan",
+        title: "2. Upgrade Visual Kreator",
         items: [
-          { href: "/umkm/kreator/permintaan-baru", label: "Cari Kreator Produk", icon: <Palette size={18} weight="duotone" /> },
-          { href: "/umkm/supplier", label: "Daftar Pemasok", icon: <Package size={18} weight="duotone" />, exact: true },
-          { href: "/umkm/supplier/rekomendasi", label: "Bandingkan Pemasok", icon: <SlidersHorizontal size={18} weight="duotone" /> },
-          { href: "/umkm/stok", label: "Prediksi Stok Harian", icon: <ChartBar size={18} weight="duotone" /> },
+          { href: "/umkm/kreator/permintaan-baru", label: "Buat Brief Kreator", icon: <Palette size={18} weight="duotone" /> },
+          { href: "/kreator-lokal?smart=1", label: "Galeri Kreator SAW", icon: <Compass size={18} weight="duotone" /> },
         ],
       },
       {
-        title: "Riwayat & Publik",
+        title: "3. Operasional & Pasokan",
         items: [
+          { href: "/umkm/supplier", label: "Daftar Pemasok", icon: <Package size={18} weight="duotone" />, exact: true },
+          { href: "/umkm/supplier/rekomendasi", label: "Bandingkan Pemasok", icon: <SlidersHorizontal size={18} weight="duotone" /> },
+          { href: "/umkm/stok", label: "Prediksi Stok Harian", icon: <ChartBar size={18} weight="duotone" /> },
           { href: "/umkm/riwayat", label: "Riwayat Keputusan", icon: <ClockCounterClockwise size={18} weight="duotone" /> },
-          { href: "/etalase", label: "Marketplace Publik", icon: <Compass size={18} weight="duotone" /> },
+        ],
+      },
+      {
+        title: "Panggung Publik",
+        items: [
+          { href: "/etalase", label: "Marketplace Publik", icon: <Storefront size={18} weight="duotone" /> },
           { href: "/dampak", label: "Laporan Dampak", icon: <ChartBar size={18} weight="duotone" /> },
         ],
       },
@@ -81,11 +95,14 @@ function getNavGroupsByRole(peran: UserRole): NavGroup[] {
       {
         title: "Studio Kreator",
         items: [
-          { href: "/kreator", label: "Dashboard & Portofolio", icon: <Palette size={18} weight="duotone" />, exact: true },
+          { href: "/kreator", label: "Ringkasan & SAW", icon: <SquaresFour size={18} weight="duotone" />, exact: true, tabKey: "ringkasan" },
+          { href: "/kreator?tab=pesanan", label: "Pesanan Masuk UMKM", icon: <Briefcase size={18} weight="duotone" />, exact: true, tabKey: "pesanan" },
+          { href: "/kreator?tab=bursa-brief", label: "Bursa Brief Terbuka", icon: <FileText size={18} weight="duotone" />, exact: true, tabKey: "bursa-brief" },
+          { href: "/kreator?tab=studio", label: "Paket & Portofolio", icon: <Palette size={18} weight="duotone" />, exact: true, tabKey: "studio" },
         ],
       },
       {
-        title: "Marketplace",
+        title: "Marketplace Publik",
         items: [
           { href: "/kreator-lokal", label: "Galeri Kreator Publik", icon: <Compass size={18} weight="duotone" /> },
           { href: "/etalase", label: "Katalog UMKM", icon: <Storefront size={18} weight="duotone" /> },
@@ -142,6 +159,8 @@ function getWorkspaceThemeSnapshot(): "dark" | "light" {
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeTabParam = searchParams.get("tab") || "";
   const router = useRouter();
   const prefersReduced = Boolean(useReducedMotion());
   const wibNow = useWibNow();
@@ -176,9 +195,13 @@ export function AppShell({ user, children }: AppShellProps) {
     }
   }
 
-  function isItemActive(href: string, exact?: boolean) {
-    if (exact) return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
+  function isItemActive(href: string, exact?: boolean, tabKey?: string) {
+    if (tabKey) {
+      return pathname === "/kreator" && (activeTabParam || "ringkasan") === tabKey;
+    }
+    const baseHref = href.split("?")[0];
+    if (exact) return pathname === baseHref;
+    return pathname === baseHref || pathname.startsWith(`${baseHref}/`);
   }
 
   const initials = React.useMemo(() => {
@@ -227,7 +250,7 @@ export function AppShell({ user, children }: AppShellProps) {
               </p>
               <ul className="space-y-1">
                 {group.items.map((item) => {
-                  const active = isItemActive(item.href, item.exact);
+                  const active = isItemActive(item.href, item.exact, item.tabKey);
                   return (
                     <li key={item.href}>
                       <Link
@@ -358,7 +381,7 @@ export function AppShell({ user, children }: AppShellProps) {
                       {group.title}
                     </p>
                     {group.items.map((item) => {
-                      const active = isItemActive(item.href, item.exact);
+                      const active = isItemActive(item.href, item.exact, item.tabKey);
                       return (
                         <Link
                           key={item.href}

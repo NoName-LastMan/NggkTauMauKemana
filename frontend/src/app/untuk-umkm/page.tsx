@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getSession } from "@/lib/auth/session";
-import { getDampakStats } from "@/lib/api-client";
+import { getAuthToken, getSession } from "@/lib/auth/session";
+import { getDampakStats, getMe } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { UmkmLandingHero } from "@/components/landing/UmkmLandingHero";
+import { VisualReadinessQuiz } from "@/components/kreator/VisualReadinessQuiz";
 import { HomepageTransformationProof } from "@/components/landing/HomepageTransformationProof";
 import { StorefrontThemeShowcase } from "@/components/landing/StorefrontThemeShowcase";
 import { StickyPillarDiptych } from "@/components/landing/StickyPillarDiptych";
@@ -14,7 +15,7 @@ import { HowItWorksAndFaq } from "@/components/landing/HowItWorksAndFaq";
 export const metadata: Metadata = {
   title: "Untuk UMKM & Kreator — Pasar Lokal Pintar",
   description:
-    "Buka toko digital UMKM 0% komisi tanpa coding, pilih 10 tema etalase, kolaborasi dengan kreator lokal Semarang, dan gunakan asisten keputusan SAW.",
+    "Diagnosa kesiapan usaha 30 detik, buka toko digital UMKM 0% komisi dengan 10 tema etalase, kolaborasi kreator lokal Semarang, dan asisten keputusan SAW.",
 };
 
 async function NavbarWithSession() {
@@ -22,11 +23,18 @@ async function NavbarWithSession() {
   return <PublicNavbar currentUser={session} />;
 }
 
-async function UmkmHeroWithData() {
-  const [session, stats] = await Promise.all([
+async function UmkmHeroAndQuizLoader() {
+  const [session, token, stats] = await Promise.all([
     getSession(),
+    getAuthToken(),
     getDampakStats().catch(() => null),
   ]);
+
+  let isUmkmVerified = false;
+  if (session?.peran === "UMKM" && token) {
+    const me = await getMe(token).catch(() => null);
+    isUmkmVerified = me?.umkm?.statusVerifikasi === "TERVERIFIKASI";
+  }
 
   const workspaceHref =
     session?.peran === "ADMIN"
@@ -37,15 +45,29 @@ async function UmkmHeroWithData() {
       ? "/umkm"
       : null;
 
+  const workspaceLabel =
+    session?.peran === "ADMIN"
+      ? "Buka Panel Kurasi"
+      : session?.peran === "KREATOR"
+      ? "Buka Studio Kreator"
+      : "Buka Kokpit UMKM";
+
   return (
-    <UmkmLandingHero
-      metrics={{
-        umkmCount: stats?.totalUmkmVerified ?? 21,
-        kreatorCount: stats?.totalKreatorVerified ?? 12,
-        keputusanCount: stats?.totalDecisions ?? 5,
-      }}
-      workspaceHref={workspaceHref}
-    />
+    <>
+      <UmkmLandingHero
+        metrics={{
+          umkmCount: stats?.totalUmkmVerified ?? 19,
+          kreatorCount: stats?.totalKreatorVerified ?? 10,
+          keputusanCount: stats?.totalDecisions ?? 5,
+        }}
+        workspaceHref={workspaceHref}
+        workspaceLabel={workspaceLabel}
+      />
+      <VisualReadinessQuiz
+        userRole={session?.peran ?? null}
+        isUmkmVerified={isUmkmVerified}
+      />
+    </>
   );
 }
 
@@ -59,12 +81,15 @@ export default function UntukUmkmPage() {
       <main id="main" className="flex-1 pb-20 md:pb-0">
         <Suspense
           fallback={
-            <UmkmLandingHero
-              metrics={{ umkmCount: 21, kreatorCount: 12, keputusanCount: 5 }}
-            />
+            <>
+              <UmkmLandingHero
+                metrics={{ umkmCount: 19, kreatorCount: 10, keputusanCount: 5 }}
+              />
+              <VisualReadinessQuiz userRole={null} />
+            </>
           }
         >
-          <UmkmHeroWithData />
+          <UmkmHeroAndQuizLoader />
         </Suspense>
 
         <HomepageTransformationProof />
@@ -78,4 +103,3 @@ export default function UntukUmkmPage() {
     </div>
   );
 }
-

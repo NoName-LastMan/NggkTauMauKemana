@@ -56,6 +56,13 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
       ? "/kreator"
       : "/umkm";
 
+  const workspaceLabel =
+    currentUser?.peran === "ADMIN"
+      ? "Panel Kurasi"
+      : currentUser?.peran === "KREATOR"
+      ? "Studio Kreator"
+      : "Kokpit UMKM";
+
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
     const params = new URLSearchParams();
@@ -107,7 +114,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 type="search"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Cari kopi, lumpia, batik, foto produk…"
+                placeholder="Cari kopi, lumpia, batik, keramik…"
                 className="w-full bg-transparent border-0 px-2.5 py-1.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
               />
             </div>
@@ -184,7 +191,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             {currentUser ? (
               <Button href={workspaceHref} variant="primary" size="md">
                 <Storefront size={16} weight="bold" aria-hidden="true" />
-                <span>Dashboard</span>
+                <span>{workspaceLabel}</span>
                 <ArrowRight size={15} weight="bold" className="m-arrow" aria-hidden="true" />
               </Button>
             ) : (
@@ -241,7 +248,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 type="search"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Cari kopi, lumpia, batik, foto produk…"
+                placeholder="Cari kopi, lumpia, batik, keramik…"
                 className="input-field flex-1 min-h-[42px]"
               />
               <button type="submit" className="btn btn--primary btn--sm px-4">
@@ -268,7 +275,9 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             <div className="pt-2">
               {currentUser ? (
                 <Button href={workspaceHref} variant="primary" size="lg" className="w-full">
-                  <span>Buka Dashboard ({currentUser.nama})</span>
+                  <span>
+                    {workspaceLabel} ({currentUser.nama})
+                  </span>
                   <ArrowRight size={16} weight="bold" className="m-arrow" aria-hidden="true" />
                 </Button>
               ) : (

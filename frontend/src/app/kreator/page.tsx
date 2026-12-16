@@ -12,7 +12,10 @@ import {
   type ApiKreatorDashboard,
 } from "@/lib/api-client";
 import { AppShell } from "@/components/layout/AppShell";
-import { KreatorWorkspaceClient } from "@/components/kreator/KreatorWorkspaceClient";
+import {
+  KreatorWorkspaceClient,
+  type KreatorStudioTab,
+} from "@/components/kreator/KreatorWorkspaceClient";
 import { WorkspaceGreetingBanner } from "@/components/ui/BentoDashboardWidgets";
 import { SkeletonRows } from "@/components/ui/StateViews";
 
@@ -21,8 +24,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function KreatorContent() {
-  const { session, kreator } = await requireKreatorWorkspace();
+function parseKreatorTab(raw?: string): KreatorStudioTab {
+  if (raw === "pesanan" || raw === "bursa-brief" || raw === "studio") return raw;
+  return "ringkasan";
+}
+
+async function KreatorContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [sp, { session, kreator }] = await Promise.all([
+    searchParams,
+    requireKreatorWorkspace(),
+  ]);
   const token = (await getAuthToken()) || "";
 
   const [categories, locations, kData, allCreators, openBriefs, layananList] = await Promise.all([
@@ -49,10 +64,10 @@ async function KreatorContent() {
           badgeText={
             kreator.kapasitasTersedia ? "Slot Proyek Dibuka" : "Slot Proyek Ditutup"
           }
-          subtitle="Pantau daya saing profil di pencarian UMKM, kelola slot proyek, dan temukan kecamatan dengan kebutuhan jasa tertinggi."
+          subtitle="Pantau daya saing profil di pencarian UMKM, tanggapi pesanan masuk, ajukan penawaran brief, dan kelola paket layanan studiomu."
           quote="Visual produk yang jujur dan tajam membantu UMKM lokal naik kelas."
-          actionLabel="Lihat Galeri Kreator"
-          actionHref="/kreator-lokal"
+          actionLabel="Pratinjau Studio Publik"
+          actionHref={`/kreator-lokal/${kreator.id}`}
         />
 
         <KreatorWorkspaceClient
@@ -75,6 +90,7 @@ async function KreatorContent() {
           history={history}
           openBriefs={openBriefs}
           layananList={layananList}
+          initialTab={parseKreatorTab(sp.tab)}
           peers={allCreators.map((c) => ({
             id: c.id,
             kategoriId: c.kategoriId,
@@ -90,7 +106,11 @@ async function KreatorContent() {
   );
 }
 
-export default function KreatorPage() {
+export default function KreatorPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -99,7 +119,7 @@ export default function KreatorPage() {
         </div>
       }
     >
-      <KreatorContent />
+      <KreatorContent searchParams={searchParams} />
     </Suspense>
   );
 }

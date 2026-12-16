@@ -4,7 +4,8 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle, Lightning, WarningCircle } from "@phosphor-icons/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowCounterClockwise, ArrowRight, CheckCircle, Lightning, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { clientApiFetch } from "@/lib/client-api";
@@ -33,6 +34,17 @@ interface ExistingRequest {
   kreatorTerpilihId: string | null;
   kreatorTerpilihNama: string | null;
   sudahDinilaiKerja: boolean;
+}
+
+export interface BriefPrefill {
+  kategori?: string;
+  anggaran?: string;
+  tenggat?: string;
+  studioId?: string;
+  studioNama?: string;
+  paketJudul?: string;
+  deliverables?: string;
+  sumber?: string;
 }
 
 const BRIEF_TEMPLATES = [
@@ -74,25 +86,65 @@ const BRIEF_TEMPLATES = [
   },
 ] as const;
 
+function resolveCategoryName(
+  categories: Array<{ id: string; nama: string }>,
+  raw?: string
+): string {
+  const fallback = categories[1]?.nama ?? categories[0]?.nama ?? "Foto Produk";
+  if (!raw) return fallback;
+  const lower = raw.trim().toLowerCase();
+  const exact = categories.find((c) => c.nama.toLowerCase() === lower);
+  if (exact) return exact.nama;
+  const firstWord = lower.split(/[\s-]+/)[0];
+  const partial = categories.find((c) => c.nama.toLowerCase().includes(firstWord));
+  return partial?.nama ?? fallback;
+}
+
+function buildPrefillDescription(prefill?: BriefPrefill): string {
+  if (!prefill) return "";
+  if (prefill.paketJudul) {
+    const deliv = prefill.deliverables ? ` (${prefill.deliverables})` : "";
+    return `Mengajukan kolaborasi paket "${prefill.paketJudul}"${deliv}${
+      prefill.studioNama ? ` bersama ${prefill.studioNama}` : ""
+    }. Mohon bantu siapkan jadwal sesi dan penyesuaian kebutuhan produk usaha kami.`;
+  }
+  if (prefill.sumber === "diagnosa" && prefill.kategori) {
+    return `Berdasarkan diagnosa kesiapan usaha, kami membutuhkan bantuan ${prefill.kategori} agar tampilan produk di etalase digital lebih rapi dan dipercaya pembeli.`;
+  }
+  return "";
+}
+
 export function CreatorBriefWizard({
   creatorCategories,
   creators,
   existingRequests,
+  prefill,
 }: {
   creatorCategories: Array<{ id: string; nama: string }>;
   creators: CreatorCandidate[];
   existingRequests: ExistingRequest[];
+  prefill?: BriefPrefill;
 }) {
   const router = useRouter();
-  const [kategoriJasa, setKategoriJasa] = React.useState(
-    creatorCategories[1]?.nama ?? creatorCategories[0]?.nama ?? "Foto Produk"
-  );
-  const [deskripsi, setDeskripsi] = React.useState("");
-  const [anggaranMaks, setAnggaranMaks] = React.useState("250000");
-  const [tenggatHari, setTenggatHari] = React.useState("5");
+  const prefersReduced = Boolean(useReducedMotion());
+  const defaultKategori = resolveCategoryName(creatorCategories, prefill?.kategori);
+
+  const [kategoriJasa, setKategoriJasa] = React.useState(defaultKategori);
+  const [deskripsi, setDeskripsi] = React.useState(() => buildPrefillDescription(prefill));
+  const [anggaranMaks, setAnggaranMaks] = React.useState(() => {
+    const num = Number(prefill?.anggaran);
+    return Number.isFinite(num) && num >= 50000 ? String(Math.round(num)) : "250000";
+  });
+  const [tenggatHari, setTenggatHari] = React.useState(() => {
+    const num = Number(prefill?.tenggat);
+    return Number.isFinite(num) && num >= 1 && num <= 60 ? String(Math.round(num)) : "5";
+  });
+  const [showPrefillNotice, setShowPrefillNotice] = React.useState(Boolean(prefill));
   const [portfolioScores, setPortfolioScores] = React.useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
-    for (const k of creators) init[k.id] = 4;
+    for (const k of creators) {
+      init[k.id] = prefill?.studioId && k.id === prefill.studioId ? 5 : 4;
+    }
     return init;
   });
 
@@ -115,6 +167,15 @@ export function CreatorBriefWizard({
     setAnggaranMaks(tpl.anggaran);
     setTenggatHari(tpl.tenggat);
     setDeskripsi(tpl.deskripsi);
+    setError(null);
+  }
+
+  function resetPrefillForm() {
+    setKategoriJasa(creatorCategories[1]?.nama ?? creatorCategories[0]?.nama ?? "Foto Produk");
+    setAnggaranMaks("250000");
+    setTenggatHari("5");
+    setDeskripsi("");
+    setShowPrefillNotice(false);
     setError(null);
   }
 
@@ -208,6 +269,42 @@ export function CreatorBriefWizard({
               <span>{error}</span>
             </div>
           )}
+
+          <AnimatePresence>
+            {showPrefillNotice && prefill && (
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0.9, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: prefersReduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="p-3.5 rounded-xl border border-[var(--color-accent)] bg-[var(--color-accent-subtle)] flex items-start justify-between gap-3"
+              >
+                <div className="space-y-0.5 text-xs">
+                  <p className="font-bold text-[var(--color-accent)] inline-flex items-center gap-1.5">
+                    <Sparkle size={14} weight="fill" aria-hidden="true" />
+                    <span>
+                      {prefill.paketJudul
+                        ? `Terisi otomatis dari paket "${prefill.paketJudul}"`
+                        : "Terisi otomatis dari diagnosa kesiapan UMKM"}
+                    </span>
+                  </p>
+                  <p className="text-[var(--color-ink-2)]">
+                    {prefill.studioNama
+                      ? `Skor kecocokan ${prefill.studioNama} otomatis diset 5/5 di langkah kanan.`
+                      : "Silakan sesuaikan anggaran, tenggat, atau rincian kebutuhan sebelum menghitung SAW."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetPrefillForm}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--color-paper-elevated)] border border-[var(--color-rule)] text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-accent)] cursor-pointer shrink-0"
+                >
+                  <ArrowCounterClockwise size={13} weight="bold" aria-hidden="true" />
+                  <span>Atur Ulang</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* 1-Click Guided Brief Templates */}
           <div className="space-y-2">
@@ -325,6 +422,7 @@ export function CreatorBriefWizard({
                       src={k.contohGambar}
                       alt={k.contohJudul}
                       fill
+                      unoptimized={k.contohGambar.startsWith("/uploads/")}
                       sizes="140px"
                       className="object-cover"
                     />
