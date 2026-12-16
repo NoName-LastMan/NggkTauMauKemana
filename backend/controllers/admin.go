@@ -85,11 +85,21 @@ func GetAdminDashboard(c *fiber.Ctx) error {
 		lokDTOs[i] = lokasiAdminDTO{Lokasi: l, TerpakaiCount: lokUsage[l.ID]}
 	}
 
+	var totalBrief, paketLangsung, selesaiCount int64
+	config.DB.Model(&models.PermintaanJasa{}).Where(`"tipe" = ?`, "BRIEF").Count(&totalBrief)
+	config.DB.Model(&models.PermintaanJasa{}).Where(`"tipe" = ?`, "PAKET_LANGSUNG").Count(&paketLangsung)
+	config.DB.Model(&models.PermintaanJasa{}).Where(`"status" = ?`, "SELESAI").Count(&selesaiCount)
+
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
 		"umkms":     umkms,
 		"kreators":  kreators,
 		"kategoris": katDTOs,
 		"lokasis":   lokDTOs,
+		"permintaanStats": fiber.Map{
+			"totalBrief":    totalBrief,
+			"paketLangsung": paketLangsung,
+			"selesai":       selesaiCount,
+		},
 	}, "Dashboard admin berhasil dimuat.")
 }
 
@@ -139,9 +149,23 @@ func VerifyEntity(c *fiber.Ctx) error {
 			return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Kreator tidak ditemukan.")
 		}
 		return utils.SendSuccess(c, fiber.StatusOK, nil, "Status verifikasi kreator diperbarui.")
+	case "LAYANAN":
+		if req.Status != "AKTIF" && req.Status != "NONAKTIF" {
+			return utils.SendError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Status moderasi paket jasa harus AKTIF atau NONAKTIF.")
+		}
+		aktif := req.Status == "AKTIF"
+		res := config.DB.Model(&models.LayananKreator{}).Where(`"id" = ?`, req.ID).Update("aktif", aktif)
+		if res.Error != nil || res.RowsAffected == 0 {
+			return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Paket jasa tidak ditemukan.")
+		}
+		return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
+			"id":           req.ID,
+			"aktif":        aktif,
+			"catatanAdmin": req.CatatanAdmin,
+		}, "Status tayang paket jasa diperbarui.")
 	}
 
-	return utils.SendError(c, fiber.StatusBadRequest, "INVALID_TARGET", "Target verifikasi harus UMKM atau KREATOR.")
+	return utils.SendError(c, fiber.StatusBadRequest, "INVALID_TARGET", "Target verifikasi harus UMKM, KREATOR, atau LAYANAN.")
 }
 
 type CreateMasterRequest struct {

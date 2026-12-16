@@ -128,16 +128,51 @@ func GetPermintaanJasaDetail(c *fiber.Ctx) error {
 
 	var brief models.PermintaanJasa
 	if err := config.DB.
-		Preload("Umkm").
+		Preload("Umkm.Lokasi").
 		Preload("Layanan").
-		Preload("KreatorTerpilih").
+		Preload("KreatorTerpilih.Lokasi").
 		Preload("HistoriKerja").
+		Preload("Penawaran").
 		Where(`"id" = ? AND "umkmId" = ?`, id, umkm.ID).
 		First(&brief).Error; err != nil {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Permintaan jasa tidak ditemukan.")
 	}
 
 	return utils.SendSuccess(c, fiber.StatusOK, brief, "Detail permintaan jasa berhasil dimuat.")
+}
+
+func CancelUmkmPermintaan(c *fiber.Ctx) error {
+	userID := c.Locals("userId").(string)
+	id := strings.TrimSpace(c.Params("id"))
+
+	var umkm models.Umkm
+	if err := config.DB.Where(`"penggunaId" = ?`, userID).First(&umkm).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Data UMKM tidak ditemukan.")
+	}
+
+	var brief models.PermintaanJasa
+	if err := config.DB.Where(`"id" = ? AND "umkmId" = ?`, id, umkm.ID).First(&brief).Error; err != nil {
+		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Permintaan jasa tidak ditemukan.")
+	}
+
+	if brief.Status != "MENINJAU" || brief.KreatorTerpilihID != nil {
+		return utils.SendError(c, fiber.StatusConflict, "BRIEF_LOCKED", "Hanya brief berstatus MENINJAU tanpa kreator terpilih yang dapat dibatalkan.")
+	}
+
+	err := config.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&brief).Update("status", "BATAL").Error; err != nil {
+			return err
+		}
+		return tx.Model(&models.PenawaranJasa{}).
+			Where(`"permintaanId" = ?`, brief.ID).
+			Update("status", "DITOLAK").Error
+	})
+	if err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal membatalkan permintaan jasa.")
+	}
+
+	config.DB.Where(`"id" = ?`, brief.ID).First(&brief)
+	return utils.SendSuccess(c, fiber.StatusOK, brief, "Brief permintaan jasa berhasil dibatalkan.")
 }
 
 func RecordWorkCompletion(c *fiber.Ctx) error {

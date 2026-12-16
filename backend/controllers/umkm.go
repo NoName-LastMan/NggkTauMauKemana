@@ -25,7 +25,7 @@ func GetUmkmDashboard(c *fiber.Ctx) error {
 
 	var briefTerbuka, pesananBerjalan, pesananSelesai int64
 	config.DB.Model(&models.PermintaanJasa{}).Where(`"umkmId" = ? AND "status" = ?`, umkm.ID, "MENINJAU").Count(&briefTerbuka)
-	config.DB.Model(&models.PermintaanJasa{}).Where(`"umkmId" = ? AND "status" = ?`, umkm.ID, "DIPILIH").Count(&pesananBerjalan)
+	config.DB.Model(&models.PermintaanJasa{}).Where(`"umkmId" = ? AND "status" IN ?`, umkm.ID, []string{"DIPILIH", "DIKERJAKAN"}).Count(&pesananBerjalan)
 	config.DB.Model(&models.PermintaanJasa{}).Where(`"umkmId" = ? AND "status" = ?`, umkm.ID, "SELESAI").Count(&pesananSelesai)
 
 	var pesananTerbaru []models.PermintaanJasa

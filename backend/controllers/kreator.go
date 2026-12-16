@@ -29,6 +29,9 @@ func GetKreatorDashboard(c *fiber.Ctx) error {
 	var activeBriefs []models.PermintaanJasa
 	config.DB.
 		Preload("Umkm.Lokasi").
+		Preload("Layanan").
+		Preload("Penawaran").
+		Preload("HistoriKerja").
 		Where(`"kreatorTerpilihId" = ?`, kreator.ID).
 		Order(`"dibuatPada" DESC`).
 		Limit(20).
@@ -54,7 +57,7 @@ func GetKreatorDashboard(c *fiber.Ctx) error {
 		Select(`u."lokasiId" AS lokasi_id, l."nama" AS lokasi_nama, p."kategoriJasa" AS kategori_jasa, COUNT(*) AS jumlah_brief`).
 		Joins(`JOIN "Umkm" AS u ON u."id" = p."umkmId"`).
 		Joins(`JOIN "Lokasi" AS l ON l."id" = u."lokasiId"`).
-		Where(`p."status" IN ?`, []string{"MENINJAU", "DIPILIH"}).
+		Where(`p."status" IN ?`, []string{"MENINJAU", "DIPILIH", "DIKERJAKAN"}).
 		Group(`u."lokasiId", l."nama", p."kategoriJasa"`).
 		Order(`jumlah_brief DESC`).
 		Limit(8).

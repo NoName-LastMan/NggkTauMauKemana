@@ -302,7 +302,7 @@ func GetOpenBriefsForKreator(c *fiber.Ctx) error {
 		}).
 		Preload("Umkm.Kategori").
 		Preload("Umkm.Lokasi").
-		Where(`"status" = ? AND "kreatorTerpilihId" IS NULL`, "MENINJAU")
+		Where(`"tipe" = ? AND "status" = ? AND "kreatorTerpilihId" IS NULL`, "BRIEF", "MENINJAU")
 
 	if kat := strings.TrimSpace(c.Query("kategori")); kat != "" && kat != "semua" {
 		dbQuery = dbQuery.Where(`"kategoriJasa" ILIKE ?`, "%"+kat+"%")
@@ -454,11 +454,19 @@ func RespondToAssignedBrief(c *fiber.Ctx) error {
 		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Permintaan jasa yang menunjuk Anda tidak ditemukan.")
 	}
 
-	if brief.Status == "SELESAI" || brief.Status == "BATAL" {
-		return utils.SendError(c, fiber.StatusConflict, "BRIEF_LOCKED", "Permintaan jasa yang sudah selesai atau batal tidak dapat diubah.")
+	if brief.Status == "DIKERJAKAN" || brief.Status == "SELESAI" || brief.Status == "BATAL" {
+		return utils.SendError(c, fiber.StatusConflict, "BRIEF_LOCKED", "Permintaan jasa ini sudah dikonfirmasi, selesai, atau dibatalkan sehingga tidak dapat diubah lagi.")
 	}
 
 	if aksi == "TOLAK" {
+		if brief.Tipe == "PAKET_LANGSUNG" {
+			if err := config.DB.Model(&brief).Update("status", "BATAL").Error; err != nil {
+				return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal memperbarui status pesanan paket jasa.")
+			}
+			config.DB.Where(`"id" = ?`, brief.ID).First(&brief)
+			return utils.SendSuccess(c, fiber.StatusOK, brief, "Pesanan paket langsung ditolak dan berstatus BATAL.")
+		}
+
 		err := config.DB.Transaction(func(tx *gorm.DB) error {
 			if err := tx.Model(&brief).Updates(map[string]interface{}{
 				"kreatorTerpilihId": nil,
@@ -482,7 +490,11 @@ func RespondToAssignedBrief(c *fiber.Ctx) error {
 		return utils.SendSuccess(c, fiber.StatusOK, brief, "Penunjukan ditolak; brief dikembalikan ke status MENINJAU.")
 	}
 
-	return utils.SendSuccess(c, fiber.StatusOK, brief, "Penunjukan dikonfirmasi. Silakan lanjutkan koordinasi via WhatsApp UMKM.")
+	if err := config.DB.Model(&brief).Update("status", "DIKERJAKAN").Error; err != nil {
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Gagal mengonfirmasi pengerjaan pesanan jasa.")
+	}
+	config.DB.Where(`"id" = ?`, brief.ID).First(&brief)
+	return utils.SendSuccess(c, fiber.StatusOK, brief, "Penunjukan dikonfirmasi (DIKERJAKAN). Silakan lanjutkan koordinasi via WhatsApp UMKM.")
 }
 
 // GetUmkmPermintaanList menampilkan semua permintaan jasa milik UMKM beserta jumlah penawaran masuk.
@@ -496,8 +508,9 @@ func GetUmkmPermintaanList(c *fiber.Ctx) error {
 	var briefs []models.PermintaanJasa
 	if err := config.DB.
 		Preload("Layanan").
-		Preload("KreatorTerpilih").
+		Preload("KreatorTerpilih.Lokasi").
 		Preload("HistoriKerja").
+		Preload("Penawaran").
 		Where(`"umkmId" = ?`, umkm.ID).
 		Order(`"dibuatPada" DESC`).
 		Find(&briefs).Error; err != nil {

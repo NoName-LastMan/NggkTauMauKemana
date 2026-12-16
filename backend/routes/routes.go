@@ -53,6 +53,7 @@ func SetupRoutes(app *fiber.App) {
 	umkm.Get("/permintaan-jasa/:id", controllers.GetPermintaanJasaDetail)
 	umkm.Get("/permintaan-jasa/:id/penawaran", controllers.GetBriefPenawaran)
 	umkm.Post("/permintaan-jasa/:id/terima-penawaran", controllers.AcceptPenawaran)
+	umkm.Patch("/permintaan-jasa/:id/batal", controllers.CancelUmkmPermintaan)
 	umkm.Patch("/permintaan-jasa", controllers.RecordWorkCompletion)
 
 	// 6. Workspace Kreator (100% Penjual Jasa - wajib TERVERIFIKASI)

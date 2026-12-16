@@ -180,3 +180,65 @@ func TestBursaKreatorLayananDanPenawaranFlow(t *testing.T) {
 		t.Fatalf("brief harus kembali MENINJAU setelah ditolak kreator: status=%s kreator=%v", brief.Status, brief.KreatorTerpilihID)
 	}
 }
+
+func TestAdminVerifyLayananAndPermintaanStats(t *testing.T) {
+	db := setupBursaTestDB(t)
+	seedBursaFixtures(t, db)
+
+	now := time.Now()
+	db.Create(&models.LayananKreator{
+		ID: "lyn_mod_1", KreatorID: "kr_1", Judul: "Paket Foto Moderasi",
+		Deskripsi: "Deskripsi", Deliverables: "10 foto",
+		Harga: 180000, EstimasiHari: 3, JumlahRevisi: 2, Aktif: true, DibuatPada: now,
+	})
+
+	app := fiber.New()
+	app.Patch("/admin/verifikasi", VerifyEntity)
+	app.Get("/admin/dashboard", GetAdminDashboard)
+
+	// 1. Nonaktifkan layanan via admin
+	reqOff := httptest.NewRequest("PATCH", "/admin/verifikasi", bytes.NewBufferString(`{"target":"LAYANAN","id":"lyn_mod_1","status":"NONAKTIF"}`))
+	reqOff.Header.Set("Content-Type", "application/json")
+	respOff, err := app.Test(reqOff)
+	if err != nil || respOff.StatusCode != 200 {
+		t.Fatalf("VerifyEntity LAYANAN NONAKTIF gagal: status=%d err=%v", respOff.StatusCode, err)
+	}
+	var lay models.LayananKreator
+	db.Where(`"id" = ?`, "lyn_mod_1").First(&lay)
+	if lay.Aktif {
+		t.Errorf("LayananKreator.Aktif harus false setelah NONAKTIF")
+	}
+
+	// 2. Aktifkan kembali layanan via admin
+	reqOn := httptest.NewRequest("PATCH", "/admin/verifikasi", bytes.NewBufferString(`{"target":"LAYANAN","id":"lyn_mod_1","status":"AKTIF"}`))
+	reqOn.Header.Set("Content-Type", "application/json")
+	respOn, err := app.Test(reqOn)
+	if err != nil || respOn.StatusCode != 200 {
+		t.Fatalf("VerifyEntity LAYANAN AKTIF gagal: status=%d err=%v", respOn.StatusCode, err)
+	}
+	db.Where(`"id" = ?`, "lyn_mod_1").First(&lay)
+	if !lay.Aktif {
+		t.Errorf("LayananKreator.Aktif harus true setelah AKTIF")
+	}
+
+	// 3. GetAdminDashboard menyertakan permintaanStats
+	respDash, err := app.Test(httptest.NewRequest("GET", "/admin/dashboard", nil))
+	if err != nil || respDash.StatusCode != 200 {
+		t.Fatalf("GetAdminDashboard gagal: status=%d err=%v", respDash.StatusCode, err)
+	}
+	var parsed struct {
+		Data struct {
+			PermintaanStats struct {
+				TotalBrief    int64 `json:"totalBrief"`
+				PaketLangsung int64 `json:"paketLangsung"`
+				Selesai       int64 `json:"selesai"`
+			} `json:"permintaanStats"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(respDash.Body).Decode(&parsed); err != nil {
+		t.Fatalf("gagal decode dashboard admin: %v", err)
+	}
+	if parsed.Data.PermintaanStats.TotalBrief != 1 {
+		t.Errorf("permintaanStats.totalBrief harus 1, dapat %d", parsed.Data.PermintaanStats.TotalBrief)
+	}
+}

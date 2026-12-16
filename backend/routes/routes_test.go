@@ -94,4 +94,18 @@ func TestRoleIsolationBlocksCrossAccess(t *testing.T) {
 	if respCross3.StatusCode != http.StatusForbidden {
 		t.Errorf("UMKM ke /admin/dashboard dapat %d, seharusnya 403", respCross3.StatusCode)
 	}
+
+	// Cancel brief tanpa token -> 401; dengan token KREATOR -> 403
+	reqCancelUnauth := httptest.NewRequest(http.MethodPatch, "/api/v1/umkm/permintaan-jasa/pmj_1/batal", nil)
+	respCancelUnauth, _ := app.Test(reqCancelUnauth)
+	if respCancelUnauth.StatusCode != http.StatusUnauthorized {
+		t.Errorf("tanpa token ke PATCH /umkm/permintaan-jasa/:id/batal dapat %d, seharusnya 401", respCancelUnauth.StatusCode)
+	}
+
+	reqCancelCross := httptest.NewRequest(http.MethodPatch, "/api/v1/umkm/permintaan-jasa/pmj_1/batal", nil)
+	reqCancelCross.Header.Set("Authorization", "Bearer "+kreatorToken)
+	respCancelCross, _ := app.Test(reqCancelCross)
+	if respCancelCross.StatusCode != http.StatusForbidden {
+		t.Errorf("KREATOR ke PATCH /umkm/permintaan-jasa/:id/batal dapat %d, seharusnya 403", respCancelCross.StatusCode)
+	}
 }

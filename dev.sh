@@ -127,15 +127,22 @@ if is_port_open "127.0.0.1" 3000; then
   exit 1
 fi
 
-# 7. Jalankan Backend Go Fiber (pakai binary ./server jika sudah ada, atau build dulu)
+# 7. Jalankan Backend Go Fiber (otomatis rebuild jika binary belum ada atau ada file .go lebih baru)
+NEEDS_BACKEND_BUILD=0
 if [[ ! -x "$ROOT_DIR/backend/server" ]] || [[ "${REBUILD_BACKEND:-0}" == "1" ]]; then
+  NEEDS_BACKEND_BUILD=1
+elif [[ -n "$(find "$ROOT_DIR/backend" -name '*.go' -newer "$ROOT_DIR/backend/server" -print -quit 2>/dev/null)" ]]; then
+  NEEDS_BACKEND_BUILD=1
+fi
+
+if [[ "$NEEDS_BACKEND_BUILD" == "1" ]]; then
   log_info "Membangun Backend Go Fiber..."
   if ! (cd "$ROOT_DIR/backend" && go build -o server main.go); then
     log_err "Gagal mem-build backend Go. Pastikan go.mod/go.sum valid."
     exit 1
   fi
 else
-  log_info "Menggunakan binary backend/server yang sudah tersedia (set REBUILD_BACKEND=1 untuk build ulang)."
+  log_info "Menggunakan binary backend/server yang sudah mutakhir (set REBUILD_BACKEND=1 untuk paksa build ulang)."
 fi
 
 log_info "Menjalankan Backend Go Fiber di http://localhost:8080..."

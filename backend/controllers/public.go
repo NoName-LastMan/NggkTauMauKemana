@@ -50,7 +50,7 @@ func GetDampakStats(c *fiber.Ctx) error {
 
 	var totalBrief, totalBriefTerpenuhi int64
 	config.DB.Model(&models.PermintaanJasa{}).Count(&totalBrief)
-	config.DB.Model(&models.PermintaanJasa{}).Where(`"status" IN ?`, []string{"DIPILIH", "SELESAI"}).Count(&totalBriefTerpenuhi)
+	config.DB.Model(&models.PermintaanJasa{}).Where(`"status" IN ?`, []string{"DIPILIH", "DIKERJAKAN", "SELESAI"}).Count(&totalBriefTerpenuhi)
 
 	var totalKolaborasiTercatat, totalKolaborasiSelesai, totalKolaborasiBatal int64
 	config.DB.Model(&models.HistoriKerja{}).Count(&totalKolaborasiTercatat)
