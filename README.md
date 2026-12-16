@@ -81,7 +81,8 @@ Pasar Lokal Pintar/
 │   ├── middleware/            # JWT HMAC-SHA256, RBAC, RequireVerified, IP Rate Limiter + unit tests
 │   ├── models/models.go       # Struct GORM tabel PostgreSQL
 │   ├── routes/routes.go       # Definisi seluruh endpoint /api/v1/*
-│   └── utils/                 # Envelope JSend & Slugify + unit tests
+│   ├── utils/                 # Envelope JSend & Slugify + unit tests
+│   └── API.md                 # Referensi lengkap seluruh endpoint REST API (/api/v1/*)
 ├── frontend/                  # Frontend Web App (Next.js 16 + React 19 + Tailwind CSS v4)
 │   ├── src/app/               # 25 rute App Router (publik, UMKM, Kreator, Admin, icon.svg, manifest.ts)
 │   ├── src/components/        # Landing, Etalase, SAW Studio, Operations, History, Impact, Admin, UI
@@ -179,13 +180,15 @@ Halaman `/masuk` menyediakan **tombol login instan 1-klik** untuk tiga peran uta
 
 ## Ringkasan Endpoint REST API (`/api/v1`)
 
+> Dokumentasi lengkap seluruh endpoint (parameter query, contoh request body, respons, dan kode error) tersedia di [`backend/API.md`](backend/API.md).
+
 | Grup | Endpoint | Akses |
 | :--- | :--- | :--- |
 | **Autentikasi** | `POST /auth/login` *(rate-limited)*, `POST /auth/register` *(rate-limited)*, `POST /auth/logout`, `GET /auth/me`, `POST /auth/ajukan-ulang` | Publik / Terautentikasi |
-| **Publik & Etalase** | `GET /master/kategori`, `GET /master/lokasi`, `GET /dampak`, `GET /etalase`, `GET /etalase/:slug`, `POST /etalase/:slug/kunjungan` *(rate-limited)*, `GET /kreator/list` | Publik |
+| **Publik & Etalase** | `GET /master/kategori`, `GET /master/lokasi`, `GET /dampak`, `GET /etalase`, `GET /etalase/:slug`, `POST /etalase/:slug/kunjungan` *(rate-limited)*, `GET /kreator/list`, `GET /kreator/:id`, `GET /kreator/:id/layanan` | Publik |
 | **Upload Media** | `POST /upload` *(magic bytes JPEG/PNG/WebP, maks 2 MB, rate-limited)* | UMKM & Kreator `TERVERIFIKASI` |
-| **Ruang UMKM** | `GET /umkm/dashboard`, `PATCH /umkm/etalase`, `GET/POST/DELETE /umkm/produk`, `GET/POST/PATCH/DELETE /umkm/supplier`, `GET/POST /umkm/stok`, `POST /umkm/permintaan-jasa`, `GET /umkm/permintaan-jasa/:id`, `PATCH /umkm/permintaan-jasa`, `POST /saw/commit`, `GET /umkm/riwayat` | `UMKM` + `TERVERIFIKASI` |
-| **Ruang Kreator** | `GET /kreator/dashboard`, `PATCH/PUT /kreator/profil`, `POST /kreator/portofolio`, `DELETE /kreator/portofolio/:id` | `KREATOR` + `TERVERIFIKASI` |
+| **Ruang UMKM** | `GET /umkm/dashboard`, `PATCH /umkm/etalase`, `GET/POST/PATCH/DELETE /umkm/produk`, `GET/POST/PATCH/DELETE /umkm/supplier`, `GET/POST /umkm/stok`, `GET/POST/PATCH /umkm/permintaan-jasa`, `GET /umkm/permintaan-jasa/:id`, `GET /umkm/permintaan-jasa/:id/penawaran`, `POST /umkm/permintaan-jasa/:id/terima-penawaran`, `POST /umkm/saw/commit` *(alias `/saw/commit`)*, `GET /umkm/riwayat`, `PATCH /umkm/riwayat/:id/evaluasi` | `UMKM` + `TERVERIFIKASI` |
+| **Ruang Kreator** | `GET /kreator/dashboard`, `PUT/PATCH /kreator/profil`, `POST /kreator/portofolio`, `DELETE /kreator/portofolio/:id`, `GET/POST/PATCH/DELETE /kreator/layanan`, `GET /kreator/brief-terbuka`, `GET/POST /kreator/penawaran`, `PATCH /kreator/permintaan/:id/tanggapan` | `KREATOR` + `TERVERIFIKASI` |
 | **Panel Admin** | `GET /admin/dashboard`, `PATCH /admin/verifikasi`, `POST/DELETE /admin/master` | `ADMIN` |
 
 ---
