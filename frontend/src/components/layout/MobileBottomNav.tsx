@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import {
   BookmarkSimple,
+  Briefcase,
   House,
-  Palette,
   Storefront,
   UserCircle,
 } from "@phosphor-icons/react";
@@ -59,17 +59,17 @@ export function MobileBottomNav() {
       active: pathname.startsWith("/etalase"),
     },
     {
-      href: "/kreator-lokal",
-      label: "Kreator",
-      icon: Palette,
-      active: pathname.startsWith("/kreator-lokal"),
-    },
-    {
       href: "/etalase?tersimpan=1",
       label: "Disimpan",
       icon: BookmarkSimple,
       active: false,
       badge: savedCount,
+    },
+    {
+      href: "/untuk-umkm",
+      label: "Untuk UMKM",
+      icon: Briefcase,
+      active: pathname.startsWith("/untuk-umkm"),
     },
     {
       href: "/masuk",

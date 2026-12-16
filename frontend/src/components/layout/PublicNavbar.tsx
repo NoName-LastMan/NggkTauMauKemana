@@ -36,9 +36,7 @@ const DISTRICTS = [
 
 const NAV_LINKS = [
   { href: "/etalase", label: "Katalog" },
-  { href: "/kreator-lokal", label: "Kreator" },
-  { href: "/#cara-kerja", label: "Cara Kerja" },
-  { href: "/#simulasi-saw", label: "Pilih Mitra" },
+  { href: "/untuk-umkm", label: "Untuk UMKM" },
   { href: "/dampak", label: "Dampak" },
 ];
 
@@ -147,8 +145,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             <div className="flex items-center gap-3.5">
               {NAV_LINKS.map((item) => {
                 const active =
-                  item.href !== "/#simulasi-saw" &&
-                  (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                  pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}

@@ -13,7 +13,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BowlFood,
-  Camera,
   CaretLeft,
   CaretRight,
   CheckCircle,
@@ -21,8 +20,6 @@ import {
   Cookie,
   Drop,
   Gift,
-  PaintBrush,
-  SlidersHorizontal,
   TShirt,
 } from "@phosphor-icons/react";
 
@@ -99,18 +96,6 @@ const QUICK_CATEGORIES = [
     icon: Gift,
     tint: "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]",
   },
-  {
-    label: "Foto Produk",
-    href: "/kreator-lokal",
-    icon: Camera,
-    tint: "bg-[var(--color-paper-2)] text-[var(--att-ultra)]",
-  },
-  {
-    label: "Desain Kemasan",
-    href: "/kreator-lokal",
-    icon: PaintBrush,
-    tint: "bg-[var(--color-error-subtle)] text-[var(--color-error)]",
-  },
 ];
 
 function AnimatedFigure({ value, reduced }: { value: number; reduced: boolean }) {
@@ -175,7 +160,7 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
                 className="h-2.5 w-2.5 bg-[var(--brutal-citron)] shrink-0"
               />
               <span className="font-mono text-xs font-bold text-[var(--att-pearl)] truncate">
-                Katalog Terkurasi UMKM &amp; Kreator Semarang / 0% Komisi
+                0% Komisi · Langsung WA Pemilik · UMKM Terkurasi
               </span>
             </div>
             <div className="flex items-center gap-3 shrink-0 text-[var(--att-rose)]">
@@ -233,7 +218,7 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
                   }}
                   className="body-2 text-[var(--color-on-navy-muted)] max-w-[46ch]"
                 >
-                  Pesan kuliner dan kriya langsung via WhatsApp pemilik usaha, plus pilih mitra lokal secara objektif.
+                  Pesan kuliner, minuman, wastra, dan kriya langsung via WhatsApp pemilik usaha — 0% komisi, tanpa biaya aplikasi.
                 </motion.p>
 
                 <motion.div
@@ -254,11 +239,11 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
                     <ArrowRight size={16} weight="bold" className="m-arrow" aria-hidden="true" />
                   </Link>
                   <Link
-                    href="/#simulasi-saw"
+                    href="/#cara-belanja"
                     className="btn min-h-[46px] px-4 rounded-[10px] fx-glass-sheen text-[var(--color-on-navy)] hover:bg-[var(--color-navy-surface-2)] font-semibold no-underline"
                   >
-                    <SlidersHorizontal size={16} weight="bold" aria-hidden="true" />
-                    <span>Asisten Pilih Mitra</span>
+                    <CheckCircle size={16} weight="bold" aria-hidden="true" />
+                    <span>Cara Belanja</span>
                   </Link>
                 </motion.div>
               </div>
@@ -451,10 +436,10 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
           </div>
         </div>
 
-        {/* 8-Item Brutalist Offset Quick Category Tiles (Indexed 01–08) */}
+        {/* 6-Item Brutalist Offset Quick Category Tiles (Indexed 01–06) */}
         <div
-          aria-label="Kategori belanja dan jasa cepat"
-          className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3"
+          aria-label="Kategori belanja produk UMKM cepat"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3"
         >
           {QUICK_CATEGORIES.map((cat, idx) => {
             const Icon = cat.icon;

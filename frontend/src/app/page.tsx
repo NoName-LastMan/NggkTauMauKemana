@@ -7,11 +7,7 @@ import { FooterMast } from "@/components/layout/FooterMast";
 import { LandingHeroMotion } from "@/components/landing/LandingHeroMotion";
 import { FeaturedStorefronts } from "@/components/landing/FeaturedStorefronts";
 import { WeeklyFeaturedProducts } from "@/components/landing/WeeklyFeaturedProducts";
-import { HomepageTransformationProof } from "@/components/landing/HomepageTransformationProof";
-import { StorefrontThemeShowcase } from "@/components/landing/StorefrontThemeShowcase";
-import { StickyPillarDiptych } from "@/components/landing/StickyPillarDiptych";
-import { LandingSawPlayground } from "@/components/landing/LandingSawPlayground";
-import { HowItWorksAndFaq } from "@/components/landing/HowItWorksAndFaq";
+import { CustomerHowAndUmkmBridge } from "@/components/landing/CustomerHowAndUmkmBridge";
 
 async function NavbarWithSession() {
   const session = await getSession();
@@ -59,11 +55,7 @@ export default function HomePage() {
           <HeroAndFeaturedStorefronts />
         </Suspense>
 
-        <HomepageTransformationProof />
-        <StorefrontThemeShowcase />
-        <StickyPillarDiptych />
-        <LandingSawPlayground />
-        <HowItWorksAndFaq />
+        <CustomerHowAndUmkmBridge />
       </main>
 
       <FooterMast />

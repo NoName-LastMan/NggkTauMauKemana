@@ -32,11 +32,11 @@ interface QuickItem {
 const ITEMS: QuickItem[] = [
   {
     id: "home",
-    label: "Beranda & Simulasi Pilih Mitra",
-    hint: "Ringkasan katalog lokal dan uji perbandingan mitra",
+    label: "Beranda Belanja UMKM",
+    hint: "Produk dan toko UMKM lokal sekitar, 0% komisi",
     group: "Jelajah Publik",
     href: "/",
-    keywords: "beranda home landing saw playground mitra",
+    keywords: "beranda home belanja produk umkm lokal",
     icon: <House size={18} weight="regular" />,
   },
   {
@@ -47,6 +47,24 @@ const ITEMS: QuickItem[] = [
     href: "/etalase",
     keywords: "etalase katalog umkm kopi kuliner batik kriya cari",
     icon: <Storefront size={18} weight="regular" />,
+  },
+  {
+    id: "untuk-umkm",
+    label: "Untuk UMKM & Kreator",
+    hint: "Buka toko 0% komisi, 10 tema etalase, poster QR, & asisten SAW",
+    group: "Jelajah Publik",
+    href: "/untuk-umkm",
+    keywords: "umkm buka toko saw kreator tema qr cara kerja",
+    icon: <Storefront size={18} weight="regular" />,
+  },
+  {
+    id: "simulasi-saw",
+    label: "Simulasi Pilih Mitra (SAW)",
+    hint: "Uji pembobotan dan perbandingan mitra lokal secara objektif",
+    group: "Jelajah Publik",
+    href: "/untuk-umkm#simulasi-saw",
+    keywords: "saw simulasi playground pilih mitra bobot",
+    icon: <SlidersHorizontal size={18} weight="regular" />,
   },
   {
     id: "kreator-lokal",

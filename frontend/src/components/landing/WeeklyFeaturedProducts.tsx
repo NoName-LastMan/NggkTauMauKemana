@@ -13,76 +13,13 @@ import {
   subscribeWaBag,
 } from "@/lib/wa-bag-store";
 import { cn } from "@/lib/cn";
+import {
+  collectWeeklyProducts,
+  extractProductDistricts,
+  filterWeeklyProducts,
+  type WeeklyGroup,
+} from "@/lib/featured-products";
 import type { ApiUmkm } from "@/lib/api-client";
-
-type WeeklyGroup = "semua" | "kuliner" | "minuman" | "kriya";
-
-interface FeaturedProductPick {
-  id: string;
-  nama: string;
-  harga: number;
-  foto: string;
-  umkmNama: string;
-  umkmSlug: string;
-  lokasiNama: string;
-  kategoriNama: string;
-  kategoriSlug: string;
-  kontak: string;
-  group: WeeklyGroup;
-}
-
-const PRIORITY_SLUGS = [
-  "kopi-roti-senja",
-  "lumpia-bu-tini",
-  "teh-melati-nira",
-  "jamu-rempah-sekar",
-  "kue-pasar-mbak-yuni",
-  "bandeng-presto-slamet",
-  "keramik-tanah-ungaran",
-  "kulit-jahit-pandean",
-];
-
-function classifyGroup(slug: string): WeeklyGroup {
-  if (slug === "minuman-kopi") return "minuman";
-  if (slug === "kuliner") return "kuliner";
-  if (slug === "kriya-kerajinan" || slug === "fashion-wastra") return "kriya";
-  return "kuliner";
-}
-
-function collectWeeklyProducts(umkms: ApiUmkm[]): FeaturedProductPick[] {
-  const picks: FeaturedProductPick[] = [];
-  const usedStoreIds = new Set<string>();
-
-  const ordered = [
-    ...PRIORITY_SLUGS.map((slug) => umkms.find((u) => u.slug === slug)).filter(
-      (u): u is ApiUmkm => Boolean(u)
-    ),
-    ...umkms,
-  ];
-
-  for (const u of ordered) {
-    if (usedStoreIds.has(u.id)) continue;
-    const prod = (u.produk || []).find((p) => p.tersedia && p.harga > 0);
-    if (!prod) continue;
-    usedStoreIds.add(u.id);
-    const katSlug = u.kategori?.slug || "";
-    picks.push({
-      id: prod.id,
-      nama: prod.nama,
-      harga: prod.harga,
-      foto: prod.foto || u.fotoSampul,
-      umkmNama: u.namaUsaha,
-      umkmSlug: u.slug,
-      lokasiNama: u.lokasi?.nama || "Kota Semarang",
-      kategoriNama: u.kategori?.nama || "UMKM Lokal",
-      kategoriSlug: katSlug,
-      kontak: u.kontak,
-      group: classifyGroup(katSlug),
-    });
-  }
-
-  return picks;
-}
 
 const GROUP_TABS: Array<{ id: WeeklyGroup; label: string }> = [
   { id: "semua", label: "Semua Pilihan" },
@@ -94,6 +31,7 @@ const GROUP_TABS: Array<{ id: WeeklyGroup; label: string }> = [
 export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
   const prefersReduced = Boolean(useReducedMotion());
   const [activeGroup, setActiveGroup] = React.useState<WeeklyGroup>("semua");
+  const [activeDistrict, setActiveDistrict] = React.useState("");
   const bagEntries = React.useSyncExternalStore(
     subscribeWaBag,
     getWaBagSnapshot,
@@ -101,13 +39,18 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
   );
 
   const allPicks = React.useMemo(() => collectWeeklyProducts(items), [items]);
-  const visiblePicks = React.useMemo(() => {
-    const matching =
-      activeGroup === "semua" ? allPicks : allPicks.filter((p) => p.group === activeGroup);
-    return matching.slice(0, 8);
-  }, [allPicks, activeGroup]);
+  const districts = React.useMemo(() => extractProductDistricts(allPicks), [allPicks]);
+  const visiblePicks = React.useMemo(
+    () => filterWeeklyProducts(allPicks, activeGroup, activeDistrict, 8),
+    [allPicks, activeGroup, activeDistrict]
+  );
 
   if (allPicks.length === 0) return null;
+
+  function resetFilters() {
+    setActiveGroup("semua");
+    setActiveDistrict("");
+  }
 
   return (
     <section
@@ -165,6 +108,28 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
               })}
             </div>
 
+            <div className="relative inline-flex items-center shrink-0">
+              <MapPin
+                size={14}
+                weight="fill"
+                aria-hidden="true"
+                className="absolute left-3 text-[var(--sky-3)] pointer-events-none"
+              />
+              <select
+                value={activeDistrict}
+                onChange={(e) => setActiveDistrict(e.target.value)}
+                aria-label="Filter kecamatan produk"
+                className="min-h-[36px] pl-8 pr-7 rounded-[8px] border border-[var(--sky-rule-2)] bg-[var(--sky-7)] text-[var(--sky-1)] caption-4 font-semibold cursor-pointer"
+              >
+                <option value="">Semua Area</option>
+                {districts.map((dist) => (
+                  <option key={dist} value={dist}>
+                    {dist}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <Link
               href="/etalase"
               className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[8px] catalog-btn-ghost caption-4 font-semibold no-underline shrink-0"
@@ -175,6 +140,25 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
           </div>
         </div>
 
+        {visiblePicks.length === 0 ? (
+          <div className="catalog-card p-8 text-center space-y-3">
+            <p className="title-3 text-[var(--sky-1)]">
+              Belum ada produk di kategori dan area ini.
+            </p>
+            <p className="body-6 text-[var(--sky-2)]">
+              Coba pilih kecamatan lain atau tampilkan kembali semua produk unggulan warga Semarang.
+            </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-[8px] catalog-btn-sky caption-4 font-bold cursor-pointer"
+              >
+                Reset Filter
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {visiblePicks.map((item, idx) => {
             const waHref = buildWhatsAppOrderHref(
@@ -330,6 +314,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

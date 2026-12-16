@@ -57,18 +57,13 @@ export function FooterMast() {
               <p className="body-4 text-[var(--color-on-navy)]">Belanja &amp; Jelajah</p>
               <ul className="space-y-2">
                 <li>
+                  <Link href="/" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
+                    Beranda Produk
+                  </Link>
+                </li>
+                <li>
                   <Link href="/etalase" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
                     Katalog UMKM
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/kreator-lokal" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
-                    Kreator Produk Lokal
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#simulasi-saw" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
-                    Asisten Pilih Mitra
                   </Link>
                 </li>
                 <li>
@@ -80,8 +75,23 @@ export function FooterMast() {
             </div>
 
             <div className="space-y-2.5">
-              <p className="body-4 text-[var(--color-on-navy)]">Dashboard Mitra</p>
+              <p className="body-4 text-[var(--color-on-navy)]">Untuk UMKM &amp; Mitra</p>
               <ul className="space-y-2">
+                <li>
+                  <Link href="/untuk-umkm" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
+                    Halaman Khusus UMKM
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/kreator-lokal" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
+                    Galeri Kreator Lokal
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/untuk-umkm#simulasi-saw" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
+                    Simulasi Pilih Mitra (SAW)
+                  </Link>
+                </li>
                 <li>
                   <Link href="/masuk" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
                     Masuk Akun
@@ -89,12 +99,7 @@ export function FooterMast() {
                 </li>
                 <li>
                   <Link href="/daftar" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
-                    Daftar Toko / Studio
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/umkm" className="body-5 text-[var(--color-on-navy-muted)] hover:text-[var(--color-accent-ink)] link-draw">
-                    Ruang Kerja UMKM
+                    Buka Toko Gratis
                   </Link>
                 </li>
               </ul>
