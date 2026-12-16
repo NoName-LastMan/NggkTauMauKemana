@@ -18,19 +18,35 @@ log_err()   { echo -e "${RED}[error]${NC} $1"; }
 
 BACKEND_PID=""
 FRONTEND_PID=""
+CLEANED_UP=0
+
+stop_process_tree() {
+  local pid="$1"
+  if [[ -z "$pid" ]]; then
+    return
+  fi
+  if command -v pkill >/dev/null 2>&1; then
+    pkill -TERM -P "$pid" 2>/dev/null || true
+  fi
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  fi
+}
 
 cleanup() {
-  echo ""
-  log_info "Menghentikan layanan lokal..."
-  if [[ -n "$FRONTEND_PID" ]] && kill -0 "$FRONTEND_PID" 2>/dev/null; then
-    kill "$FRONTEND_PID" 2>/dev/null || true
-    wait "$FRONTEND_PID" 2>/dev/null || true
+  if [[ "$CLEANED_UP" -eq 1 ]]; then
+    return
   fi
-  if [[ -n "$BACKEND_PID" ]] && kill -0 "$BACKEND_PID" 2>/dev/null; then
-    kill "$BACKEND_PID" 2>/dev/null || true
-    wait "$BACKEND_PID" 2>/dev/null || true
+  CLEANED_UP=1
+
+  if [[ -n "$FRONTEND_PID" ]] || [[ -n "$BACKEND_PID" ]]; then
+    echo ""
+    log_info "Menghentikan layanan lokal..."
+    stop_process_tree "$FRONTEND_PID"
+    stop_process_tree "$BACKEND_PID"
+    log_ok "Backend dan Frontend sudah dihentikan."
   fi
-  log_ok "Backend dan Frontend sudah dihentikan."
 }
 
 trap cleanup INT TERM EXIT
@@ -85,34 +101,62 @@ is_port_open() {
 }
 
 # 4. Jalankan PostgreSQL lokal jika belum aktif (default Prisma Dev port 51214)
-DB_PORT="${DB_PORT:-51214}"
-if is_port_open "127.0.0.1" "$DB_PORT"; then
-  log_ok "PostgreSQL sudah berjalan di port $DB_PORT."
+if [[ -z "${DB_HOST:-}" || -z "${DB_PORT:-}" ]] && [[ -n "${DATABASE_URL:-}" ]]; then
+  read -r PARSED_HOST PARSED_PORT < <(node -e '
+    try {
+      const u = new URL(process.env.DATABASE_URL);
+      console.log((u.hostname || "127.0.0.1") + " " + (u.port || "5432"));
+    } catch {
+      console.log("127.0.0.1 51214");
+    }
+  ')
+  DB_HOST="${DB_HOST:-$PARSED_HOST}"
+  DB_PORT="${DB_PORT:-$PARSED_PORT}"
+else
+  DB_HOST="${DB_HOST:-127.0.0.1}"
+  DB_PORT="${DB_PORT:-51214}"
+fi
+
+if is_port_open "$DB_HOST" "$DB_PORT"; then
+  log_ok "PostgreSQL sudah berjalan di $DB_HOST:$DB_PORT."
 else
   log_info "Menjalankan PostgreSQL lokal via Prisma Dev..."
   npx prisma dev -d
-  log_info "Menunggu PostgreSQL siap di port $DB_PORT..."
+  log_info "Menunggu PostgreSQL siap di $DB_HOST:$DB_PORT..."
   for i in $(seq 1 30); do
-    if is_port_open "127.0.0.1" "$DB_PORT"; then
+    if is_port_open "$DB_HOST" "$DB_PORT"; then
       break
     fi
     sleep 1
   done
-  if ! is_port_open "127.0.0.1" "$DB_PORT"; then
-    log_err "PostgreSQL tidak merespons di port $DB_PORT setelah 30 detik."
+  if ! is_port_open "$DB_HOST" "$DB_PORT"; then
+    log_err "PostgreSQL tidak merespons di $DB_HOST:$DB_PORT setelah 30 detik."
     exit 1
   fi
   log_ok "PostgreSQL siap."
 fi
 
 # 5. Generate Prisma Client, push schema, dan seed data demo (idempoten)
-if [[ ! -d "$ROOT_DIR/prisma/generated" ]]; then
+if [[ ! -f "$ROOT_DIR/prisma/generated/client.ts" ]] || [[ "$ROOT_DIR/prisma/schema.prisma" -nt "$ROOT_DIR/prisma/generated/client.ts" ]]; then
   log_info "Menghasilkan Prisma Client..."
   npm run db:generate
 fi
 
-log_info "Menerapkan skema database (db:push)..."
-npm run db:push
+if [[ "${RESET_DB:-0}" == "1" ]]; then
+  if [[ "$DB_HOST" != "localhost" && "$DB_HOST" != "127.0.0.1" ]]; then
+    log_err "RESET_DB=1 hanya diizinkan untuk database lokal (localhost / 127.0.0.1), bukan '$DB_HOST'."
+    exit 1
+  fi
+  log_warn "Mereset database lokal dan menerapkan ulang skema (db:push --force-reset)..."
+  npx prisma db push --config prisma7.config.ts --force-reset
+else
+  log_info "Menerapkan skema database (db:push)..."
+  if ! npm run db:push; then
+    log_err "Gagal menerapkan skema database (kemungkinan skema DB lokal berbeda dari commit sebelumnya)."
+    log_warn "Jika ini database dev lokal dan aman di-reset, jalankan: RESET_DB=1 ./dev.sh"
+    exit 1
+  fi
+fi
 
 log_info "Memastikan data demo tersedia (db:seed)..."
 npm run db:seed
@@ -127,8 +171,15 @@ if is_port_open "127.0.0.1" 3000; then
   exit 1
 fi
 
-# 7. Jalankan Backend Go Fiber (pakai binary ./server jika sudah ada, atau build dulu)
+# 7. Jalankan Backend Go Fiber (otomatis build ulang jika binary belum ada atau kode Go lebih baru)
+NEEDS_BACKEND_BUILD=0
 if [[ ! -x "$ROOT_DIR/backend/server" ]] || [[ "${REBUILD_BACKEND:-0}" == "1" ]]; then
+  NEEDS_BACKEND_BUILD=1
+elif [[ -n "$(find "$ROOT_DIR/backend" -type f \( -name '*.go' -o -name 'go.mod' -o -name 'go.sum' \) -newer "$ROOT_DIR/backend/server" -print -quit)" ]]; then
+  NEEDS_BACKEND_BUILD=1
+fi
+
+if [[ "$NEEDS_BACKEND_BUILD" -eq 1 ]]; then
   log_info "Membangun Backend Go Fiber..."
   if ! (cd "$ROOT_DIR/backend" && go build -o server main.go); then
     log_err "Gagal mem-build backend Go. Pastikan go.mod/go.sum valid."
