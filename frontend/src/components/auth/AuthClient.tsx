@@ -55,25 +55,25 @@ const DEMO_ROLES = [
   {
     key: "UMKM" as const,
     shortLabel: "UMKM",
-    roleBadge: "Kokpit Pemilik Usaha",
+    roleBadge: "Pembeli Jasa UMKM",
     person: "Pak Andi (Kedai Kopi & Roti Senja)",
     email: "andi@kopisenja.id",
     icon: Storefront,
     photo: "/images/hero-umkm-kopi.jpg",
-    kpiPrimaryLabel: "Kunjungan QR & Etalase",
-    kpiPrimaryValue: "284 warga",
-    kpiSecondaryLabel: "Pemasok Terpilih SAW",
-    kpiSecondaryValue: "Skor 0,914 (#1)",
+    kpiPrimaryLabel: "Komisi Platform",
+    kpiPrimaryValue: "0% permanen",
+    kpiSecondaryLabel: "Pemilihan Kreator",
+    kpiSecondaryValue: "Explainable SAW",
     highlights: [
-      "Studio 10 paket tema toko instan tanpa coding",
-      "Seleksi kreator & pemasok bahan objektif metode SAW",
-      "Cetak poster promo A5 dan QR meja kasir siap unduh",
+      "Pesan paket jasa langsung atau buat brief sesuai anggaran",
+      "Bandingkan proposal kreator secara objektif dengan Radar & Matriks SAW",
+      "Cetak MoU 1-halaman dan koordinasi langsung via WhatsApp",
     ],
   },
   {
     key: "KREATOR" as const,
     shortLabel: "Kreator",
-    roleBadge: "Studio Jasa Kreatif",
+    roleBadge: "Penjual Jasa Kreatif",
     person: "Mbak Rina (Studio Karsa Rina)",
     email: "rina@studiokarsa.id",
     icon: Palette,
@@ -83,9 +83,9 @@ const DEMO_ROLES = [
     kpiSecondaryLabel: "Bursa Brief Terbuka",
     kpiSecondaryValue: "2 arah aktif",
     highlights: [
-      "Kelola paket layanan dan galeri portofolio produk",
-      "Ajukan penawaran langsung ke brief terbuka UMKM",
-      "Pantau peluang permintaan jasa per kecamatan Semarang",
+      "Kelola paket jasa (Gigs) dan galeri portofolio profesional",
+      "Ajukan penawaran langsung ke brief terbuka UMKM lokal",
+      "Pantau radar peluang permintaan jasa per kecamatan Semarang",
     ],
   },
   {
@@ -96,14 +96,14 @@ const DEMO_ROLES = [
     email: "admin@pasarlokal.id",
     icon: ShieldCheck,
     photo: "/images/umkm-kebaya-bordir.jpg",
-    kpiPrimaryLabel: "Mitra Terverifikasi",
-    kpiPrimaryValue: "19 UMKM, 10 Studio",
-    kpiSecondaryLabel: "Komisi Platform",
-    kpiSecondaryValue: "0% permanen",
+    kpiPrimaryLabel: "Kurasi Mitra",
+    kpiPrimaryValue: "UMKM & Kreator",
+    kpiSecondaryLabel: "Moderasi Katalog",
+    kpiSecondaryValue: "Paket Jasa Aktif",
     highlights: [
-      "Tinjau dan setujui pendaftaran UMKM serta kreator baru",
-      "Moderasi kelayakan produk katalog publik Semarang",
-      "Kelola master kategori usaha dan cakupan wilayah kecamatan",
+      "Tinjau dan verifikasi pendaftaran UMKM serta kreator baru",
+      "Moderasi kelayakan paket jasa yang tayang di katalog /jasa",
+      "Kelola master kategori usaha, jasa kreatif, dan wilayah kecamatan",
     ],
   },
 ];
@@ -471,8 +471,8 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
                 </h1>
                 <p className="text-sm text-[var(--color-on-navy-muted)] max-w-[46ch] leading-relaxed">
                   {mode === "masuk"
-                    ? "Masuk untuk melanjutkan pengelolaan etalase toko, brief kreator, atau kurasi ekosistem Semarang."
-                    : "Daftarkan UMKM atau Studio Kreator Anda untuk kurasi resmi dan tampil di direktori warga."}
+                    ? "Masuk untuk memesan jasa kreator, mengelola paket & brief, atau melakukan kurasi ekosistem."
+                    : "Daftarkan UMKM (Pembeli Jasa) atau Studio Kreator (Penjual Jasa) untuk kurasi resmi."}
                 </p>
               </motion.div>
             </AnimatePresence>
@@ -622,14 +622,14 @@ export function AuthClient({ initialMode, categories, locations }: AuthClientPro
                       [
                         {
                           value: "UMKM",
-                          title: "Pemilik UMKM",
-                          desc: "Etalase toko, QR & SAW",
+                          title: "UMKM — Cari Jasa",
+                          desc: "Pesan paket & buka brief",
                           icon: Storefront,
                         },
                         {
                           value: "KREATOR",
-                          title: "Kreator Lokal",
-                          desc: "Portofolio & bursa jasa",
+                          title: "Kreator — Jual Jasa",
+                          desc: "Paket jasa & lamar brief",
                           icon: Palette,
                         },
                       ] as const

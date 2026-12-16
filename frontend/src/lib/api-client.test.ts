@@ -49,7 +49,7 @@ describe("api-client helpers", () => {
       })
     );
 
-    await expect(apiFetch("/etalase")).rejects.toThrow("Sesi kedaluwarsa dari Go.");
+    await expect(apiFetch("/jasa")).rejects.toThrow("Sesi kedaluwarsa dari Go.");
   });
 });
 

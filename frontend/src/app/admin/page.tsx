@@ -9,8 +9,8 @@ import {
   AdminPanelClient,
   type AdminKategoriItem,
   type AdminKreatorItem,
+  type AdminLayananItem,
   type AdminLokasiItem,
-  type AdminProdukItem,
   type AdminUmkmItem,
 } from "@/components/admin/AdminPanelClient";
 import { SkeletonRows } from "@/components/ui/StateViews";
@@ -27,31 +27,24 @@ async function AdminPanelContent() {
   const data = await getAdminDashboard(token).catch(() => ({
     umkms: [],
     kreators: [],
-    produk: [],
     kategoris: [],
     lokasis: [],
+    permintaanStats: { totalBrief: 0, paketLangsung: 0, selesai: 0 },
   }));
 
-  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u) => {
-    const prices = (u.produk || []).map((p) => p.harga).filter((h) => h > 0);
-    return {
-      id: u.id,
-      slug: u.slug,
-      namaUsaha: u.namaUsaha,
-      namaPemilik: u.pengguna?.nama || u.namaUsaha,
-      email: u.pengguna?.email || "-",
-      deskripsi: u.deskripsi,
-      kategoriNama: u.kategori?.nama || "-",
-      lokasiNama: u.lokasi?.nama || "-",
-      jamBuka: u.jamBuka || "08.00 - 20.00 WIB",
-      kontak: u.kontak,
-      fotoSampul: u.fotoSampul,
-      statusVerifikasi: u.statusVerifikasi,
-      catatanAdmin: u.catatanAdmin,
-      jumlahProduk: u.produkCount ?? u.produk?.length ?? 0,
-      hargaMulai: prices.length > 0 ? Math.min(...prices) : null,
-    };
-  });
+  const umkmList: AdminUmkmItem[] = (data.umkms || []).map((u) => ({
+    id: u.id,
+    namaUsaha: u.namaUsaha,
+    namaPemilik: u.pengguna?.nama || u.namaUsaha,
+    email: u.pengguna?.email || "-",
+    deskripsi: u.deskripsi,
+    kategoriNama: u.kategori?.nama || "-",
+    lokasiNama: u.lokasi?.nama || "-",
+    kontak: u.kontak,
+    fotoSampul: u.fotoSampul,
+    statusVerifikasi: u.statusVerifikasi,
+    catatanAdmin: u.catatanAdmin,
+  }));
 
   const kreatorList: AdminKreatorItem[] = (data.kreators || []).map((k) => ({
     id: k.id,
@@ -67,17 +60,23 @@ async function AdminPanelContent() {
     statusVerifikasi: k.statusVerifikasi,
     catatanAdmin: k.catatanAdmin,
     jumlahPortofolio: k.portofolio?.length || 0,
+    jumlahLayanan: k.layanan?.length || 0,
   }));
 
-  const produkList: AdminProdukItem[] = (data.produk || []).map((p) => ({
-    id: p.id,
-    nama: p.nama,
-    harga: p.harga,
-    tersedia: p.tersedia,
-    umkmNama: p.umkm?.namaUsaha || "-",
-    umkmSlug: p.umkm?.slug || "",
-    umkmStatus: p.umkm?.statusVerifikasi || "TERVERIFIKASI",
-  }));
+  const layananList: AdminLayananItem[] = (data.kreators || []).flatMap((k) =>
+    (k.layanan || []).map((l) => ({
+      id: l.id,
+      judul: l.judul,
+      deskripsi: l.deskripsi,
+      harga: l.harga,
+      estimasiHari: l.estimasiHari,
+      aktif: l.aktif,
+      kreatorId: k.id,
+      kreatorNama: k.namaStudio,
+      kreatorStatus: k.statusVerifikasi,
+      kategoriNama: k.kategori?.nama || "-",
+    }))
+  );
 
   const kategoriList: AdminKategoriItem[] = (data.kategoris || []).map((k) => ({
     id: k.id,
@@ -101,8 +100,8 @@ async function AdminPanelContent() {
           userName={session.nama}
           headline="Panel Kurasi & Master Ekosistem"
           badgeText="Kurator Kota Semarang"
-          subtitle="Verifikasi pendaftaran UMKM serta kreator jasa, moderasi produk publik, dan pantau keseimbangan ekosistem per kecamatan."
-          quote="Kurasi yang cermat menjaga kepercayaan warga pada pelaku usaha lokal."
+          subtitle="Verifikasi pendaftaran UMKM serta kreator jasa, moderasi paket layanan publik, dan pantau keseimbangan ekosistem per kecamatan."
+          quote="Kurasi yang cermat menjaga kepercayaan UMKM dan kreator lokal."
           actionLabel="Laporan Dampak SDG 8"
           actionHref="/dampak"
         />
@@ -110,9 +109,12 @@ async function AdminPanelContent() {
         <AdminPanelClient
           umkmList={umkmList}
           kreatorList={kreatorList}
-          produkList={produkList}
+          layananList={layananList}
           kategoriList={kategoriList}
           lokasiList={lokasiList}
+          permintaanStats={
+            data.permintaanStats ?? { totalBrief: 0, paketLangsung: 0, selesai: 0 }
+          }
         />
       </div>
     </AppShell>

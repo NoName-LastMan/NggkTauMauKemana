@@ -15,14 +15,14 @@ export default function NotFoundPage() {
           <p className="font-mono text-[var(--text-sm)] text-[var(--color-muted)]">404</p>
           <h1 className="heading-2 text-[var(--color-ink)]">Halaman tidak ditemukan</h1>
           <p className="body-3 text-[var(--color-ink-2)]">
-            Tautan etalase atau halaman yang Anda tuju mungkin sudah berpindah atau belum tersedia.
+            Tautan halaman yang Anda tuju mungkin sudah berpindah atau belum tersedia.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button href="/" variant="primary">
               Kembali ke Beranda
             </Button>
-            <Link href="/etalase" className="btn btn--secondary">
-              Cari Etalase UMKM
+            <Link href="/jasa" className="btn btn--secondary">
+              Lihat Katalog Jasa
             </Link>
           </div>
         </div>

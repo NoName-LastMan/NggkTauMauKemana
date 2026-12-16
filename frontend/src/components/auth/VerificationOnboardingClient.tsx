@@ -42,19 +42,18 @@ const PREP_ITEMS: Record<"UMKM" | "KREATOR", Array<{ id: string; title: string; 
   UMKM: [
     {
       id: "foto",
-      title: "Siapkan 3 hingga 5 foto produk unggulan",
-      detail: "Cukup foto terang dengan pencahayaan alami agar katalog langsung menarik warga.",
+      title: "Catat kebutuhan peningkatan visual usahamu",
+      detail: "Tentukan apakah prioritas saat ini foto produk, logo & kemasan, atau video promosi.",
     },
     {
       id: "harga",
-      title: "Catat harga satuan dan jam operasional toko",
-      detail: "Memudahkan warga memesan langsung via WhatsApp tanpa potongan komisi 0%.",
+      title: "Siapkan perkiraan anggaran & target hari selesai",
+      detail: "Membantu kreator lokal mengirim proposal yang pas dengan 0% potongan komisi.",
     },
     {
       id: "tema",
-      title: "Pilih gaya warna dari 10 Paket Tema Toko",
-      detail:
-        "Tersedia Cobalt Modern, Midnight Boutique, Blush Kuliner, Galeri Bersih, Brutalist Citron, Matcha Organik, dan lainnya.",
+      title: "Pastikan nomor WhatsApp aktif untuk koordinasi",
+      detail: "Setelah memilih kreator atau paket jasa, diskusi dan serah terima file berlangsung langsung via WA.",
     },
   ],
   KREATOR: [
@@ -386,8 +385,9 @@ export function VerificationOnboardingClient({
                     Ruang Kerja {peran === "UMKM" ? "Kokpit UMKM" : "Studio Kreator"} Telah Terbuka
                   </h2>
                   <p className="body-6 text-[var(--color-ink-2)] leading-relaxed">
-                    Semua fitur manajemen produk, Studio Tema Etalase, pencocokan SAW, dan Bursa
-                    Kreator kini aktif sepenuhnya untuk <strong>{namaEntitas}</strong>.
+                    Semua fitur pemesanan paket jasa, bursa brief terbuka, perbandingan SAW, dan
+                    kesepakatan kerja 0% komisi kini aktif sepenuhnya untuk{" "}
+                    <strong>{namaEntitas}</strong>.
                   </p>
                 </div>
 
@@ -475,9 +475,9 @@ export function VerificationOnboardingClient({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link href="/etalase" className="btn btn--primary btn--sm no-underline">
+                  <Link href="/jasa" className="btn btn--primary btn--sm no-underline">
                     <Storefront size={16} weight="duotone" aria-hidden="true" />
-                    <span>Lihat Etalase Publik</span>
+                    <span>Lihat Katalog Jasa</span>
                   </Link>
                   <Link href="/#cara-kerja" className="btn btn--secondary btn--sm no-underline">
                     <Compass size={16} weight="duotone" className="text-[var(--color-accent)]" aria-hidden="true" />

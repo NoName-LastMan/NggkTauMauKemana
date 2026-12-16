@@ -25,14 +25,14 @@ export default function KetentuanPage() {
         <article className="container-page max-w-3xl space-y-6">
           <h1 className="heading-2 text-[var(--color-ink)]">Ketentuan Layanan</h1>
           <p className="body-3 text-[var(--color-ink-2)]">
-            Pasar Lokal Pintar berperan sebagai etalase informasi UMKM dan pendukung keputusan
-            terstruktur, bukan perantara transaksi keuangan.
+            Pasar Lokal Pintar berperan sebagai platform kolaborasi UMKM dengan kreator kreatif
+            lokal dan pendukung keputusan terstruktur (SAW), bukan perantara transaksi keuangan.
           </p>
           <div className="space-y-4 border-t border-[var(--color-rule)] pt-6">
             <h2 className="title-1 text-[var(--color-ink)]">Tanpa Transaksi di Dalam Sistem</h2>
             <p className="body-6 text-[var(--color-ink-2)]">
-              Seluruh kesepakatan harga, pemesanan produk, maupun pembayaran jasa kreator dilakukan
-              langsung antar pihak di luar sistem tanpa potongan biaya.
+              Seluruh kesepakatan harga, ruang lingkup revisi, maupun pembayaran jasa kreator
+              dilakukan langsung antar pihak di luar sistem dengan 0% komisi platform.
             </p>
             <h2 className="title-1 text-[var(--color-ink)]">Keputusan Akhir di Tangan Pemilik</h2>
             <p className="body-6 text-[var(--color-ink-2)]">

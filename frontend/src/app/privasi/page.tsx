@@ -31,9 +31,10 @@ export default function PrivasiPage() {
           <div className="space-y-4 border-t border-[var(--color-rule)] pt-6">
             <h2 className="title-1 text-[var(--color-ink)]">Data yang Disimpan</h2>
             <p className="body-6 text-[var(--color-ink-2)]">
-              Sistem hanya menyimpan data akun pengelola usaha (UMKM), profil portofolio kreator
-              lokal, katalog produk usaha, dan catatan keputusan metode SAW. Sistem tidak menyimpan
-              data pribadi pelanggan akhir UMKM maupun nomor kartu pembayaran.
+              Sistem hanya menyimpan data akun pelaku usaha (UMKM), profil portofolio dan paket
+              jasa kreator lokal, brief permintaan jasa, penawaran kreator, serta riwayat kolaborasi
+              tercatat. Sistem tidak menyimpan data pribadi pelanggan akhir UMKM maupun nomor kartu
+              pembayaran.
             </p>
             <h2 className="title-1 text-[var(--color-ink)]">Keamanan Sesi</h2>
             <p className="body-6 text-[var(--color-ink-2)]">

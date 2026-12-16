@@ -6,24 +6,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  ArrowUpRight,
+  ChartBar,
   CheckCircle,
   Clock,
-  WarningCircle,
+  ClockCounterClockwise,
+  MapPin,
+  Package,
+  Palette,
+  Plus,
   ShieldCheck,
   Storefront,
-  Palette,
-  Package,
-  MapPin,
   Tag,
   Trash,
-  ArrowUpRight,
-  Plus,
-  Eye,
-  ChartBar,
-  ClockCounterClockwise,
+  WarningCircle,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
 import { DialogModal } from "@/components/ui/DialogModal";
 import { EmptyState } from "@/components/ui/StateViews";
 import {
@@ -40,20 +38,16 @@ export type VerificationStatus = "MENUNGGU" | "TERVERIFIKASI" | "DITOLAK";
 
 export interface AdminUmkmItem {
   id: string;
-  slug: string;
   namaUsaha: string;
   namaPemilik: string;
   email: string;
   deskripsi: string;
   kategoriNama: string;
   lokasiNama: string;
-  jamBuka?: string;
   kontak: string;
   fotoSampul: string;
   statusVerifikasi: VerificationStatus;
   catatanAdmin: string | null;
-  jumlahProduk: number;
-  hargaMulai?: number | null;
 }
 
 export interface AdminKreatorItem {
@@ -70,16 +64,20 @@ export interface AdminKreatorItem {
   statusVerifikasi: VerificationStatus;
   catatanAdmin: string | null;
   jumlahPortofolio: number;
+  jumlahLayanan: number;
 }
 
-export interface AdminProdukItem {
+export interface AdminLayananItem {
   id: string;
-  nama: string;
+  judul: string;
+  deskripsi: string;
   harga: number;
-  tersedia: boolean;
-  umkmNama: string;
-  umkmSlug: string;
-  umkmStatus: VerificationStatus;
+  estimasiHari: number;
+  aktif: boolean;
+  kreatorId: string;
+  kreatorNama: string;
+  kreatorStatus: VerificationStatus;
+  kategoriNama: string;
 }
 
 export interface AdminKategoriItem {
@@ -100,9 +98,10 @@ export interface AdminLokasiItem {
 interface AdminPanelClientProps {
   umkmList: AdminUmkmItem[];
   kreatorList: AdminKreatorItem[];
-  produkList: AdminProdukItem[];
+  layananList: AdminLayananItem[];
   kategoriList: AdminKategoriItem[];
   lokasiList: AdminLokasiItem[];
+  permintaanStats: { totalBrief: number; paketLangsung: number; selesai: number };
 }
 
 type AdminTab = "verifikasi" | "moderasi" | "master";
@@ -135,9 +134,10 @@ function StatusBadge({ status }: { status: VerificationStatus }) {
 export function AdminPanelClient({
   umkmList,
   kreatorList,
-  produkList,
+  layananList,
   kategoriList,
   lokasiList,
+  permintaanStats,
 }: AdminPanelClientProps) {
   const router = useRouter();
   const reduced = useReducedMotion();
@@ -146,7 +146,6 @@ export function AdminPanelClient({
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
 
-  // Modal penolakan / catatan kurasi
   const [rejectTarget, setRejectTarget] = React.useState<{
     target: "UMKM" | "KREATOR";
     id: string;
@@ -155,17 +154,11 @@ export function AdminPanelClient({
   const [rejectReason, setRejectReason] = React.useState("");
   const [rejectError, setRejectError] = React.useState<string | undefined>();
 
-  // Moderasi produk search
-  const [produkQuery, setProdukQuery] = React.useState("");
-
-  // Master data forms
+  const [layananQuery, setLayananQuery] = React.useState("");
   const [katNama, setKatNama] = React.useState("");
   const [katUntuk, setKatUntuk] = React.useState<"UMKM" | "KREATOR">("UMKM");
   const [lokNama, setLokNama] = React.useState("");
-  const [lokKota, setLokKota] = React.useState("Semarang");
-
-  // Live card preview toggle & session moderation activity log
-  const [previewIds, setPreviewIds] = React.useState<Record<string, boolean>>({});
+  const [lokKota, setLokKota] = React.useState("Kota Semarang");
   const [auditEntries, setAuditEntries] = React.useState<
     Array<{ id: string; waktu: string; ringkasan: string }>
   >([]);
@@ -174,7 +167,6 @@ export function AdminPanelClient({
   const pendingKreatorCount = kreatorList.filter((k) => k.statusVerifikasi === "MENUNGGU").length;
   const pendingCount = pendingUmkmCount + pendingKreatorCount;
 
-  // District Ecosystem Gap Summary (UMKM vs Kreator per Kecamatan)
   const districtGaps = React.useMemo(() => {
     return lokasiList.map((loc) => {
       const umkmVerified = umkmList.filter(
@@ -213,28 +205,25 @@ export function AdminPanelClient({
     setBusyKey(`${target}-${id}`);
     try {
       await clientApiFetch(
-        "/api/admin/verifikasi",
+        "/api/v1/admin/verifikasi",
         {
           method: "PATCH",
           body: JSON.stringify({ target, id, status, catatanAdmin }),
         },
         "Gagal memperbarui status verifikasi."
       );
-      const targetLabel =
+      const label =
         target === "UMKM"
           ? umkmList.find((u) => u.id === id)?.namaUsaha || "UMKM"
           : kreatorList.find((k) => k.id === id)?.namaStudio || "Kreator";
-      pushAuditEntry(`${target} "${targetLabel}" diubah menjadi ${status}`);
-      setFeedback({
-        type: "ok",
-        text: `Status ${target === "UMKM" ? "UMKM" : "Kreator"} berhasil diperbarui menjadi ${status}.`,
-      });
+      pushAuditEntry(`${target} "${label}" diubah menjadi ${status}`);
+      setFeedback({ type: "ok", text: `Status ${target} diperbarui menjadi ${status}.` });
       router.refresh();
       return true;
     } catch (err) {
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Gangguan koneksi saat memperbarui kurasi.",
+        text: err instanceof Error ? err.message : "Gagal memperbarui kurasi.",
       });
       return false;
     } finally {
@@ -246,38 +235,45 @@ export function AdminPanelClient({
     e.preventDefault();
     if (!rejectTarget) return;
     if (rejectReason.trim().length < 6) {
-      setRejectError("Masukkan catatan alasan penolakan minimal 6 karakter agar pemohon dapat memperbaiki.");
+      setRejectError("Masukkan catatan alasan penolakan minimal 6 karakter.");
       return;
     }
     setRejectError(undefined);
-    const ok = await updateVerifikasi(rejectTarget.target, rejectTarget.id, "DITOLAK", rejectReason.trim());
+    const ok = await updateVerifikasi(
+      rejectTarget.target,
+      rejectTarget.id,
+      "DITOLAK",
+      rejectReason.trim()
+    );
     if (ok) {
       setRejectTarget(null);
       setRejectReason("");
     }
   }
 
-  async function handleModerasiProduk(id: string, aksi: "TOGGLE" | "HAPUS", tersedia?: boolean) {
+  async function handleModerasiLayanan(item: AdminLayananItem) {
     setFeedback(null);
-    setBusyKey(`PRODUK-${id}`);
+    setBusyKey(`LAYANAN-${item.id}`);
+    const nextStatus = item.aktif ? "NONAKTIF" : "AKTIF";
     try {
       await clientApiFetch(
-        "/api/admin/verifikasi",
+        "/api/v1/admin/verifikasi",
         {
           method: "PATCH",
-          body: JSON.stringify({ target: "PRODUK", id, aksi, tersedia }),
+          body: JSON.stringify({ target: "LAYANAN", id: item.id, status: nextStatus }),
         },
-        "Gagal memproses moderasi produk."
+        "Gagal memoderasi paket jasa."
       );
+      pushAuditEntry(`Paket "${item.judul}" diubah menjadi ${nextStatus}`);
       setFeedback({
         type: "ok",
-        text: aksi === "HAPUS" ? "Produk dihapus dari katalog." : "Visibilitas produk diperbarui.",
+        text: `Status tayang paket "${item.judul}" diperbarui menjadi ${nextStatus}.`,
       });
       router.refresh();
     } catch (err) {
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Gangguan koneksi saat moderasi produk.",
+        text: err instanceof Error ? err.message : "Gagal memoderasi paket jasa.",
       });
     } finally {
       setBusyKey(null);
@@ -291,7 +287,7 @@ export function AdminPanelClient({
     setBusyKey("NEW-KATEGORI");
     try {
       await clientApiFetch(
-        "/api/admin/master",
+        "/api/v1/admin/master",
         {
           method: "POST",
           body: JSON.stringify({ type: "KATEGORI", nama: katNama.trim(), untuk: katUntuk }),
@@ -318,7 +314,7 @@ export function AdminPanelClient({
     setBusyKey("NEW-LOKASI");
     try {
       await clientApiFetch(
-        "/api/admin/master",
+        "/api/v1/admin/master",
         {
           method: "POST",
           body: JSON.stringify({ type: "LOKASI", nama: lokNama.trim(), kota: lokKota.trim() }),
@@ -343,7 +339,7 @@ export function AdminPanelClient({
     setBusyKey(`DEL-${type}-${id}`);
     try {
       await clientApiFetch(
-        `/api/admin/master?type=${type}&id=${encodeURIComponent(id)}`,
+        `/api/v1/admin/master?type=${type}&id=${encodeURIComponent(id)}`,
         { method: "DELETE" },
         "Data master belum bisa dihapus."
       );
@@ -365,38 +361,40 @@ export function AdminPanelClient({
   const filteredKreator = kreatorList.filter((k) =>
     statusFilter === "SEMUA" ? true : k.statusVerifikasi === statusFilter
   );
-  const filteredProduk = produkList.filter((p) => {
-    const q = produkQuery.trim().toLowerCase();
+  const filteredLayanan = layananList.filter((l) => {
+    const q = layananQuery.trim().toLowerCase();
     if (!q) return true;
-    return p.nama.toLowerCase().includes(q) || p.umkmNama.toLowerCase().includes(q);
+    return (
+      l.judul.toLowerCase().includes(q) ||
+      l.kreatorNama.toLowerCase().includes(q) ||
+      l.kategoriNama.toLowerCase().includes(q)
+    );
   });
 
   return (
     <div className="space-y-6">
-      {/* Governance Boundary Banner & Executive Report Shortcut */}
+      {/* Governance Boundary Banner */}
       <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <ShieldCheck size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
+          <ShieldCheck size={20} weight="regular" className="text-[var(--color-accent)] shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="body-4 text-[var(--color-ink)]">Tata Kelola Platform Tanpa Intervensi Bisnis</p>
             <p className="caption-2">
-              {pendingUmkmCount} UMKM dan {pendingKreatorCount} kreator menunggu kurasi hari ini.
-              Admin menjaga keaslian etalase sementara keputusan pemilihan mitra tetap milik UMKM.
+              {pendingUmkmCount} UMKM &amp; {pendingKreatorCount} kreator menunggu kurasi •{" "}
+              {permintaanStats.totalBrief} brief terbuka &amp; {permintaanStats.paketLangsung} paket
+              langsung ({permintaanStats.selesai} selesai).
             </p>
           </div>
         </div>
-        <Link href="/dampak" className="btn btn--secondary btn--sm shrink-0">
+        <Link href="/dampak" className="btn btn--secondary btn--sm shrink-0 no-underline">
           <ChartBar size={15} weight="regular" aria-hidden="true" />
-          <span>Laporan Eksekutif SDG 8</span>
+          <span>Laporan Dampak SDG 8</span>
           <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
         </Link>
       </div>
 
-      {/* 4 Nexora-Style Self-Drawing Sparkline KPI Cards */}
-      <section
-        aria-label="Ringkasan antrean admin"
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
-      >
+      {/* 4 KPI Cards */}
+      <section aria-label="Ringkasan antrean admin" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <SparklineKpiCard
           label="Menunggu Verifikasi"
           value={pendingCount}
@@ -406,42 +404,42 @@ export function AdminPanelClient({
           accent="rose"
         />
         <SparklineKpiCard
-          label="Total UMKM Terdaftar"
+          label="UMKM Terdaftar"
           value={umkmList.length}
-          trendLabel={`${umkmList.filter((u) => u.statusVerifikasi === "TERVERIFIKASI").length} aktif di etalase`}
+          trendLabel={`${umkmList.filter((u) => u.statusVerifikasi === "TERVERIFIKASI").length} terverifikasi`}
           icon={<Storefront size={18} weight="duotone" />}
-          series={[12, 14, 16, 18, 20, Math.max(1, umkmList.length)]}
+          series={[2, 3, 4, 4, Math.max(1, umkmList.length)]}
           accent="cobalt"
         />
         <SparklineKpiCard
-          label="Total Kreator Terdaftar"
+          label="Kreator Terdaftar"
           value={kreatorList.length}
-          trendLabel={`${kreatorList.filter((k) => k.statusVerifikasi === "TERVERIFIKASI").length} aktif di bursa SAW`}
+          trendLabel={`${kreatorList.filter((k) => k.statusVerifikasi === "TERVERIFIKASI").length} aktif di /jasa`}
           icon={<Palette size={18} weight="duotone" />}
-          series={[5, 6, 7, 8, 9, Math.max(1, kreatorList.length)]}
+          series={[3, 4, 5, 6, Math.max(1, kreatorList.length)]}
           accent="iris"
         />
         <SparklineKpiCard
-          label="Produk Dalam Katalog"
-          value={produkList.length}
-          trendLabel={`${kategoriList.length} kategori & ${lokasiList.length} wilayah`}
+          label="Paket Jasa (Gigs)"
+          value={layananList.length}
+          trendLabel={`${layananList.filter((l) => l.aktif).length} aktif tayang`}
           icon={<Package size={18} weight="duotone" />}
-          series={[24, 30, 36, 42, 48, Math.max(1, produkList.length)]}
+          series={[4, 5, 6, 7, Math.max(1, layananList.length)]}
           accent="emerald"
         />
       </section>
 
-      {/* Smooth Spline Ecosystem Chart + Session Moderation Log */}
+      {/* Ecosystem Chart + Session Log */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-8 space-y-5">
           {districtGaps.length >= 2 && (
             <SmoothSplineAreaChart
               title="Sebaran Ekosistem UMKM vs Kreator per Kecamatan"
-              subtitle="Perbandingan kepadatan gerai UMKM aktif dan kreator pendukung di wilayah Semarang."
+              subtitle="Perbandingan jumlah UMKM aktif dan kreator pendukung per wilayah."
               primaryLabel="UMKM Aktif"
               secondaryLabel="Kreator Siap"
               data={districtGaps.slice(0, 8).map((d) => ({
-                label: d.nama.replace("Semarang ", "Smg "),
+                label: d.nama.replace("Kec. ", ""),
                 primary: d.umkmVerified,
                 secondary: d.kreatorVerified,
                 extra: d.ratioGap ? "Minim Kreator" : "Seimbang",
@@ -449,21 +447,14 @@ export function AdminPanelClient({
             />
           )}
 
-          <BentoCard
-            as="section"
-            aria-labelledby="kesenjangan-kecamatan-heading"
-            className="p-5 space-y-4"
-          >
+          <BentoCard as="section" className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] pb-3">
               <div className="flex items-center gap-2">
-                <MapPin size={18} weight="duotone" aria-hidden="true" className="text-[var(--color-accent)]" />
-                <h2 id="kesenjangan-kecamatan-heading" className="title-2 text-[var(--color-ink)]">
-                  Kesenjangan Ekosistem per Kecamatan
-                </h2>
+                <MapPin size={18} weight="duotone" className="text-[var(--color-accent)]" />
+                <h2 className="title-2 text-[var(--color-ink)]">Kesenjangan Ekosistem per Kecamatan</h2>
               </div>
-              <span className="caption-4">Perbandingan UMKM aktif vs kreator pendukung</span>
+              <span className="caption-4">UMKM aktif vs kreator lokal</span>
             </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {districtGaps.map((d) => (
                 <div
@@ -484,7 +475,7 @@ export function AdminPanelClient({
                     </span>
                   </div>
                   <div className="flex items-center justify-between caption-4 font-mono num">
-                    <span>{d.umkmVerified} UMKM aktif</span>
+                    <span>{d.umkmVerified} UMKM</span>
                     <span>{d.kreatorVerified} Kreator</span>
                   </div>
                   <a
@@ -494,7 +485,7 @@ export function AdminPanelClient({
                     className="inline-flex items-center gap-1 caption-4 text-[var(--color-accent)] hover:underline"
                   >
                     <span>Cek wilayah di Maps</span>
-                    <ArrowUpRight size={12} weight="regular" aria-hidden="true" />
+                    <ArrowUpRight size={12} weight="regular" />
                   </a>
                 </div>
               ))}
@@ -502,22 +493,14 @@ export function AdminPanelClient({
           </BentoCard>
         </div>
 
-        <BentoCard
-          as="section"
-          aria-labelledby="log-moderasi-heading"
-          className="lg:col-span-4 p-5 space-y-3 h-fit"
-        >
+        <BentoCard as="section" className="lg:col-span-4 p-5 space-y-3 h-fit">
           <div className="flex items-center gap-2 border-b border-[var(--color-rule)] pb-3">
-            <ClockCounterClockwise size={18} weight="duotone" aria-hidden="true" className="text-[var(--color-accent)]" />
-            <h2 id="log-moderasi-heading" className="title-2 text-[var(--color-ink)]">
-              Log Aktivitas Kurasi
-            </h2>
+            <ClockCounterClockwise size={18} weight="duotone" className="text-[var(--color-accent)]" />
+            <h2 className="title-2 text-[var(--color-ink)]">Log Aktivitas Kurasi</h2>
           </div>
-
           {auditEntries.length === 0 ? (
             <p className="caption-2 text-[var(--color-muted)] py-3">
-              Keputusan verifikasi dan moderasi yang Anda lakukan pada sesi ini akan tercatat
-              otomatis di sini.
+              Keputusan verifikasi dan moderasi pada sesi ini akan tercatat otomatis di sini.
             </p>
           ) : (
             <ul className="divide-y divide-[var(--color-rule)]">
@@ -532,38 +515,29 @@ export function AdminPanelClient({
         </BentoCard>
       </div>
 
-      {/* Feedback Banner */}
-      {feedback ? (
+      {feedback && (
         <div
           role={feedback.type === "err" ? "alert" : "status"}
           className={cn(
             "rounded-[var(--radius-input)] border p-3.5 body-5 flex items-center justify-between gap-3",
             feedback.type === "err"
-              ? "border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-ink)]"
+              ? "border-[var(--color-error)] bg-[var(--color-error-subtle)] text-[var(--color-error)]"
               : "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-ink)]"
           )}
         >
           <span>{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="min-h-[36px] px-2.5 caption-4 underline cursor-pointer"
-          >
+          <button type="button" onClick={() => setFeedback(null)} className="caption-4 underline cursor-pointer">
             Tutup
           </button>
         </div>
-      ) : null}
+      )}
 
-      {/* Main Navigation Tabs (Animated layoutId highlight) */}
-      <div
-        role="tablist"
-        aria-label="Bagian panel admin"
-        className="flex flex-wrap gap-2 border-b border-[var(--color-rule)] pb-3"
-      >
+      {/* Tabs */}
+      <div role="tablist" aria-label="Bagian panel admin" className="flex flex-wrap gap-2 border-b border-[var(--color-rule)] pb-3">
         {(
           [
             { id: "verifikasi", label: `Antrean Verifikasi (${pendingCount})` },
-            { id: "moderasi", label: `Moderasi Produk (${produkList.length})` },
+            { id: "moderasi", label: `Moderasi Paket Jasa (${layananList.length})` },
             { id: "master", label: "Data Master Kategori & Wilayah" },
           ] as const
         ).map((tab) => {
@@ -579,7 +553,7 @@ export function AdminPanelClient({
                 "relative min-h-[44px] px-4 py-2 rounded-xl border body-5 cursor-pointer transition-colors",
                 selected
                   ? "text-[var(--color-ink)] font-bold border-transparent"
-                  : "bg-[var(--surface-elevated)] text-[var(--color-ink-2)] border-[var(--color-rule)] hover:bg-[var(--color-paper-2)]"
+                  : "bg-[var(--surface-elevated)] text-[var(--color-ink-2)] border-[var(--color-rule)]"
               )}
             >
               {selected && (
@@ -596,9 +570,8 @@ export function AdminPanelClient({
       </div>
 
       {/* TAB 1: Verifikasi UMKM & Kreator */}
-      {activeTab === "verifikasi" ? (
+      {activeTab === "verifikasi" && (
         <div className="space-y-8">
-          {/* Status Filter Chips */}
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
@@ -611,13 +584,12 @@ export function AdminPanelClient({
               <button
                 key={f.key}
                 type="button"
-                aria-pressed={statusFilter === f.key}
                 onClick={() => setStatusFilter(f.key)}
                 className={cn(
-                  "min-h-[40px] px-3.5 py-1.5 rounded-[var(--radius-pill)] border body-5 cursor-pointer transition-colors",
+                  "min-h-[38px] px-3.5 rounded-full border body-5 cursor-pointer transition-colors",
                   statusFilter === f.key
                     ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] border-[var(--color-accent)]"
-                    : "bg-[var(--color-paper)] text-[var(--color-ink-2)] border-[var(--color-rule)] hover:bg-[var(--color-paper-2)]"
+                    : "bg-[var(--color-paper)] text-[var(--color-ink-2)] border-[var(--color-rule)]"
                 )}
               >
                 {f.label}
@@ -625,75 +597,50 @@ export function AdminPanelClient({
             ))}
           </div>
 
-          {/* Antrean UMKM */}
-          <section aria-labelledby="admin-umkm-heading" className="space-y-4">
+          {/* Kurasi UMKM */}
+          <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Storefront size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 id="admin-umkm-heading" className="heading-6 text-[var(--color-ink)]">
-                Kurasi Etalase UMKM (<span className="num">{filteredUmkm.length}</span>)
+              <Storefront size={20} weight="regular" className="text-[var(--color-accent)]" />
+              <h2 className="heading-6 text-[var(--color-ink)]">
+                Kurasi Akun UMKM ({filteredUmkm.length})
               </h2>
             </div>
 
             {filteredUmkm.length === 0 ? (
-              <EmptyState
-                title="Tidak ada UMKM pada filter ini"
-                description="Semua pengajuan pada status terpilih sudah selesai ditinjau."
-              />
+              <EmptyState title="Tidak ada UMKM pada filter ini" description="Semua pengajuan sudah ditinjau." />
             ) : (
               <div className="grid grid-cols-1 gap-4">
                 {filteredUmkm.map((u) => {
                   const isBusy = busyKey === `UMKM-${u.id}`;
                   return (
-                    <article
-                      key={u.id}
-                      className="surface-elevated p-5 space-y-4"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        <div className="flex items-start gap-4 min-w-0">
-                          {u.fotoSampul ? (
-                            <div className="relative h-16 w-20 shrink-0 rounded-[8px] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
-                              <Image
-                                src={u.fotoSampul}
-                                alt={`Sampul ${u.namaUsaha}`}
-                                fill
-                                sizes="80px"
-                                className="object-cover"
-                              />
-                            </div>
-                          ) : null}
-                          <div className="space-y-1.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="title-1 text-[var(--color-ink)]">{u.namaUsaha}</h3>
-                              <StatusBadge status={u.statusVerifikasi} />
-                            </div>
-                            <p className="caption-2">
-                              Pemilik: <strong className="text-[var(--color-ink)]">{u.namaPemilik}</strong> ({u.email})
-                              {" "}/ {u.kategoriNama} / {u.lokasiNama} / <span className="num">{u.jumlahProduk} produk</span>
-                            </p>
+                    <article key={u.id} className="surface-elevated p-5 space-y-3">
+                      <div className="flex items-start gap-4">
+                        {u.fotoSampul && (
+                          <div className="relative h-14 w-18 shrink-0 rounded-[8px] overflow-hidden border border-[var(--color-rule)] bg-[var(--color-paper-2)]">
+                            <Image src={u.fotoSampul} alt={u.namaUsaha} fill sizes="72px" className="object-cover" />
                           </div>
+                        )}
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="title-1 text-[var(--color-ink)]">{u.namaUsaha}</h3>
+                            <StatusBadge status={u.statusVerifikasi} />
+                          </div>
+                          <p className="caption-2">
+                            Pemilik: <strong>{u.namaPemilik}</strong> ({u.email}) • {u.kategoriNama} • {u.lokasiNama}
+                          </p>
                         </div>
-
-                        {u.statusVerifikasi === "TERVERIFIKASI" ? (
-                          <Link
-                            href={`/etalase/${u.slug}`}
-                            className="min-h-[40px] inline-flex items-center gap-1 body-5 text-[var(--color-accent)] no-underline shrink-0"
-                          >
-                            <span>Lihat Etalase</span>
-                            <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
-                          </Link>
-                        ) : null}
                       </div>
 
                       <p className="body-6 text-[var(--color-ink-2)]">{u.deskripsi}</p>
 
-                      {u.catatanAdmin ? (
-                        <p className="caption-2 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] px-3 py-2">
+                      {u.catatanAdmin && (
+                        <p className="caption-2 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)] px-3 py-2">
                           Catatan admin: {u.catatanAdmin}
                         </p>
-                      ) : null}
+                      )}
 
-                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                        {u.statusVerifikasi !== "TERVERIFIKASI" ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {u.statusVerifikasi !== "TERVERIFIKASI" && (
                           <Button
                             type="button"
                             variant="primary"
@@ -701,28 +648,10 @@ export function AdminPanelClient({
                             loading={isBusy}
                             onClick={() => updateVerifikasi("UMKM", u.id, "TERVERIFIKASI")}
                           >
-                            Setujui Tampil Publik
+                            Setujui Akun UMKM
                           </Button>
-                        ) : null}
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="sm"
-                          onClick={() =>
-                            setPreviewIds((prev) => ({
-                              ...prev,
-                              [u.id]: !(prev[u.id] ?? u.statusVerifikasi === "MENUNGGU"),
-                            }))
-                          }
-                        >
-                          <Eye size={15} weight="regular" aria-hidden="true" />
-                          <span>
-                            {(previewIds[u.id] ?? u.statusVerifikasi === "MENUNGGU")
-                              ? "Tutup Pratinjau Kartu"
-                              : "Pratinjau Kartu Publik"}
-                          </span>
-                        </Button>
-                        {u.statusVerifikasi !== "DITOLAK" ? (
+                        )}
+                        {u.statusVerifikasi !== "DITOLAK" && (
                           <Button
                             type="button"
                             variant="danger"
@@ -734,69 +663,21 @@ export function AdminPanelClient({
                               setRejectTarget({ target: "UMKM", id: u.id, label: u.namaUsaha });
                             }}
                           >
-                            Tolak / Tangguhkan
+                            Tolak
                           </Button>
-                        ) : null}
-                        {u.statusVerifikasi !== "MENUNGGU" ? (
+                        )}
+                        {u.statusVerifikasi !== "MENUNGGU" && (
                           <Button
                             type="button"
                             variant="secondary"
                             size="sm"
                             disabled={isBusy}
-                            onClick={() =>
-                              updateVerifikasi("UMKM", u.id, "MENUNGGU", "Dikembalikan ke antrean peninjauan.")
-                            }
+                            onClick={() => updateVerifikasi("UMKM", u.id, "MENUNGGU")}
                           >
                             Tinjau Ulang
                           </Button>
-                        ) : null}
+                        )}
                       </div>
-
-                      {/* Live Public Storefront Card Preview before Curation Decision */}
-                      {(previewIds[u.id] ?? u.statusVerifikasi === "MENUNGGU") && (
-                        <div className="pt-3 border-t border-[var(--color-rule)]">
-                          <p className="caption-4 text-[var(--color-accent)] font-semibold mb-2.5">
-                            Pratinjau Tampilan di Katalog Publik
-                          </p>
-                          <div className="max-w-sm rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] overflow-hidden shadow-[var(--shadow-card)]">
-                            <div className="relative aspect-[4/3] bg-[var(--color-paper-2)]">
-                              <Image
-                                src={u.fotoSampul || "/images/hero-umkm-kopi.jpg"}
-                                alt={`Pratinjau ${u.namaUsaha}`}
-                                fill
-                                sizes="384px"
-                                className="object-cover"
-                              />
-                              {u.hargaMulai ? (
-                                <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--surface-elevated)] font-mono text-xs font-semibold text-[var(--color-ink)] num">
-                                  Mulai {formatRupiah(u.hargaMulai)}
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="p-4 space-y-2">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="caption-4 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
-                                  {u.kategoriNama}
-                                </span>
-                                <span className="inline-flex items-center gap-1 caption-4 text-[var(--color-success)]">
-                                  <CheckCircle size={13} weight="fill" aria-hidden="true" />
-                                  <span>Terverifikasi</span>
-                                </span>
-                              </div>
-                              <p className="title-2 text-[var(--color-ink)]">{u.namaUsaha}</p>
-                              <p className="body-6 text-[var(--color-ink-2)] line-clamp-2">
-                                {u.deskripsi}
-                              </p>
-                              <div className="pt-2 border-t border-[var(--color-rule)] flex items-center justify-between caption-4 text-[var(--color-ink-2)]">
-                                <span>{u.lokasiNama}</span>
-                                <span>
-                                  {u.jamBuka || "08.00 - 20.00 WIB"} ({u.jumlahProduk} menu)
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
                     </article>
                   );
                 })}
@@ -804,54 +685,57 @@ export function AdminPanelClient({
             )}
           </section>
 
-          {/* Antrean Kreator */}
-          <section aria-labelledby="admin-kreator-heading" className="space-y-4">
+          {/* Kurasi Kreator */}
+          <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Palette size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 id="admin-kreator-heading" className="heading-6 text-[var(--color-ink)]">
-                Kurasi Kreator Jasa Lokal (<span className="num">{filteredKreator.length}</span>)
+              <Palette size={20} weight="regular" className="text-[var(--color-accent)]" />
+              <h2 className="heading-6 text-[var(--color-ink)]">
+                Kurasi Studio Kreator ({filteredKreator.length})
               </h2>
             </div>
 
             {filteredKreator.length === 0 ? (
-              <EmptyState
-                title="Tidak ada kreator pada filter ini"
-                description="Semua pengajuan kreator pada status terpilih sudah selesai ditinjau."
-              />
+              <EmptyState title="Tidak ada Kreator pada filter ini" description="Semua pengajuan sudah ditinjau." />
             ) : (
               <div className="grid grid-cols-1 gap-4">
                 {filteredKreator.map((k) => {
                   const isBusy = busyKey === `KREATOR-${k.id}`;
                   return (
-                    <article
-                      key={k.id}
-                      className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-4"
-                    >
+                    <article key={k.id} className="surface-elevated p-5 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div className="space-y-1.5 min-w-0">
+                        <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="title-1 text-[var(--color-ink)]">{k.namaStudio}</h3>
                             <StatusBadge status={k.statusVerifikasi} />
                           </div>
                           <p className="caption-2">
-                            Kreator: <strong className="text-[var(--color-ink)]">{k.namaPemilik}</strong> ({k.email})
-                            | {k.kategoriNama} | {k.lokasiNama} | Mulai{" "}
-                            <span className="num font-semibold">{formatRupiah(k.hargaMulai)}</span> |{" "}
-                            <span className="num">{k.jumlahPortofolio} portofolio</span>
+                            {k.namaPemilik} ({k.email}) • {k.kategoriNama} • {k.lokasiNama} • Mulai{" "}
+                            {formatRupiah(k.hargaMulai)} • {k.jumlahLayanan} paket •{" "}
+                            {k.jumlahPortofolio} portofolio
                           </p>
                         </div>
+
+                        {k.statusVerifikasi === "TERVERIFIKASI" && (
+                          <Link
+                            href={`/jasa/${k.id}`}
+                            className="inline-flex items-center gap-1 body-5 text-[var(--color-accent)] no-underline shrink-0"
+                          >
+                            <span>Lihat Profil Publik</span>
+                            <ArrowUpRight size={15} weight="regular" />
+                          </Link>
+                        )}
                       </div>
 
                       <p className="body-6 text-[var(--color-ink-2)]">{k.bio}</p>
 
-                      {k.catatanAdmin ? (
-                        <p className="caption-2 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] px-3 py-2">
+                      {k.catatanAdmin && (
+                        <p className="caption-2 rounded-lg bg-[var(--color-paper-2)] border border-[var(--color-rule)] px-3 py-2">
                           Catatan admin: {k.catatanAdmin}
                         </p>
-                      ) : null}
+                      )}
 
-                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                        {k.statusVerifikasi !== "TERVERIFIKASI" ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {k.statusVerifikasi !== "TERVERIFIKASI" && (
                           <Button
                             type="button"
                             variant="primary"
@@ -859,10 +743,10 @@ export function AdminPanelClient({
                             loading={isBusy}
                             onClick={() => updateVerifikasi("KREATOR", k.id, "TERVERIFIKASI")}
                           >
-                            Aktifkan di Bursa SAW
+                            Setujui Tampil di /jasa
                           </Button>
-                        ) : null}
-                        {k.statusVerifikasi !== "DITOLAK" ? (
+                        )}
+                        {k.statusVerifikasi !== "DITOLAK" && (
                           <Button
                             type="button"
                             variant="danger"
@@ -874,22 +758,20 @@ export function AdminPanelClient({
                               setRejectTarget({ target: "KREATOR", id: k.id, label: k.namaStudio });
                             }}
                           >
-                            Tolak / Tangguhkan
+                            Tolak
                           </Button>
-                        ) : null}
-                        {k.statusVerifikasi !== "MENUNGGU" ? (
+                        )}
+                        {k.statusVerifikasi !== "MENUNGGU" && (
                           <Button
                             type="button"
                             variant="secondary"
                             size="sm"
                             disabled={isBusy}
-                            onClick={() =>
-                              updateVerifikasi("KREATOR", k.id, "MENUNGGU", "Dikembalikan ke antrean peninjauan.")
-                            }
+                            onClick={() => updateVerifikasi("KREATOR", k.id, "MENUNGGU")}
                           >
                             Tinjau Ulang
                           </Button>
-                        ) : null}
+                        )}
                       </div>
                     </article>
                   );
@@ -898,87 +780,72 @@ export function AdminPanelClient({
             )}
           </section>
         </div>
-      ) : null}
+      )}
 
-      {/* TAB 2: Moderasi Produk */}
-      {activeTab === "moderasi" ? (
-        <section aria-labelledby="moderasi-heading" className="space-y-4">
+      {/* TAB 2: Moderasi Paket Jasa */}
+      {activeTab === "moderasi" && (
+        <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Package size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 id="moderasi-heading" className="heading-6 text-[var(--color-ink)]">
-                Moderasi Katalog Produk Etalase
-              </h2>
-            </div>
-
-            <div className="w-full sm:w-72">
-              <label htmlFor="cari-moderasi" className="visually-hidden">
-                Cari nama produk atau nama UMKM
-              </label>
-              <input
-                id="cari-moderasi"
-                type="search"
-                value={produkQuery}
-                onChange={(e) => setProdukQuery(e.target.value)}
-                placeholder="Cari produk atau nama usaha..."
-                className="input-field"
-              />
-            </div>
+            <input
+              type="search"
+              value={layananQuery}
+              onChange={(e) => setLayananQuery(e.target.value)}
+              placeholder="Cari judul paket jasa, nama studio, atau kategori..."
+              className="input-field sm:max-w-md w-full"
+            />
+            <p className="caption-4 text-[var(--color-muted)] num">
+              Menampilkan {filteredLayanan.length} dari {layananList.length} paket jasa
+            </p>
           </div>
 
-          {filteredProduk.length === 0 ? (
-            <EmptyState
-              title="Tidak ada produk ditemukan"
-              description="Ubah kata kunci pencarian atau pastikan UMKM telah menambahkan item produk."
-            />
+          {filteredLayanan.length === 0 ? (
+            <EmptyState title="Belum ada paket jasa" description="Tidak ada paket jasa yang cocok dengan pencarian." />
           ) : (
-            <div className="space-y-3">
-              {filteredProduk.map((item) => {
-                const isBusy = busyKey === `PRODUK-${item.id}`;
+            <div className="grid grid-cols-1 gap-3">
+              {filteredLayanan.map((item) => {
+                const isBusy = busyKey === `LAYANAN-${item.id}`;
                 return (
                   <div
                     key={item.id}
-                    className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="surface-elevated p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="body-1 text-[var(--color-ink)]">{item.nama}</p>
+                        <h3 className="title-3 text-[var(--color-ink)]">{item.judul}</h3>
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded-[var(--radius-pill)] caption-4 border",
-                            item.tersedia
-                              ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
-                              : "border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-muted)]"
+                            "px-2 py-0.5 rounded-full text-[11px] font-bold",
+                            item.aktif
+                              ? "bg-[var(--color-success-subtle)] text-[var(--color-success)]"
+                              : "bg-[var(--color-error-subtle)] text-[var(--color-error)]"
                           )}
                         >
-                          {item.tersedia ? "Tampil di Etalase" : "Disembunyikan"}
+                          {item.aktif ? "Tayang" : "Dinonaktifkan"}
                         </span>
                       </div>
                       <p className="caption-2">
-                        UMKM: <strong className="text-[var(--color-ink)]">{item.umkmNama}</strong> | Harga
-                        referensi <span className="num font-semibold">{formatRupiah(item.harga)}</span>
+                        Studio: <strong>{item.kreatorNama}</strong> ({item.kategoriNama}) •{" "}
+                        {formatRupiah(item.harga)} • {item.estimasiHari} hari
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
+                      {item.kreatorStatus === "TERVERIFIKASI" && (
+                        <Link
+                          href={`/jasa/${item.kreatorId}?paket=${encodeURIComponent(item.id)}`}
+                          className="btn btn--secondary btn--sm no-underline"
+                        >
+                          Lihat
+                        </Link>
+                      )}
                       <Button
                         type="button"
-                        variant="secondary"
+                        variant={item.aktif ? "danger" : "primary"}
                         size="sm"
                         loading={isBusy}
-                        onClick={() => handleModerasiProduk(item.id, "TOGGLE", !item.tersedia)}
+                        onClick={() => handleModerasiLayanan(item)}
                       >
-                        {item.tersedia ? "Sembunyikan" : "Tampilkan Lagi"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="danger"
-                        size="sm"
-                        disabled={isBusy}
-                        onClick={() => handleModerasiProduk(item.id, "HAPUS")}
-                      >
-                        <Trash size={16} weight="regular" aria-hidden="true" />
-                        <span>Hapus</span>
+                        {item.aktif ? "Nonaktifkan Tayang" : "Aktifkan Kembali"}
                       </Button>
                     </div>
                   </div>
@@ -986,187 +853,143 @@ export function AdminPanelClient({
               })}
             </div>
           )}
-        </section>
-      ) : null}
+        </div>
+      )}
 
-      {/* TAB 3: Data Master Kategori & Wilayah */}
-      {activeTab === "master" ? (
+      {/* TAB 3: Master Data */}
+      {activeTab === "master" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Kategori */}
-          <section
-            aria-labelledby="master-kategori-heading"
-            className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-5"
-          >
-            <div className="flex items-center gap-2">
-              <Tag size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 id="master-kategori-heading" className="heading-6 text-[var(--color-ink)]">
-                Master Kategori Usaha & Jasa
-              </h2>
+          <BentoCard className="p-5 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[var(--color-rule)] pb-3">
+              <Tag size={18} weight="duotone" className="text-[var(--color-accent)]" />
+              <h2 className="title-2 text-[var(--color-ink)]">Master Kategori ({kategoriList.length})</h2>
             </div>
 
-            <form onSubmit={handleCreateKategori} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-              <Field id="kat-nama" label="Nama Kategori" required className="sm:col-span-2">
-                {(props) => (
-                  <input
-                    {...props}
-                    type="text"
-                    value={katNama}
-                    onChange={(e) => setKatNama(e.target.value)}
-                    placeholder="Contoh: Olahan Laut"
-                    className="input-field"
-                    required
-                  />
-                )}
-              </Field>
-              <Field id="kat-untuk" label="Peruntukan" required>
-                {(props) => (
-                  <select
-                    {...props}
-                    value={katUntuk}
-                    onChange={(e) => setKatUntuk(e.target.value as "UMKM" | "KREATOR")}
-                    className="input-field"
-                  >
-                    <option value="UMKM">UMKM</option>
-                    <option value="KREATOR">Kreator</option>
-                  </select>
-                )}
-              </Field>
-              <div className="sm:col-span-3">
-                <Button type="submit" variant="primary" size="sm" loading={busyKey === "NEW-KATEGORI"}>
-                  <Plus size={16} weight="bold" aria-hidden="true" />
-                  <span>Tambah Kategori</span>
-                </Button>
-              </div>
+            <form onSubmit={handleCreateKategori} className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={katNama}
+                onChange={(e) => setKatNama(e.target.value)}
+                placeholder="Nama kategori baru"
+                className="input-field flex-1 min-w-[160px]"
+              />
+              <select
+                value={katUntuk}
+                onChange={(e) => setKatUntuk(e.target.value as "UMKM" | "KREATOR")}
+                className="input-field w-auto"
+              >
+                <option value="UMKM">UMKM</option>
+                <option value="KREATOR">KREATOR</option>
+              </select>
+              <Button type="submit" variant="primary" size="sm" loading={busyKey === "NEW-KATEGORI"}>
+                <Plus size={14} weight="bold" />
+                <span>Tambah</span>
+              </Button>
             </form>
 
-            <ul className="divide-y divide-[var(--color-rule)] border-t border-[var(--color-rule)]">
+            <ul className="divide-y divide-[var(--color-rule)]">
               {kategoriList.map((k) => (
-                <li key={k.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="body-5 text-[var(--color-ink)]">
-                      {k.nama}{" "}
-                      <span className="ml-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] caption-4">
-                        {k.untuk}
-                      </span>
+                <li key={k.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
+                  <div>
+                    <p className="font-semibold text-[var(--color-ink)]">{k.nama}</p>
+                    <p className="caption-4 text-[var(--color-muted)]">
+                      {k.untuk} • dipakai {k.terpakaiCount} mitra
                     </p>
-                    <p className="caption-4 num">Digunakan oleh {k.terpakaiCount} profil</p>
                   </div>
-                  <Button
+                  <button
                     type="button"
-                    variant="danger"
-                    size="sm"
                     disabled={k.terpakaiCount > 0 || busyKey === `DEL-KATEGORI-${k.id}`}
                     onClick={() => handleDeleteMaster("KATEGORI", k.id)}
+                    className="btn btn--secondary btn--sm cursor-pointer disabled:opacity-40"
+                    title={k.terpakaiCount > 0 ? "Masih dipakai mitra" : "Hapus kategori"}
                   >
-                    Hapus
-                  </Button>
+                    <Trash size={14} weight="regular" />
+                  </button>
                 </li>
               ))}
             </ul>
-          </section>
+          </BentoCard>
 
-          {/* Lokasi */}
-          <section
-            aria-labelledby="master-lokasi-heading"
-            className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 space-y-5"
-          >
-            <div className="flex items-center gap-2">
-              <MapPin size={20} weight="regular" aria-hidden="true" className="text-[var(--color-accent)]" />
-              <h2 id="master-lokasi-heading" className="heading-6 text-[var(--color-ink)]">
-                Master Wilayah Kecamatan
-              </h2>
+          <BentoCard className="p-5 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[var(--color-rule)] pb-3">
+              <MapPin size={18} weight="duotone" className="text-[var(--color-accent)]" />
+              <h2 className="title-2 text-[var(--color-ink)]">Master Wilayah ({lokasiList.length})</h2>
             </div>
 
-            <form onSubmit={handleCreateLokasi} className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <Field id="lok-nama" label="Nama Kecamatan" required>
-                {(props) => (
-                  <input
-                    {...props}
-                    type="text"
-                    value={lokNama}
-                    onChange={(e) => setLokNama(e.target.value)}
-                    placeholder="Contoh: Ngaliyan"
-                    className="input-field"
-                    required
-                  />
-                )}
-              </Field>
-              <Field id="lok-kota" label="Kota / Kabupaten" required>
-                {(props) => (
-                  <input
-                    {...props}
-                    type="text"
-                    value={lokKota}
-                    onChange={(e) => setLokKota(e.target.value)}
-                    placeholder="Semarang"
-                    className="input-field"
-                    required
-                  />
-                )}
-              </Field>
-              <div className="sm:col-span-2">
-                <Button type="submit" variant="primary" size="sm" loading={busyKey === "NEW-LOKASI"}>
-                  <Plus size={16} weight="bold" aria-hidden="true" />
-                  <span>Tambah Wilayah</span>
-                </Button>
-              </div>
+            <form onSubmit={handleCreateLokasi} className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={lokNama}
+                onChange={(e) => setLokNama(e.target.value)}
+                placeholder="Kec. Ngaliyan"
+                className="input-field flex-1 min-w-[140px]"
+              />
+              <input
+                type="text"
+                value={lokKota}
+                onChange={(e) => setLokKota(e.target.value)}
+                placeholder="Kota Semarang"
+                className="input-field w-40"
+              />
+              <Button type="submit" variant="primary" size="sm" loading={busyKey === "NEW-LOKASI"}>
+                <Plus size={14} weight="bold" />
+                <span>Tambah</span>
+              </Button>
             </form>
 
-            <ul className="divide-y divide-[var(--color-rule)] border-t border-[var(--color-rule)]">
+            <ul className="divide-y divide-[var(--color-rule)]">
               {lokasiList.map((l) => (
-                <li key={l.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="body-5 text-[var(--color-ink)]">
-                      {l.nama} <span className="caption-4">({l.kota})</span>
+                <li key={l.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
+                  <div>
+                    <p className="font-semibold text-[var(--color-ink)]">{l.nama}</p>
+                    <p className="caption-4 text-[var(--color-muted)]">
+                      {l.kota} • dipakai {l.terpakaiCount} mitra
                     </p>
-                    <p className="caption-4 num">Digunakan oleh {l.terpakaiCount} profil</p>
                   </div>
-                  <Button
+                  <button
                     type="button"
-                    variant="danger"
-                    size="sm"
                     disabled={l.terpakaiCount > 0 || busyKey === `DEL-LOKASI-${l.id}`}
                     onClick={() => handleDeleteMaster("LOKASI", l.id)}
+                    className="btn btn--secondary btn--sm cursor-pointer disabled:opacity-40"
+                    title={l.terpakaiCount > 0 ? "Masih dipakai mitra" : "Hapus wilayah"}
                   >
-                    Hapus
-                  </Button>
+                    <Trash size={14} weight="regular" />
+                  </button>
                 </li>
               ))}
             </ul>
-          </section>
+          </BentoCard>
         </div>
-      ) : null}
+      )}
 
-      {/* Modal Alasan Penolakan / Penangguhan */}
+      {/* Modal Penolakan */}
       <DialogModal
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
-        title={`Tolak atau Tangguhkan ${rejectTarget?.label ?? ""}`}
-        description="Berikan catatan alasan yang jelas agar pemilik usaha atau kreator mengetahui berkas atau profil yang perlu diperbaiki."
+        title={`Tolak Pengajuan ${rejectTarget?.label || ""}`}
+        description="Berikan alasan singkat agar pemohon dapat memperbaiki profil dan mengajukan ulang."
       >
         <form onSubmit={handleConfirmReject} className="space-y-4">
-          <Field id="alasan-tolak" label="Catatan Perbaikan untuk Pemohon" required error={rejectError}>
-            {(props) => (
-              <textarea
-                {...props}
-                rows={3}
-                value={rejectReason}
-                onChange={(e) => {
-                  setRejectReason(e.target.value);
-                  setRejectError(undefined);
-                }}
-                placeholder="Contoh: Mohon lengkapi deskripsi produk dan nomor WhatsApp usaha yang dapat dihubungi."
-                className="input-field min-h-[96px]"
-              />
-            )}
-          </Field>
-
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="secondary" size="md" onClick={() => setRejectTarget(null)}>
+          <div className="space-y-1.5">
+            <label htmlFor="admin-reject-reason" className="body-5 font-semibold text-[var(--color-ink)] block">
+              Catatan Perbaikan
+            </label>
+            <textarea
+              id="admin-reject-reason"
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Contoh: Lengkapi nomor WhatsApp aktif dan deskripsi singkat layanan."
+              className="input-field w-full"
+            />
+            {rejectError && <p className="text-xs font-semibold text-[var(--color-error)]">{rejectError}</p>}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setRejectTarget(null)}>
               Batal
             </Button>
-            <Button type="submit" variant="danger" size="md" loading={busyKey !== null}>
-              Simpan Status Ditolak
+            <Button type="submit" variant="danger" size="sm">
+              Kirim Penolakan
             </Button>
           </div>
         </form>
@@ -1174,4 +997,3 @@ export function AdminPanelClient({
     </div>
   );
 }
-
