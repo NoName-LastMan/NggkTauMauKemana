@@ -179,14 +179,18 @@ Halaman `/masuk` menyediakan **tombol login instan 1-klik** untuk tiga peran uta
 
 ## Ringkasan Endpoint REST API (`/api/v1`)
 
+> Dokumentasi kontrak lengkap seluruh **40 endpoint** (request, response, status code, mesin status, dan pemetaan batas Frontend ↔ Backend) tersedia di **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)**.
+
 | Grup | Endpoint | Akses |
 | :--- | :--- | :--- |
+| **Infrastruktur** | `GET /health`, `GET /uploads/:filename` | Publik |
 | **Autentikasi** | `POST /auth/login` *(rate-limited)*, `POST /auth/register` *(rate-limited)*, `POST /auth/logout`, `GET /auth/me`, `POST /auth/ajukan-ulang` | Publik / Terautentikasi |
-| **Publik & Etalase** | `GET /master/kategori`, `GET /master/lokasi`, `GET /dampak`, `GET /etalase`, `GET /etalase/:slug`, `POST /etalase/:slug/kunjungan` *(rate-limited)*, `GET /kreator/list` | Publik |
-| **Upload Media** | `POST /upload` *(magic bytes JPEG/PNG/WebP, maks 2 MB, rate-limited)* | UMKM & Kreator `TERVERIFIKASI` |
-| **Ruang UMKM** | `GET /umkm/dashboard`, `PATCH /umkm/etalase`, `GET/POST/DELETE /umkm/produk`, `GET/POST/PATCH/DELETE /umkm/supplier`, `GET/POST /umkm/stok`, `POST /umkm/permintaan-jasa`, `GET /umkm/permintaan-jasa/:id`, `PATCH /umkm/permintaan-jasa`, `POST /saw/commit`, `GET /umkm/riwayat` | `UMKM` + `TERVERIFIKASI` |
-| **Ruang Kreator** | `GET /kreator/dashboard`, `PATCH/PUT /kreator/profil`, `POST /kreator/portofolio`, `DELETE /kreator/portofolio/:id` | `KREATOR` + `TERVERIFIKASI` |
-| **Panel Admin** | `GET /admin/dashboard`, `PATCH /admin/verifikasi`, `POST/DELETE /admin/master` | `ADMIN` |
+| **Master & Dampak** | `GET /master/kategori`, `GET /master/lokasi`, `GET /dampak` | Publik |
+| **Katalog Jasa Publik** | `GET /jasa`, `GET /jasa/kreator`, `GET /jasa/kreator/:id`, `GET /jasa/kreator/:id/layanan` | Publik |
+| **Upload Media** | `POST /upload` *(magic bytes JPEG/PNG/WebP, maks 2 MB, rate-limited)* | `UMKM` & `KREATOR` `TERVERIFIKASI` |
+| **Workspace UMKM (Pembeli)** | `GET /umkm/dashboard`, `PATCH /umkm/profil`, `GET/POST/PATCH /umkm/permintaan-jasa`, `GET /umkm/permintaan-jasa/:id`, `GET /umkm/permintaan-jasa/:id/penawaran`, `POST /umkm/permintaan-jasa/:id/terima-penawaran`, `PATCH /umkm/permintaan-jasa/:id/batal` | `UMKM` + `TERVERIFIKASI` |
+| **Workspace Kreator (Penjual)** | `GET /kreator/dashboard`, `PATCH/PUT /kreator/profil`, `POST /kreator/portofolio`, `DELETE /kreator/portofolio/:id`, `GET/POST /kreator/layanan`, `PATCH/DELETE /kreator/layanan/:id`, `GET /kreator/brief-terbuka`, `GET/POST /kreator/penawaran`, `PATCH /kreator/permintaan/:id/tanggapan` | `KREATOR` + `TERVERIFIKASI` |
+| **Workspace Admin (Kurator)** | `GET /admin/dashboard`, `PATCH /admin/verifikasi` *(UMKM, KREATOR, LAYANAN)*, `POST/DELETE /admin/master` | `ADMIN` |
 
 ---
 
