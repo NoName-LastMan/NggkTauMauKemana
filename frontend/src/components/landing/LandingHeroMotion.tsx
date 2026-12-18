@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -16,12 +15,6 @@ import {
   TShirt,
   WhatsappLogo,
 } from "@phosphor-icons/react";
-
-interface HeroMetrics {
-  umkmCount: number;
-  kreatorCount: number;
-  keputusanCount: number;
-}
 
 const QUICK_CATEGORIES = [
   {
@@ -62,7 +55,7 @@ const QUICK_CATEGORIES = [
   },
 ];
 
-export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
+export function LandingHeroMotion({ umkmCount }: { umkmCount: number }) {
   const prefersReduced = Boolean(useReducedMotion());
 
   return (
@@ -91,7 +84,7 @@ export function LandingHeroMotion({ metrics }: { metrics: HeroMetrics }) {
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[6px] bg-[var(--color-navy-surface)] text-[var(--color-on-navy-muted)] border border-[var(--color-navy-rule)] num">
                   <Storefront size={13} weight="fill" className="text-[var(--att-rose)]" aria-hidden="true" />
-                  <span>{metrics.umkmCount} Gerai UMKM Terkurasi</span>
+                  <span>{umkmCount} Gerai UMKM Terkurasi</span>
                 </span>
               </div>
 

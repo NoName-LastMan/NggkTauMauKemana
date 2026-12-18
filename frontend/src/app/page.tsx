@@ -21,18 +21,10 @@ async function HeroAndFeaturedStorefronts() {
   ]);
 
   const umkmCount = stats?.totalUmkmVerified ?? umkms.length;
-  const kreatorCount = stats?.totalKreatorVerified ?? 12;
-  const keputusanCount = stats?.totalDecisions ?? 5;
 
   return (
     <>
-      <LandingHeroMotion
-        metrics={{
-          umkmCount,
-          kreatorCount,
-          keputusanCount,
-        }}
-      />
+      <LandingHeroMotion umkmCount={umkmCount} />
       <WeeklyFeaturedProducts items={umkms} />
       <FeaturedStorefronts items={umkms} />
     </>
@@ -49,7 +41,7 @@ export default function HomePage() {
       <main id="main" className="flex-1">
         <Suspense
           fallback={
-            <LandingHeroMotion metrics={{ umkmCount: 21, kreatorCount: 12, keputusanCount: 5 }} />
+            <LandingHeroMotion umkmCount={21} />
           }
         >
           <HeroAndFeaturedStorefronts />

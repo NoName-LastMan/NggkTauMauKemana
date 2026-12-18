@@ -7,9 +7,7 @@ import {
   CheckCircle,
   Palette,
   QrCode,
-  ShieldCheck,
   SlidersHorizontal,
-  WhatsappLogo,
 } from "@phosphor-icons/react";
 import { EditorialReveal, StaggerRevealItem } from "@/components/ui/MotionPrimitives";
 
@@ -73,24 +71,6 @@ const OFFERINGS = [
     ctaHref: "#diagnosa-kesiapan",
     icon: ChartLineUp,
     tone: "bg-[var(--color-amber-subtle)] text-[var(--color-amber)]",
-  },
-] as const;
-
-const DIFFERENCES = [
-  {
-    icon: ShieldCheck,
-    title: "0% Potongan Komisi",
-    desc: "100% margin penjualan tetap jadi milik UMKM — tidak tergerus biaya admin 10–25% seperti aplikasi besar.",
-  },
-  {
-    icon: WhatsappLogo,
-    title: "Pelanggan Langsung ke WA Anda",
-    desc: "Kontak pembeli tidak dikunci oleh platform. Anda bisa langsung bangun pelanggan tetap di sekitar Semarang.",
-  },
-  {
-    icon: Palette,
-    title: "Dibantu Naik Kelas, Bukan Dibiarkan Sendiri",
-    desc: "Ada ekosistem kreator lokal untuk perbaiki foto/kemasan plus asisten data SAW untuk memilih mitra terbaik.",
   },
 ] as const;
 
@@ -196,36 +176,6 @@ export function UmkmOfferingsSection() {
             );
           })}
         </div>
-
-        {/* Crisp 3-Point Value Comparison Strip */}
-        <EditorialReveal delay={0.06}>
-          <div className="rounded-[14px] border border-[var(--color-rule-2)] bg-[var(--color-paper)] p-5 sm:p-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:divide-x divide-[var(--color-rule)]">
-              {DIFFERENCES.map((diff, idx) => {
-                const DiffIcon = diff.icon;
-                return (
-                  <div
-                    key={diff.title}
-                    className={idx > 0 ? "md:pl-5 space-y-1.5" : "space-y-1.5"}
-                  >
-                    <div className="inline-flex items-center gap-2 text-sm font-bold text-[var(--color-ink)]">
-                      <DiffIcon
-                        size={18}
-                        weight="duotone"
-                        className="text-[var(--color-accent)] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{diff.title}</span>
-                    </div>
-                    <p className="caption-2 text-[var(--color-ink-2)] leading-relaxed">
-                      {diff.desc}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </EditorialReveal>
       </div>
     </section>
   );

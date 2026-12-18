@@ -27,12 +27,9 @@ const UPGRADE_LEAPS = [
     step: "01",
     shortLabel: "Toko & QR",
     badge: "0% Komisi Permanen",
-    title: "Etalase Digital 10 Tema Tanpa Coding",
-    desc: "Ubah tampilan toko seketika, cetak poster QR meja kasir A5, dan terima pesanan langsung ke WhatsApp pemilik.",
-    highlights: [
-      "10 paket tema siap pakai (Cobalt, Nusantara, Brutalist, Matcha)",
-      "Laci pesanan WhatsApp otomatis tanpa potongan aplikasi",
-    ],
+    title: "Etalase Digital 10 Tema & QR Kasir",
+    desc: "Ganti tampilan toko seketika, cetak poster QR A5, dan terima pesanan langsung ke WhatsApp.",
+    keyPoint: "10 paket tema siap pakai tanpa potongan transaksi",
     ctaLabel: "Coba Demo 10 Tema",
     ctaHref: "#paket-tema-toko",
     icon: QrCode,
@@ -42,12 +39,9 @@ const UPGRADE_LEAPS = [
     step: "02",
     shortLabel: "Kreator Lokal",
     badge: "Bursa 2 Arah Semarang",
-    title: "Upgrade Foto & Kemasan bareng Studio Lokal",
-    desc: "Pilih paket layanan transparan atau buka brief kebutuhan agar dilamar fotografer & desainer Semarang terverifikasi.",
-    highlights: [
-      "Galeri portofolio nyata & ulasan kolaborasi UMKM tercatat",
-      "MoU kerja 1-halaman siap cetak dengan kesepakatan revisi jelas",
-    ],
+    title: "Upgrade Foto & Kemasan bareng Studio",
+    desc: "Pilih paket jasa transparan atau buka brief agar dilamar fotografer & desainer Semarang.",
+    keyPoint: "Portofolio nyata, ulasan UMKM, & MoU ringkas 1-halaman",
     ctaLabel: "Jelajahi Kreator Pintar",
     ctaHref: "/kreator-lokal?smart=1",
     icon: Palette,
@@ -58,11 +52,8 @@ const UPGRADE_LEAPS = [
     shortLabel: "Data SAW",
     badge: "Explainable Decision",
     title: "Pilih Kreator & Pemasok Secara Objektif",
-    desc: "Bandingkan harga, kecepatan, dan kualitas dengan metode Simple Additive Weighting (SAW) lengkap diagram radar & matriks.",
-    highlights: [
-      "Bebas perang iklan berbayar — murni kecocokan prioritas usaha",
-      "Buku riwayat keputusan transparan untuk evaluasi pasokan",
-    ],
+    desc: "Bandingkan harga, kecepatan, dan kualitas dengan metode SAW lengkap diagram radar.",
+    keyPoint: "Tanpa perang iklan — murni kecocokan prioritas usaha",
     ctaLabel: "Uji Playground SAW",
     ctaHref: "#simulasi-saw",
     icon: SlidersHorizontal,
@@ -272,7 +263,7 @@ export function UmkmLandingHero({
               <div className="brutalist-card rounded-[12px] p-4 sm:p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-muted)]">
-                    Peta 3 Lompatan Naik Kelas
+                    Navigasi Cepat Fasilitas
                   </span>
                   <span className="font-mono text-xs font-bold num text-[var(--color-accent)]">
                     {currentLeap.step} / 03
@@ -337,22 +328,15 @@ export function UmkmLandingHero({
 
                     <p className="body-6 text-[var(--color-ink-2)]">{currentLeap.desc}</p>
 
-                    <ul className="space-y-1.5 pt-1">
-                      {currentLeap.highlights.map((hl) => (
-                        <li
-                          key={hl}
-                          className="flex items-start gap-2 caption-4 text-[var(--color-ink)]"
-                        >
-                          <CheckCircle
-                            size={14}
-                            weight="fill"
-                            aria-hidden="true"
-                            className="text-[var(--color-success)] shrink-0 mt-0.5"
-                          />
-                          <span>{hl}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="flex items-start gap-2 caption-4 text-[var(--color-ink)] pt-0.5">
+                      <CheckCircle
+                        size={14}
+                        weight="fill"
+                        aria-hidden="true"
+                        className="text-[var(--color-success)] shrink-0 mt-0.5"
+                      />
+                      <span>{currentLeap.keyPoint}</span>
+                    </p>
 
                     <div className="pt-2 border-t border-[var(--color-rule)] flex items-center justify-between gap-2">
                       <Link
@@ -363,10 +347,10 @@ export function UmkmLandingHero({
                         <ArrowRight size={14} weight="bold" className="m-arrow" aria-hidden="true" />
                       </Link>
                       <Link
-                        href="/kreator-lokal"
+                        href="#diagnosa-kesiapan"
                         className="caption-4 font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] no-underline"
                       >
-                        Galeri Kreator →
+                        Diagnosa 30 Detik →
                       </Link>
                     </div>
                   </motion.div>
