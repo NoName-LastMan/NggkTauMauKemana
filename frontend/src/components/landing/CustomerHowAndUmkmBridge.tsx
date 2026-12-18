@@ -19,7 +19,7 @@ const BUYER_STEPS = [
   },
   {
     step: "02",
-    title: "Klik + Catat Pesanan",
+    title: "Klik + Catat WA",
     desc: "Kumpulkan beberapa item ke Laci WA tanpa perlu bikin akun atau isi form panjang.",
   },
   {

@@ -1,4 +1,5 @@
 import type { ApiUmkm } from "@/lib/api-client";
+import type { WaBagEntry } from "@/lib/wa-bag-store";
 
 export type WeeklyGroup = "semua" | "kuliner" | "minuman" | "kriya";
 
@@ -101,5 +102,17 @@ export function filterWeeklyProducts(
     return true;
   });
   return limit > 0 ? matched.slice(0, limit) : matched;
+}
+
+export function toWaBagInput(pick: FeaturedProductPick): Omit<WaBagEntry, "qty"> {
+  return {
+    storeSlug: pick.umkmSlug,
+    storeName: pick.umkmNama,
+    storeContact: pick.kontak,
+    productId: pick.id,
+    productName: pick.nama,
+    harga: pick.harga,
+    foto: pick.foto,
+  };
 }
 

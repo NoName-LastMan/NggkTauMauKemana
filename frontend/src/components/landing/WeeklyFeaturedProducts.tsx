@@ -17,6 +17,7 @@ import {
   collectWeeklyProducts,
   extractProductDistricts,
   filterWeeklyProducts,
+  toWaBagInput,
   type WeeklyGroup,
 } from "@/lib/featured-products";
 import type { ApiUmkm } from "@/lib/api-client";
@@ -277,20 +278,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
                   {bagQty === 0 ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        addWaBagItem(
-                          {
-                            storeSlug: item.umkmSlug,
-                            storeName: item.umkmNama,
-                            storeContact: item.kontak,
-                            productId: item.id,
-                            productName: item.nama,
-                            harga: item.harga,
-                            foto: item.foto,
-                          },
-                          1
-                        )
-                      }
+                      onClick={() => addWaBagItem(toWaBagInput(item), 1)}
                       className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-[8px] catalog-btn-sky caption-4 font-bold flex-1 cursor-pointer"
                       aria-label={`Catat ${item.nama} ke Laci WhatsApp`}
                     >
@@ -302,20 +290,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
                       <button
                         type="button"
                         aria-label={`Kurangi ${item.nama}`}
-                        onClick={() =>
-                          addWaBagItem(
-                            {
-                              storeSlug: item.umkmSlug,
-                              storeName: item.umkmNama,
-                              storeContact: item.kontak,
-                              productId: item.id,
-                              productName: item.nama,
-                              harga: item.harga,
-                              foto: item.foto,
-                            },
-                            -1
-                          )
-                        }
+                        onClick={() => addWaBagItem(toWaBagInput(item), -1)}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--sky-elevated)] text-[var(--sky-1)] cursor-pointer"
                       >
                         <Minus size={12} weight="bold" aria-hidden="true" />
@@ -332,20 +307,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
                       <button
                         type="button"
                         aria-label={`Tambah ${item.nama}`}
-                        onClick={() =>
-                          addWaBagItem(
-                            {
-                              storeSlug: item.umkmSlug,
-                              storeName: item.umkmNama,
-                              storeContact: item.kontak,
-                              productId: item.id,
-                              productName: item.nama,
-                              harga: item.harga,
-                              foto: item.foto,
-                            },
-                            1
-                          )
-                        }
+                        onClick={() => addWaBagItem(toWaBagInput(item), 1)}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--sky-1)] text-[var(--sky-7)] cursor-pointer"
                       >
                         <Plus size={12} weight="bold" aria-hidden="true" />

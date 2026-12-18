@@ -4,6 +4,7 @@ import {
   collectWeeklyProducts,
   extractProductDistricts,
   filterWeeklyProducts,
+  toWaBagInput,
 } from "./featured-products";
 
 function makeUmkm(overrides: Partial<ApiUmkm> & { id: string; slug: string }): ApiUmkm {
@@ -60,6 +61,27 @@ describe("featured-products", () => {
     expect(filterWeeklyProducts(picks, "semua", "")).toHaveLength(2);
     expect(filterWeeklyProducts(picks, "semua", "", 8, "lumpia")).toHaveLength(1);
     expect(filterWeeklyProducts(picks, "semua", "", 8, "tidak-ada")).toHaveLength(0);
+  });
+
+  it("maps FeaturedProductPick into WaBagEntry input payload cleanly", () => {
+    const [pick] = collectWeeklyProducts([
+      makeUmkm({
+        id: "1",
+        slug: "kopi-roti-senja",
+        namaUsaha: "Kedai Kopi Senja",
+        kontak: "6281234567890",
+      }),
+    ]);
+
+    expect(toWaBagInput(pick)).toEqual({
+      storeSlug: "kopi-roti-senja",
+      storeName: "Kedai Kopi Senja",
+      storeContact: "6281234567890",
+      productId: "1-p1",
+      productName: "Produk 1",
+      harga: 20000,
+      foto: "/images/hero-umkm-kopi.jpg",
+    });
   });
 });
 

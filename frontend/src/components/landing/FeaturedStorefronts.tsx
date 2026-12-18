@@ -11,12 +11,10 @@ import {
   Clock,
   Coffee,
   Gift,
-  MagnifyingGlass,
   MapPin,
   ShoppingBag,
   Storefront,
   Tag,
-  X,
 } from "@phosphor-icons/react";
 import { EditorialReveal } from "@/components/ui/MotionPrimitives";
 import { formatRupiah } from "@/lib/validators";
@@ -102,23 +100,8 @@ function matchesNeedChip(u: ApiUmkm, chip: NeedChip, now: Date | null): boolean 
 export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
   const prefersReduced = Boolean(useReducedMotion());
   const wibNow = useWibNow();
-  const [query, setQuery] = React.useState("");
-  const [activeCategory, setActiveCategory] = React.useState<string>("semua");
   const [activeNeed, setActiveNeed] = React.useState<NeedChip>("semua");
   const [activeCollection, setActiveCollection] = React.useState<string | null>(null);
-
-  const categories = React.useMemo(() => {
-    const map = new Map<string, string>();
-    for (const u of items) {
-      if (u.kategori?.slug && u.kategori?.nama) {
-        map.set(u.kategori.slug, u.kategori.nama);
-      }
-    }
-    return [
-      { slug: "semua", nama: `Semua (${items.length})` },
-      ...Array.from(map.entries()).map(([slug, nama]) => ({ slug, nama })),
-    ];
-  }, [items]);
 
   const openNowCount = React.useMemo(() => {
     if (!wibNow) return items.length;
@@ -126,33 +109,21 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
   }, [items, wibNow]);
 
   const filteredPool = React.useMemo(() => {
-    const qLower = query.trim().toLowerCase();
     const collectionObj = activeCollection
       ? CURATED_COLLECTIONS.find((c) => c.id === activeCollection)
       : null;
 
     return items.filter((u) => {
-      if (activeCategory !== "semua" && u.kategori?.slug !== activeCategory) return false;
       if (collectionObj && !collectionObj.match(u)) return false;
       if (!matchesNeedChip(u, activeNeed, wibNow)) return false;
-      if (qLower) {
-        const productNames = (u.produk || []).map((p) => p.nama).join(" ");
-        const hay =
-          `${u.namaUsaha} ${u.deskripsi} ${u.kategori?.nama || ""} ${u.lokasi?.nama || ""} ${productNames}`.toLowerCase();
-        if (!hay.includes(qLower)) return false;
-      }
       return true;
     });
-  }, [items, query, activeCategory, activeCollection, activeNeed, wibNow]);
+  }, [items, activeCollection, activeNeed, wibNow]);
 
   const visibleItems = filteredPool.slice(0, 6);
-  const hasFilter = Boolean(
-    query.trim() || activeCategory !== "semua" || activeNeed !== "semua" || activeCollection
-  );
+  const hasFilter = Boolean(activeNeed !== "semua" || activeCollection);
 
   function resetFilters() {
-    setQuery("");
-    setActiveCategory("semua");
     setActiveNeed("semua");
     setActiveCollection(null);
   }
@@ -183,7 +154,7 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
             </h2>
           </div>
           <Link
-            href={query.trim() ? `/etalase?q=${encodeURIComponent(query.trim())}` : "/etalase"}
+            href="/etalase"
             className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[9px] catalog-btn-sky body-5 font-semibold self-start md:self-auto shrink-0 no-underline"
           >
             <span>Buka semua {items.length} gerai</span>
@@ -205,7 +176,6 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
                 aria-pressed={selected}
                 onClick={() => {
                   setActiveCollection((prev) => (prev === col.id ? null : col.id));
-                  setActiveCategory("semua");
                 }}
                 className={cn(
                   "group relative text-left p-3.5 rounded-[12px] border-[1.5px] flex items-center gap-3.5 cursor-pointer transition-colors",
@@ -246,123 +216,53 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
           })}
         </div>
 
-        {/* Clean Single-Surface Sky Filter & Search Dock */}
-        <div className="catalog-filter-dock p-4 sm:p-5 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            <div className="relative flex-1">
-              <label htmlFor="beranda-cari-cepat" className="visually-hidden">
-                Cari makanan, minuman, kerajinan, atau kecamatan di Semarang
-              </label>
-              <MagnifyingGlass
-                size={18}
-                weight="regular"
-                aria-hidden="true"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--sky-3)] pointer-events-none"
-              />
-              <input
-                id="beranda-cari-cepat"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari kopi susu, lumpia, jamu, batik, keramik, atau kecamatan..."
-                className="input-field pl-10 pr-10 min-h-[44px] bg-[var(--sky-elevated)] border-[var(--sky-rule-2)]"
-              />
-              {query && (
+        {/* Compact Need-Based Storefront Filter Bar */}
+        <div className="catalog-filter-dock p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Filter kebutuhan belanja cepat"
+          >
+            {(
+              [
+                { id: "semua", label: "Semua", icon: Storefront },
+                { id: "buka", label: `Buka (${openNowCount})`, icon: Clock },
+                { id: "hemat", label: "≤ Rp 25rb", icon: Tag },
+                { id: "kado", label: "Kado", icon: Gift },
+                { id: "oleholeh", label: "Oleh-oleh", icon: ShoppingBag },
+              ] as const
+            ).map((chip) => {
+              const active = activeNeed === chip.id;
+              const Icon = chip.icon;
+              return (
                 <button
+                  key={chip.id}
                   type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Hapus kata pencarian"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--sky-3)] hover:text-[var(--sky-1)] cursor-pointer"
+                  aria-pressed={active}
+                  onClick={() => setActiveNeed(chip.id)}
+                  className={cn(
+                    "relative inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border caption-1 cursor-pointer transition-colors",
+                    active
+                      ? "border-[var(--sky-1)] bg-[var(--sky-1)] text-[var(--sky-7)] font-semibold"
+                      : "border-[var(--sky-rule-2)] bg-[var(--sky-7)] text-[var(--sky-2)] hover:bg-[var(--sky-6)] hover:text-[var(--sky-1)]"
+                  )}
                 >
-                  <X size={15} weight="regular" aria-hidden="true" />
+                  <Icon size={14} weight={active ? "fill" : "regular"} aria-hidden="true" />
+                  <span>{chip.label}</span>
                 </button>
-              )}
-            </div>
-
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label="Filter kebutuhan belanja cepat"
-            >
-              {(
-                [
-                  { id: "semua", label: "Semua", icon: Storefront },
-                  { id: "buka", label: `Buka (${openNowCount})`, icon: Clock },
-                  { id: "hemat", label: "≤ Rp 25rb", icon: Tag },
-                  { id: "kado", label: "Kado", icon: Gift },
-                  { id: "oleholeh", label: "Oleh-oleh", icon: ShoppingBag },
-                ] as const
-              ).map((chip) => {
-                const active = activeNeed === chip.id;
-                const Icon = chip.icon;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setActiveNeed(chip.id)}
-                    className={cn(
-                      "relative inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border caption-1 cursor-pointer transition-colors",
-                      active
-                        ? "border-[var(--sky-1)] bg-[var(--sky-1)] text-[var(--sky-7)] font-semibold"
-                        : "border-[var(--sky-rule-2)] bg-[var(--sky-7)] text-[var(--sky-2)] hover:bg-[var(--sky-6)] hover:text-[var(--sky-1)]"
-                    )}
-                  >
-                    <Icon size={14} weight={active ? "fill" : "regular"} aria-hidden="true" />
-                    <span>{chip.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+              );
+            })}
           </div>
 
-          {/* Gliding Category Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--sky-rule)]">
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label="Saring kategori gerai pilihan"
+          {hasFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="caption-4 text-[var(--sky-3)] font-semibold hover:text-[var(--sky-1)] cursor-pointer transition-colors"
             >
-              {categories.map((cat) => {
-                const active = activeCategory === cat.slug;
-                return (
-                  <button
-                    key={cat.slug}
-                    type="button"
-                    onClick={() => {
-                      setActiveCategory(cat.slug);
-                      setActiveCollection(null);
-                    }}
-                    className={cn(
-                      "relative min-h-[36px] px-3.5 rounded-[8px] caption-1 cursor-pointer transition-colors",
-                      active
-                        ? "text-[var(--sky-elevated)] font-semibold"
-                        : "text-[var(--sky-2)] hover:text-[var(--sky-1)] hover:bg-[var(--sky-6)]"
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={prefersReduced ? undefined : "featured-storefront-cat"}
-                        transition={{ duration: prefersReduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute inset-0 rounded-[7px] bg-[var(--sky-3)]"
-                      />
-                    )}
-                    <span className="relative z-10">{cat.nama}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {hasFilter && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="caption-4 text-[var(--sky-3)] font-semibold hover:text-[var(--sky-1)] cursor-pointer transition-colors"
-              >
-                Atur ulang filter
-              </button>
-            )}
-          </div>
+              Atur ulang filter
+            </button>
+          )}
         </div>
 
         {/* Storefront Cards Grid in 7-Shade Sky System */}
@@ -371,7 +271,7 @@ export function FeaturedStorefronts({ items }: { items: ApiUmkm[] }) {
             <Coffee size={28} weight="regular" aria-hidden="true" className="mx-auto text-[var(--sky-3)]" />
             <p className="title-2 text-[var(--sky-1)]">Belum ada gerai yang cocok dengan saringan ini</p>
             <p className="body-6 text-[var(--sky-2)]">
-              Coba hapus kata pencarian atau tampilkan semua kategori usaha.
+              Coba pilih koleksi tematik lain atau tampilkan kembali seluruh gerai pilihan.
             </p>
             <button type="button" onClick={resetFilters} className="inline-flex items-center px-4 min-h-[38px] rounded-[var(--radius-pill)] catalog-btn-ghost caption-4 font-semibold cursor-pointer">
               Tampilkan Semua Gerai
