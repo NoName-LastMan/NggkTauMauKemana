@@ -16,8 +16,8 @@ Disusun untuk **Lomba Web Application Techcomfest 2027 (Politeknik Negeri Semara
 
 **Pasar Lokal Pintar** memisahkan pengalaman pengguna secara tegas menjadi **dua jalur publik** dan **tiga ruang kerja terverifikasi** tanpa potongan biaya:
 
-- **Jalur Pembeli Warga (`/`, `/etalase`, `/etalase/[slug]`):** Fokus 100% belanja produk tetangga (*Kuliner, Kopi, Kue, Jamu, Wastra, Kriya*) dengan filter kategori & kecamatan, **10 Paket Tema Toko Tanpa Coding**, dan **Laci WhatsApp 0% Komisi** tanpa checkout atau escrow.
-- **Jalur Naik Kelas UMKM & Kreator (`/untuk-umkm`, `/kreator-lokal`, `/kreator-lokal/[id]`):** Dimulai dari **Diagnosa Kesiapan Usaha 30 Detik**, **Galeri Transformasi Sebelum vs Sesudah**, **Seleksi Kreator Pintar (*Explainable SAW* + Radar & Matriks Top-3)**, hingga detail studio kreator dengan Lightbox portofolio dan pemilihan paket jasa kontekstual.
+- **Jalur Pembeli Warga (`/`, `/etalase`, `/etalase/[slug]`):** Fokus 100% belanja produk tetangga (*Kuliner, Kopi, Kue, Jamu, Wastra, Kriya*) melalui banner kompak 6 kategori, **Katalog Belanja Langsung** (`#katalog-belanja` dengan search, kategori & kecamatan), **4 Koleksi Tematik + Chip Kebutuhan** (`#katalog-beranda`), **10 Paket Tema Toko Tanpa Coding**, dan **Laci WhatsApp 0% Komisi** tanpa checkout atau escrow.
+- **Jalur Naik Kelas UMKM & Kreator (`/untuk-umkm`, `/kreator-lokal`, `/kreator-lokal/[id]`):** Dimulai dari Hero + **Navigasi Cepat Fasilitas**, **4 Fasilitas Gratis untuk UMKM**, **Galeri Transformasi Sebelum vs Sesudah**, **Studio Interaktif 10 Tema Toko**, **Playground SAW**, hingga **Diagnosa Kesiapan Usaha 30 Detik**, terhubung ke **Seleksi Kreator Pintar (*Explainable SAW* + Radar & Matriks Top-3)** dan detail studio kreator dengan Lightbox portofolio serta pemilihan paket jasa kontekstual.
 - **Keputusan Transparan (*Explainable SAW*):** Metode *Simple Additive Weighting* (SAW) menyaring syarat wajib terlebih dahulu sebelum menormalkan kriteria (*Cost* `min/x` & *Benefit* `x/max`), lengkap dengan uji sensitivitas bobot (`±15%`) dan titik balik (*tipping point*).
 
 ---
@@ -26,8 +26,8 @@ Disusun untuk **Lomba Web Application Techcomfest 2027 (Politeknik Negeri Semara
 
 | Pilar | Fitur Utama | Nilai Tambah Inovatif |
 | :--- | :--- | :--- |
-| **01. Akses Pasar Pelanggan (`/`, `/etalase`)** | Beranda pelanggan 0% komisi dengan filter kategori & kecamatan, direktori toko + Peta Klaster SVG, detail toko (`/etalase/[slug]`), Laci WhatsApp multi-item, & *Mobile Bottom Dock*. | **10 Paket Tema Toko Instan Tanpa Coding** (`Cobalt Modern`, `Midnight Boutique`, `Blush Kuliner`, `Galeri Bersih`, `Brutalist`, dll.), **Studio Poster QR Meja Kasir**, & pratinjau tema *live*. |
-| **02. Ekonomi Kreatif & Peningkatan Kualitas (`/untuk-umkm`, `/kreator-lokal`)** | **Kuis Diagnosa 30 Detik** (4 dimensi kualitas), Galeri Kreator Pintar + **Modal Bandingkan Top 3 (SAW)**, **Detail Studio (`/kreator-lokal/[id]`)** dengan Lightbox portofolio & pemilih paket, serta Bursa Brief 2 Arah. | **Prefill Brief Kontekstual** dari diagnosa/paket kreator, **SAW Robustness Meter (±15%) & Titik Balik**, **MoU 1-Halaman Siap Cetak** (*Decent Work* SDG 8), & pembaruan `ratingHistori` otomatis. |
+| **01. Akses Pasar Pelanggan (`/`, `/etalase`)** | Beranda pelanggan 0% komisi (banner 6 kategori, katalog belanja langsung berfilter search/kategori/kecamatan, koleksi tematik & chip kebutuhan), direktori toko + Peta Klaster SVG, detail toko (`/etalase/[slug]`), Laci WhatsApp multi-item, & *Mobile Bottom Dock*. | **10 Paket Tema Toko Instan Tanpa Coding** (`Cobalt Modern`, `Midnight Boutique`, `Blush Kuliner`, `Galeri Bersih`, `Brutalist`, `Sky Cerulean`, `Nusantara`, `Matcha Organik`, dll.), **Studio Poster QR Meja Kasir**, & pratinjau tema *live*. |
+| **02. Ekonomi Kreatif & Peningkatan Kualitas (`/untuk-umkm`, `/kreator-lokal`)** | **4 Fasilitas Gratis UMKM**, **Kuis Diagnosa 30 Detik** (4 dimensi kualitas), Galeri Kreator Pintar + **Modal Bandingkan Top 3 (SAW)**, **Detail Studio (`/kreator-lokal/[id]`)** dengan Lightbox portofolio & pemilih paket, serta Bursa Brief 2 Arah. | **Prefill Brief Kontekstual** dari diagnosa/paket kreator, **SAW Robustness Meter (±15%) & Titik Balik**, **MoU 1-Halaman Siap Cetak** (*Decent Work* SDG 8), & pembaruan `ratingHistori` otomatis. |
 | **03. Ruang Kerja Terstruktur (`/umkm`, `/kreator`, `/admin`)** | **Kokpit UMKM 3 Tahap Naik Kelas** + 4 tab kerja harian, **Studio Kreator 4-Tab** (`Ringkasan & SAW`, `Pesanan Masuk`, `Bursa Brief`, `Paket & Portofolio`), & **Panel Kurator Admin**. | **Simulasi Stok Harian (What-If)** + proyeksi **Modal HPP & Laba Kotor**, perbandingan pemasok via SAW, Buku Riwayat Keputusan (`/umkm/riwayat`), & **Laporan Dampak SDG 8** (`/dampak`) siap ekspor CSV/PDF. |
 
 ---
@@ -46,7 +46,7 @@ flowchart TD
     end
 
     subgraph QUALITY["2. Alur Peningkatan Kualitas UMKM <-> Kreator (Sadar-Peran)"]
-      P2 --> Q1["Diagnosa Kesiapan Usaha 30 Detik"]
+      P2 --> Q1["4 Fasilitas Gratis, Bukti Transformasi, 10 Tema & Diagnosa 30 Detik"]
       Q1 --> KD["Galeri Kreator Pintar (/kreator-lokal) + Modal Top-3 SAW"]
       KD --> KDET["Detail Studio, Lightbox Karya & Paket (/kreator-lokal/id)"]
       KDET -->|"UMKM Terverifikasi (Prefill Paket)"| U1["Wizard Brief Terpandu (/umkm/kreator/permintaan-baru)"]
@@ -81,25 +81,27 @@ Pasar Lokal Pintar/
 ├── backend/                   # Backend REST API (Golang + Go Fiber + GORM)
 │   ├── main.go                # Entrypoint HTTP server, CORS, static /uploads
 │   ├── config/database.go     # Koneksi PostgreSQL + connection pool
-│   ├── controllers/           # Auth, Etalase, UMKM, Kreator, Permintaan, Supplier, Stok, SAW, Admin, Dampak, Upload
+│   ├── controllers/           # Auth, Etalase, UMKM, Kreator, Permintaan, Supplier, Stok, SAW, Admin, Dampak, Upload + unit tests
 │   ├── middleware/            # JWT HMAC-SHA256, RBAC, RequireVerified, IP Rate Limiter + unit tests
 │   ├── models/models.go       # Struct GORM tabel PostgreSQL
 │   ├── routes/routes.go       # Definisi seluruh endpoint /api/v1/*
 │   ├── utils/                 # Envelope JSend & Slugify + unit tests
 │   └── API.md                 # Referensi lengkap seluruh endpoint REST API (/api/v1/*)
 ├── frontend/                  # Frontend Web App (Next.js 16 + React 19 + Tailwind CSS v4)
-│   ├── src/app/               # 31 rute App Router (/, /untuk-umkm, /etalase/*, /kreator-lokal/*, /umkm/*, /kreator, /admin, /dampak)
+│   ├── src/app/               # 31 rute App Router (22 halaman + API proxy, OG image, sitemap, robots, manifest)
 │   ├── src/components/        # Landing, Etalase, Kreator Detail & 4-Tab Studio, UMKM 3-Stage Cockpit, SAW Studio, UI
-│   ├── src/lib/               # SAW Engine, Readiness Quiz, Smart Creator Sort, Featured Products, JWT Token, CSV, Image Upload
+│   ├── src/lib/               # SAW Engine, Readiness Quiz, Smart Sort, Featured Products, WaBag Store, Auth (session cache, workspace, JWT), CSV
 │   ├── src/styles/            # Token CSS Attitude Cobalt + Sky + Brutalist Stone & base.css
 │   ├── public/images/         # Aset fotografi lokal teroptimasi
 │   └── next.config.ts         # Cache Components, AVIF/WebP & reverse proxy ke Backend Go
 ├── prisma/                    # Skema PostgreSQL & seeder data demo
 │   ├── schema.prisma          # Output Prisma Client ke ./generated
 │   └── seed.ts                # Seeder UMKM, Kreator, Admin, Supplier, Brief, Layanan & riwayat SAW
+├── docs/superpowers/          # Spesifikasi desain & rencana implementasi bertahap
 ├── dev.ps1                    # Runner 1-perintah cepat untuk Windows PowerShell
 ├── dev.sh                     # Runner 1-perintah untuk Linux / macOS / Git Bash
 ├── DESIGN.md                  # Panduan sistem desain Visual, Tema & Koreografi Motion 120fps
+├── prisma7.config.ts          # Konfigurasi Prisma 7 CLI
 ├── .env.example               # Template konfigurasi environment
 └── package.json               # Skrip runner workspace & tooling Prisma seeder
 ```
@@ -113,7 +115,7 @@ Pasar Lokal Pintar/
 | **Frontend** | Next.js 16.4 (App Router, Turbopack), React 19.3, TypeScript 5, Tailwind CSS v4, Motion (`motion/react`), Phosphor Icons, `qrcode.react` |
 | **Backend API** | Go (Fiber v2), GORM, `golang-jwt/jwt/v5`, `bcrypt`, `google/uuid` |
 | **Database & Seeder** | PostgreSQL, Prisma 7 (`@prisma/adapter-pg`, `tsx`) |
-| **Pengujian & Kualitas** | Vitest (`frontend`, 60 tests), Go `testing` (`backend`), ESLint 9 (`eslint-config-next`), GitHub Actions CI |
+| **Pengujian & Kualitas** | Vitest (`frontend`, 18 file / 63 tests), Go `testing` (`backend` controllers, middleware, utils), ESLint 9 (`eslint-config-next`), TypeScript `tsc`, GitHub Actions CI |
 
 ---
 
@@ -144,7 +146,7 @@ chmod +x dev.sh && ./dev.sh
 ```
 
 > **Catatan Jalankan Manual Tanpa `dev.ps1`/`dev.sh`:**
-> Pastikan isi `.env` (khususnya `SESSION_SECRET`) ikut dimuat ke environment terminal Frontend agar cookie login terbaca oleh Next.js, dan jika menggunakan PostgreSQL `prisma dev` lokal tambahkan `&default_query_exec_mode=simple_protocol` pada `DATABASE_URL` Backend Go.
+> Pastikan isi `.env` (khususnya `SESSION_SECRET`) ikut dimuat ke environment terminal Frontend agar cookie login terbaca oleh Next.js; Backend Go sudah mengaktifkan `PreferSimpleProtocol: true` dan pool koneksi otomatis (`maxOpen=1, maxIdle=1`) saat mendeteksi port `prisma dev` lokal (`51214`).
 
 ### Konfigurasi Environment (`.env`)
 
@@ -196,12 +198,13 @@ Halaman `/masuk` menyediakan **tombol login instan 1-klik** untuk tiga peran uta
 - **Keamanan Lapis Ganda:** Verifikasi JWT HMAC-SHA256 (*constant-time* `timingSafeEqual`, fail-closed di production), cookie `HttpOnly` + `Path=/` + `SameSite=Lax` + `Secure` adaptif HTTPS, pemisahan peran RBAC + middleware `RequireVerified`, pembatasan laju permintaan per IP, validasi magic bytes untuk unggahan gambar, sanitasi tautan kontak anti-XSS, proteksi *CSV formula injection*, serta penguncian status brief final (`SELESAI`/`BATAL`).
 - **Pengujian Otomatis:**
   ```powershell
-  # Frontend (Vitest 60 tests: SAW + Readiness Quiz + Smart Sort + Featured Products + JWT + CSV)
+  # Frontend (Vitest 63 tests: SAW + Readiness Quiz + Smart Sort + Featured Products + Auth Workspace + JWT + CSV)
   npm --prefix frontend test
+  ./frontend/node_modules/.bin/tsc -p frontend/tsconfig.json --noEmit
   npm --prefix frontend run lint
   npm --prefix frontend run build
 
-  # Backend (Go unit test: JWT Auth, Production Secret Fail-Closed, Rate Limiter, Slugify, Upload Magic Bytes)
-  cd backend; go test ./...
+  # Backend (Go unit test & vet: Auth DB Error, Bursa Kreator Flow, JWT Auth, Rate Limiter, Slugify, Upload Magic Bytes)
+  cd backend && go test ./... && go vet ./... && go build ./...
   ```
 - **CI Guardrails:** Terkonfigurasi di `.github/workflows/ci.yml` untuk menjalankan `go test`/`go build` dan `npm test`/`lint`/`build` secara otomatis di setiap push maupun pull request.

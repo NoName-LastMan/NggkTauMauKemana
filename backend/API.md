@@ -44,14 +44,14 @@ Dokumen acuan tunggal seluruh endpoint backend **Go Fiber** (`backend/routes/rou
 | `POST` | `/auth/login` | Publik (20/mnt) | Masuk akun & set cookie `plp_token`. |
 | `POST` | `/auth/register` | Publik (10/mnt) | Daftar akun baru (`UMKM` atau `KREATOR`), status awal `MENUNGGU`. |
 | `POST` | `/auth/logout` | Publik | Hapus cookie `plp_token`. |
-| `GET` | `/auth/me` | Login | Profil pengguna aktif beserta relasi `umkm`, `kreator`, atau `admin`. |
+| `GET` | `/auth/me` | Login | Profil pengguna aktif beserta relasi `umkm`, `kreator`, atau `admin` (*Error:* `404 NOT_FOUND`, `500 DB_ERROR`). |
 | `POST` | `/auth/ajukan-ulang` | Login (`UMKM`, `KREATOR`) | Perbaiki & ajukan ulang verifikasi untuk akun berstatus `DITOLAK`. |
 
 **Body `POST /auth/login`:**
 ```json
 { "email": "andi@kopisenja.id", "password": "LokalPintar2026!" }
 ```
-*Error umum:* `401 AUTH_FAILED`.
+*Error umum:* `400 VALIDATION_ERROR`, `401 AUTH_FAILED`, `500 DB_ERROR`.
 
 **Body `POST /auth/register`:**
 ```json
@@ -66,7 +66,7 @@ Dokumen acuan tunggal seluruh endpoint backend **Go Fiber** (`backend/routes/rou
   "kontak": "6281234567890"
 }
 ```
-*Error umum:* `400 VALIDATION_ERROR`, `409 EMAIL_EXISTS`.
+*Error umum:* `400 VALIDATION_ERROR`, `409 EMAIL_EXISTS`, `500 DB_ERROR`.
 
 **Body `POST /auth/ajukan-ulang`:** `{ "namaUsahaAtauStudio"?, "deskripsi"?, "kontak"? }` (*Error:* `400 INVALID_STATE` jika status bukan `DITOLAK`).
 

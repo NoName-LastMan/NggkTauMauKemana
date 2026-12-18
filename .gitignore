@@ -1,37 +1,26 @@
 # Pasar Lokal Pintar (Go Fiber backend/ + Next.js frontend/ + Prisma)
 
-# Dependencies
+# Dependencies & local root lockfile
 node_modules/
 /package-lock.json
 
 # Next.js, TypeScript & build outputs
 .next/
-frontend/.next/
 /out/
 /frontend/out/
-/dist/
-/frontend/dist/
-/build/
-/frontend/build/
 .turbo/
 .swc/
 *.tsbuildinfo
 next-env.d.ts
 
-# Go backend binaries & artifacts
+# Go backend binaries, test artifacts & local uploads
 backend/server
 backend/server.exe
 backend/main
 backend/bin/
 backend/tmp/
-backend/vendor/
-backend/uploads/
-backend/coverage.out
 uploads/
 *.exe
-*.dll
-*.so
-*.dylib
 *.test
 *.out
 *.prof
@@ -39,17 +28,13 @@ uploads/
 # Secrets & environment (keep .env.example tracked)
 .env
 .env.*
-frontend/.env
-frontend/.env.*
 !.env.example
-!frontend/.env.example
 *.local
 *.pem
 *.key
 *.crt
 
 # Prisma & local databases
-**/src/generated/prisma/
 prisma/generated/
 .prisma/
 .pglite/
@@ -60,17 +45,12 @@ prisma/generated/
 # Tests, caches & logs
 coverage/
 .vitest/
-playwright-report/
-test-results/
 .eslintcache
-frontend/.eslintcache
 .cache/
 logs/
 *.log
 *.log.*
 npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
 *.pid
 *.pid.lock
 /tmp/
@@ -78,31 +58,9 @@ pnpm-debug.log*
 *.tmp
 *.bak
 
-# Local uploads
-frontend/public/uploads/
-
-# Deployment
-.vercel/
-
 # OS & editors
 .DS_Store
 Thumbs.db
-Desktop.ini
-desktop.ini
-$RECYCLE.BIN/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-.idea/
 *.swp
 *.swo
 *~
-
-# Local AI & analysis tooling
-graphify-out/
-.hallmark/
-.claude/
-.windsurf/
-.cursor/
-.gemini/
-.antigravity/
