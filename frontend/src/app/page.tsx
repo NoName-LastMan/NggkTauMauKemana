@@ -58,7 +58,7 @@ export default function HomePage() {
         <CustomerHowAndUmkmBridge />
       </main>
 
-      <FooterMast />
+      <FooterMast hideCtaBand />
     </div>
   );
 }

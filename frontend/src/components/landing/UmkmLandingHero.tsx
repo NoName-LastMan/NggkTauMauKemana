@@ -33,8 +33,8 @@ const UPGRADE_LEAPS = [
       "10 paket tema siap pakai (Cobalt, Nusantara, Brutalist, Matcha)",
       "Laci pesanan WhatsApp otomatis tanpa potongan aplikasi",
     ],
-    ctaLabel: "Coba Diagnosa 30 Detik",
-    ctaHref: "#diagnosa-kesiapan",
+    ctaLabel: "Coba Demo 10 Tema",
+    ctaHref: "#paket-tema-toko",
     icon: QrCode,
   },
   {
@@ -178,9 +178,9 @@ export function UmkmLandingHero({
                 </h1>
 
                 <p className="body-2 text-[var(--color-on-navy-muted)] max-w-[54ch]">
-                  Mulai dari diagnosa kesiapan usaha 30 detik, bangun etalase 10 tema tanpa coding,
-                  hingga kolaborasi foto &amp; kemasan bersama studio kreatif Semarang secara
-                  transparan.
+                  Semua yang dibutuhkan UMKM untuk jualan online lebih profesional: etalase digital
+                  10 tema + poster QR kasir, akses kreator foto &amp; kemasan Semarang, serta
+                  asisten SAW untuk memilih mitra terbaik.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -219,11 +219,11 @@ export function UmkmLandingHero({
                   )}
 
                   <Link
-                    href="#diagnosa-kesiapan"
+                    href="#apa-yang-ditawarkan"
                     className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[var(--att-rose)] hover:underline no-underline"
                   >
                     <Sparkle size={14} weight="fill" aria-hidden="true" />
-                    <span>Cek Skor Usaha 30 Detik</span>
+                    <span>Lihat Semua Fasilitas UMKM</span>
                   </Link>
                 </div>
               </div>

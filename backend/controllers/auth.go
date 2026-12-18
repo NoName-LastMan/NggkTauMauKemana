@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"errors"
+	"log"
 	"os"
 	"strings"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 func isSecureCookie(c *fiber.Ctx) bool {
@@ -77,7 +80,11 @@ func Login(c *fiber.Ctx) error {
 		Preload("Admin").
 		Where("email = ?", req.Email).
 		First(&user).Error; err != nil {
-		return utils.SendError(c, fiber.StatusUnauthorized, "AUTH_FAILED", "Email atau kata sandi tidak sesuai.")
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return utils.SendError(c, fiber.StatusUnauthorized, "AUTH_FAILED", "Email atau kata sandi tidak sesuai.")
+		}
+		log.Printf("[auth.Login] DB error saat mencari pengguna %s: %v", req.Email, err)
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Terjadi gangguan koneksi database. Silakan coba lagi.")
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.KataSandi), []byte(req.Password)); err != nil {

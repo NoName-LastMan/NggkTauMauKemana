@@ -36,6 +36,7 @@ const HUMAN_STORIES = [
 export function HomepageTransformationProof() {
   return (
     <section
+      id="bukti-kolaborasi"
       aria-labelledby="transformation-proof-heading"
       className="py-18 lg:py-24 fx-paper-grain border-b border-[var(--color-rule)]"
     >

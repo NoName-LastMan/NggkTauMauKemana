@@ -49,6 +49,7 @@ describe("featured-products", () => {
       makeUmkm({
         id: "2",
         slug: "lumpia-bu-tini",
+        namaUsaha: "Lumpia Bu Tini",
         kategori: { id: "k1", nama: "Kuliner", slug: "kuliner" } as ApiUmkm["kategori"],
         lokasi: { id: "l2", nama: "Semarang Tengah" } as ApiUmkm["lokasi"],
       }),
@@ -57,6 +58,8 @@ describe("featured-products", () => {
     expect(filterWeeklyProducts(picks, "minuman", "Tembalang")).toHaveLength(1);
     expect(filterWeeklyProducts(picks, "minuman", "Semarang Tengah")).toHaveLength(0);
     expect(filterWeeklyProducts(picks, "semua", "")).toHaveLength(2);
+    expect(filterWeeklyProducts(picks, "semua", "", 8, "lumpia")).toHaveLength(1);
+    expect(filterWeeklyProducts(picks, "semua", "", 8, "tidak-ada")).toHaveLength(0);
   });
 });
 

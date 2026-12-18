@@ -2,11 +2,12 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { BrandMark } from "@/components/ui/BrandMark";
 
-export function FooterMast() {
+export function FooterMast({ hideCtaBand = false }: { hideCtaBand?: boolean } = {}) {
   return (
     <footer className="mt-auto bg-studio-indigo text-[var(--color-on-navy)] no-print border-t border-[var(--color-navy-rule)]">
       <div className="container-page">
         {/* Row 1: Unified Marketplace Closing Band */}
+        {!hideCtaBand && (
         <div className="py-12 lg:py-16 border-b border-[var(--color-navy-rule)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-3">
             <span className="bg-attitude-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[var(--att-rose)]">
@@ -38,6 +39,7 @@ export function FooterMast() {
             </Link>
           </div>
         </div>
+        )}
 
         {/* Row 2: Directory & Governance */}
         <div className="py-10 lg:py-12 grid grid-cols-1 md:grid-cols-12 gap-10">

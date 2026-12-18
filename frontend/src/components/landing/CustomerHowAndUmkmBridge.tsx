@@ -34,7 +34,7 @@ export function CustomerHowAndUmkmBridge() {
     <section
       id="cara-belanja"
       aria-labelledby="buyer-how-heading"
-      className="py-14 pb-24 md:pb-18 lg:py-18 fx-paper-grain border-t border-[var(--color-rule)]"
+      className="py-14 lg:py-18 fx-paper-grain border-t border-[var(--color-rule)]"
     >
       <div className="container-page grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left 7 Cols: 3-step customer flow with staggered tactile cards */}

@@ -5,17 +5,17 @@ import { getDampakStats, getMe } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
 import { UmkmLandingHero } from "@/components/landing/UmkmLandingHero";
+import { UmkmOfferingsSection } from "@/components/landing/UmkmOfferingsSection";
 import { VisualReadinessQuiz } from "@/components/kreator/VisualReadinessQuiz";
 import { HomepageTransformationProof } from "@/components/landing/HomepageTransformationProof";
 import { StorefrontThemeShowcase } from "@/components/landing/StorefrontThemeShowcase";
-import { StickyPillarDiptych } from "@/components/landing/StickyPillarDiptych";
 import { LandingSawPlayground } from "@/components/landing/LandingSawPlayground";
 import { HowItWorksAndFaq } from "@/components/landing/HowItWorksAndFaq";
 
 export const metadata: Metadata = {
   title: "Untuk UMKM & Kreator — Pasar Lokal Pintar",
   description:
-    "Diagnosa kesiapan usaha 30 detik, buka toko digital UMKM 0% komisi dengan 10 tema etalase, kolaborasi kreator lokal Semarang, dan asisten keputusan SAW.",
+    "Fasilitas gratis untuk UMKM Semarang: toko digital 0% komisi dengan 10 tema & QR kasir, kolaborasi kreator lokal, asisten keputusan SAW, dan diagnosa kesiapan usaha.",
 };
 
 async function NavbarWithSession() {
@@ -23,18 +23,11 @@ async function NavbarWithSession() {
   return <PublicNavbar currentUser={session} />;
 }
 
-async function UmkmHeroAndQuizLoader() {
-  const [session, token, stats] = await Promise.all([
+async function UmkmHeroLoader() {
+  const [session, stats] = await Promise.all([
     getSession(),
-    getAuthToken(),
     getDampakStats().catch(() => null),
   ]);
-
-  let isUmkmVerified = false;
-  if (session?.peran === "UMKM" && token) {
-    const me = await getMe(token).catch(() => null);
-    isUmkmVerified = me?.umkm?.statusVerifikasi === "TERVERIFIKASI";
-  }
 
   const workspaceHref =
     session?.peran === "ADMIN"
@@ -53,21 +46,32 @@ async function UmkmHeroAndQuizLoader() {
       : "Buka Kokpit UMKM";
 
   return (
-    <>
-      <UmkmLandingHero
-        metrics={{
-          umkmCount: stats?.totalUmkmVerified ?? 19,
-          kreatorCount: stats?.totalKreatorVerified ?? 10,
-          keputusanCount: stats?.totalDecisions ?? 5,
-        }}
-        workspaceHref={workspaceHref}
-        workspaceLabel={workspaceLabel}
-      />
-      <VisualReadinessQuiz
-        userRole={session?.peran ?? null}
-        isUmkmVerified={isUmkmVerified}
-      />
-    </>
+    <UmkmLandingHero
+      metrics={{
+        umkmCount: stats?.totalUmkmVerified ?? 19,
+        kreatorCount: stats?.totalKreatorVerified ?? 10,
+        keputusanCount: stats?.totalDecisions ?? 5,
+      }}
+      workspaceHref={workspaceHref}
+      workspaceLabel={workspaceLabel}
+    />
+  );
+}
+
+async function ReadinessQuizLoader() {
+  const [session, token] = await Promise.all([getSession(), getAuthToken()]);
+
+  let isUmkmVerified = false;
+  if (session?.peran === "UMKM" && token) {
+    const me = await getMe(token).catch(() => null);
+    isUmkmVerified = me?.umkm?.statusVerifikasi === "TERVERIFIKASI";
+  }
+
+  return (
+    <VisualReadinessQuiz
+      userRole={session?.peran ?? null}
+      isUmkmVerified={isUmkmVerified}
+    />
   );
 }
 
@@ -78,24 +82,32 @@ export default function UntukUmkmPage() {
         <NavbarWithSession />
       </Suspense>
 
-      <main id="main" className="flex-1 pb-20 md:pb-0">
+      <main id="main" className="flex-1">
+        {/* 1. Hero & Ringkasan Nilai Utama */}
         <Suspense
           fallback={
-            <>
-              <UmkmLandingHero
-                metrics={{ umkmCount: 19, kreatorCount: 10, keputusanCount: 5 }}
-              />
-              <VisualReadinessQuiz userRole={null} />
-            </>
+            <UmkmLandingHero
+              metrics={{ umkmCount: 19, kreatorCount: 10, keputusanCount: 5 }}
+            />
           }
         >
-          <UmkmHeroAndQuizLoader />
+          <UmkmHeroLoader />
         </Suspense>
 
+        {/* 2. Penjelasan Gamblang: Apa yang Ditawarkan untuk UMKM */}
+        <UmkmOfferingsSection />
+
+        {/* 3. Bukti Nyata & Demo Interaktif dari Setiap Fasilitas */}
         <HomepageTransformationProof />
         <StorefrontThemeShowcase />
-        <StickyPillarDiptych />
         <LandingSawPlayground />
+
+        {/* 4. Cek Kesiapan Usaha 30 Detik */}
+        <Suspense fallback={<VisualReadinessQuiz userRole={null} />}>
+          <ReadinessQuizLoader />
+        </Suspense>
+
+        {/* 5. Alur Bergabung & FAQ */}
         <HowItWorksAndFaq />
       </main>
 

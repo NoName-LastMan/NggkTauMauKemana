@@ -3,6 +3,8 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"gorm.io/driver/postgres"
@@ -19,7 +21,10 @@ func ConnectDB() {
 	}
 
 	var err error
-	DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{
+	DB, err = gorm.Open(postgres.New(postgres.Config{
+		DSN:                  dsn,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Warn),
 	})
 	if err != nil {
@@ -27,8 +32,25 @@ func ConnectDB() {
 	}
 
 	if sqlDB, err := DB.DB(); err == nil {
-		sqlDB.SetMaxOpenConns(25)
-		sqlDB.SetMaxIdleConns(10)
+		// Prisma Dev (PGlite on port 51214) only supports 1 active connection safely;
+		// queuing via Go's sql.DB pool prevents concurrent query collisions.
+		isPrismaDev := strings.Contains(dsn, ":51214/")
+		maxOpen := 25
+		maxIdle := 10
+		if isPrismaDev {
+			maxOpen = 1
+			maxIdle = 1
+		}
+		if v := strings.TrimSpace(os.Getenv("DB_MAX_OPEN_CONNS")); v != "" {
+			if n, convErr := strconv.Atoi(v); convErr == nil && n > 0 {
+				maxOpen = n
+				if maxIdle > maxOpen {
+					maxIdle = maxOpen
+				}
+			}
+		}
+		sqlDB.SetMaxOpenConns(maxOpen)
+		sqlDB.SetMaxIdleConns(maxIdle)
 		sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	}
 

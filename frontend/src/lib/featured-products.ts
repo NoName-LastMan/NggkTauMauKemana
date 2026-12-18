@@ -86,14 +86,20 @@ export function filterWeeklyProducts(
   picks: FeaturedProductPick[],
   group: WeeklyGroup,
   district: string,
-  limit = 8
+  limit = 8,
+  query = ""
 ): FeaturedProductPick[] {
   const dist = district.trim();
+  const q = query.trim().toLowerCase();
   const matched = picks.filter((pick) => {
     if (group !== "semua" && pick.group !== group) return false;
     if (dist && pick.lokasiNama !== dist) return false;
+    if (q) {
+      const haystack = `${pick.nama} ${pick.umkmNama} ${pick.kategoriNama} ${pick.lokasiNama}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     return true;
   });
-  return matched.slice(0, limit);
+  return limit > 0 ? matched.slice(0, limit) : matched;
 }
 
