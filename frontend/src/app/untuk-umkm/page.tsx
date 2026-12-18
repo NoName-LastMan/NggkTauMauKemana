@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getAuthToken, getSession } from "@/lib/auth/session";
+import { getRoleWorkspaceMeta } from "@/lib/auth/workspace";
 import { getDampakStats, getMe } from "@/lib/api-client";
 import { PublicNavbar, PublicNavbarSkeleton } from "@/components/layout/PublicNavbar";
 import { FooterMast } from "@/components/layout/FooterMast";
@@ -29,21 +30,7 @@ async function UmkmHeroLoader() {
     getDampakStats().catch(() => null),
   ]);
 
-  const workspaceHref =
-    session?.peran === "ADMIN"
-      ? "/admin"
-      : session?.peran === "KREATOR"
-      ? "/kreator"
-      : session?.peran === "UMKM"
-      ? "/umkm"
-      : null;
-
-  const workspaceLabel =
-    session?.peran === "ADMIN"
-      ? "Buka Panel Kurasi"
-      : session?.peran === "KREATOR"
-      ? "Buka Studio Kreator"
-      : "Buka Kokpit UMKM";
+  const workspace = getRoleWorkspaceMeta(session?.peran);
 
   return (
     <UmkmLandingHero
@@ -52,8 +39,8 @@ async function UmkmHeroLoader() {
         kreatorCount: stats?.totalKreatorVerified ?? 10,
         keputusanCount: stats?.totalDecisions ?? 5,
       }}
-      workspaceHref={workspaceHref}
-      workspaceLabel={workspaceLabel}
+      workspaceHref={workspace?.href ?? null}
+      workspaceLabel={workspace?.label}
     />
   );
 }

@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,7 +6,7 @@ import {
   Palette,
   QrCode,
   SlidersHorizontal,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/dist/ssr";
 import { EditorialReveal, StaggerRevealItem } from "@/components/ui/MotionPrimitives";
 
 const OFFERINGS = [

@@ -34,6 +34,7 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
   const [activeGroup, setActiveGroup] = React.useState<WeeklyGroup>("semua");
   const [activeDistrict, setActiveDistrict] = React.useState("");
   const [query, setQuery] = React.useState("");
+  const deferredQuery = React.useDeferredValue(query);
   const [showAll, setShowAll] = React.useState(false);
   const bagEntries = React.useSyncExternalStore(
     subscribeWaBag,
@@ -44,8 +45,8 @@ export function WeeklyFeaturedProducts({ items }: { items: ApiUmkm[] }) {
   const allPicks = React.useMemo(() => collectWeeklyProducts(items), [items]);
   const districts = React.useMemo(() => extractProductDistricts(allPicks), [allPicks]);
   const allMatched = React.useMemo(
-    () => filterWeeklyProducts(allPicks, activeGroup, activeDistrict, 0, query),
-    [allPicks, activeGroup, activeDistrict, query]
+    () => filterWeeklyProducts(allPicks, activeGroup, activeDistrict, 0, deferredQuery),
+    [allPicks, activeGroup, activeDistrict, deferredQuery]
   );
   const visiblePicks = React.useMemo(
     () => (showAll ? allMatched : allMatched.slice(0, 12)),

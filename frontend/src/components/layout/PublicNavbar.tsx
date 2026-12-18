@@ -16,6 +16,7 @@ import { ScrollProgressLine } from "@/components/ui/MotionPrimitives";
 import { Button } from "@/components/ui/Button";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { openCommandPalette } from "@/components/ui/CommandPalette";
+import { getRoleWorkspaceMeta } from "@/lib/auth/workspace";
 
 interface PublicNavbarProps {
   currentUser?: {
@@ -49,19 +50,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
   const [district, setDistrict] = React.useState("");
   const mobileOpen = menuPath === pathname;
 
-  const workspaceHref =
-    currentUser?.peran === "ADMIN"
-      ? "/admin"
-      : currentUser?.peran === "KREATOR"
-      ? "/kreator"
-      : "/umkm";
-
-  const workspaceLabel =
-    currentUser?.peran === "ADMIN"
-      ? "Panel Kurasi"
-      : currentUser?.peran === "KREATOR"
-      ? "Studio Kreator"
-      : "Kokpit UMKM";
+  const workspace = getRoleWorkspaceMeta(currentUser?.peran);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -128,7 +117,7 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
                 id="global-nav-district"
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                className="bg-transparent border-0 text-xs font-semibold text-[var(--color-ink-2)] py-1 pr-1 cursor-pointer focus:outline-none"
+                className="bg-[var(--color-paper)] text-[var(--color-ink-2)] rounded-[6px] border-0 text-xs font-semibold py-1 pr-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-focus)]"
               >
                 {DISTRICTS.map((d) => (
                   <option key={d.label} value={d.value}>
@@ -188,10 +177,10 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
               <Command size={16} weight="regular" aria-hidden="true" />
             </button>
 
-            {currentUser ? (
-              <Button href={workspaceHref} variant="primary" size="md">
+            {currentUser && workspace ? (
+              <Button href={workspace.href} variant="primary" size="md">
                 <Storefront size={16} weight="bold" aria-hidden="true" />
-                <span>{workspaceLabel}</span>
+                <span>{workspace.label}</span>
                 <ArrowRight size={15} weight="bold" className="m-arrow" aria-hidden="true" />
               </Button>
             ) : (
@@ -273,10 +262,10 @@ export function PublicNavbar({ currentUser }: PublicNavbarProps) {
             </div>
 
             <div className="pt-2">
-              {currentUser ? (
-                <Button href={workspaceHref} variant="primary" size="lg" className="w-full">
+              {currentUser && workspace ? (
+                <Button href={workspace.href} variant="primary" size="lg" className="w-full">
                   <span>
-                    {workspaceLabel} ({currentUser.nama})
+                    {workspace.label} ({currentUser.nama})
                   </span>
                   <ArrowRight size={16} weight="bold" className="m-arrow" aria-hidden="true" />
                 </Button>

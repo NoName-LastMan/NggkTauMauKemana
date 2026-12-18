@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import {
   ArrowRight,
@@ -7,7 +5,7 @@ import {
   CheckCircle,
   Sparkle,
   Storefront,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/dist/ssr";
 import { BentoCard } from "@/components/ui/BentoDashboardWidgets";
 import { EditorialReveal, StaggerRevealItem } from "@/components/ui/MotionPrimitives";
 
