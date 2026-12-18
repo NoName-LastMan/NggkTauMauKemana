@@ -18,6 +18,10 @@ import (
 	"gorm.io/gorm"
 )
 
+func isRecordNotFound(err error) bool {
+	return err != nil && errors.Is(err, gorm.ErrRecordNotFound)
+}
+
 func isSecureCookie(c *fiber.Ctx) bool {
 	return c.Protocol() == "https" ||
 		strings.EqualFold(c.Get("X-Forwarded-Proto"), "https") ||
@@ -80,7 +84,7 @@ func Login(c *fiber.Ctx) error {
 		Preload("Admin").
 		Where("email = ?", req.Email).
 		First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if isRecordNotFound(err) {
 			return utils.SendError(c, fiber.StatusUnauthorized, "AUTH_FAILED", "Email atau kata sandi tidak sesuai.")
 		}
 		log.Printf("[auth.Login] DB error saat mencari pengguna %s: %v", req.Email, err)
@@ -135,6 +139,9 @@ func Register(c *fiber.Ctx) error {
 	var existing models.Pengguna
 	if err := config.DB.Where("email = ?", req.Email).First(&existing).Error; err == nil {
 		return utils.SendError(c, fiber.StatusConflict, "EMAIL_EXISTS", "Email sudah terdaftar. Silakan gunakan email lain.")
+	} else if !isRecordNotFound(err) {
+		log.Printf("[auth.Register] DB error saat memeriksa email %s: %v", req.Email, err)
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Terjadi gangguan koneksi database. Silakan coba lagi.")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), 10)
@@ -242,7 +249,11 @@ func Me(c *fiber.Ctx) error {
 		Preload("Admin").
 		Where(`"id" = ?`, userID).
 		First(&user).Error; err != nil {
-		return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Pengguna tidak ditemukan.")
+		if isRecordNotFound(err) {
+			return utils.SendError(c, fiber.StatusNotFound, "NOT_FOUND", "Pengguna tidak ditemukan.")
+		}
+		log.Printf("[auth.Me] DB error saat memuat profil %s: %v", userID, err)
+		return utils.SendError(c, fiber.StatusInternalServerError, "DB_ERROR", "Terjadi gangguan koneksi database. Silakan coba lagi.")
 	}
 
 	return utils.SendSuccess(c, fiber.StatusOK, fiber.Map{
